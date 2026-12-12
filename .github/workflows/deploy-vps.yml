@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: pnpm/setup@v3
         with:
-          cache: pnpm
+          cache: true
           install: false
       - run: pnpm install --frozen-lockfile --config.minimumReleaseAge=0
       - name: Generate route types

@@ -53,7 +53,7 @@ jobs:
 
       - uses: pnpm/setup@v3
         with:
-          cache: pnpm
+          cache: true
           install: false
 
       - name: Install dependencies
