@@ -21,7 +21,9 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --config.minimumReleaseAge=0
+      - name: Generate route types
+        run: pnpm exec turbo run typegen
       - name: Check
         run: pnpm run check
       - name: Build web
