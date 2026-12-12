@@ -1,58 +1,28 @@
-/**
- * One portal module tile: what the module is, how much it holds, and its newest item.
- *
- * The tile is a plain anchor on purpose. It is a generic building block, so it depends on no router
- * and no business data shape; the application decides the href and supplies already-formatted copy.
- */
-export interface ModuleTileLatest {
-  /** Display date, or null when the module has no dated item. */
-  date: string | null;
-  href: string;
-  title: string;
-}
+import { ChevronRight } from "@hataraku/ui/icons";
+
+import { focusRing } from "./focus-ring.ts";
 
 export interface ModuleTileProps {
-  count: number;
-  countUnit: string;
+  description: string;
   href: string;
   label: string;
-  latest: ModuleTileLatest | null;
 }
 
-export const ModuleTile = ({
-  count,
-  countUnit,
-  href,
-  label,
-  latest,
-}: ModuleTileProps) => (
+export const ModuleTile = ({ description, href, label }: ModuleTileProps) => (
   <a
-    className="group hover:bg-accent flex h-full min-w-0 flex-col gap-3 overflow-hidden rounded-xl border p-5 transition-colors"
+    className={`${focusRing} hover:bg-accent flex h-full items-center justify-between gap-2 rounded-xl border p-4 transition-colors sm:p-5`}
     data-slot="module-tile"
     href={href}
   >
-    <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-      {label}
-    </span>
-    <span className="flex items-baseline gap-1.5">
-      <span className="text-3xl font-semibold tabular-nums">{count}</span>
-      <span className="text-muted-foreground text-xs">{countUnit}</span>
-      <span
-        aria-hidden="true"
-        className="text-muted-foreground ml-auto text-sm"
-      >
-        →
+    <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">
+      <span className="font-medium">{label}</span>
+      <span className="text-muted-foreground line-clamp-2 text-sm tabular-nums">
+        {description}
       </span>
     </span>
-    {latest === null ? (
-      <span className="text-muted-foreground text-sm">还没有内容</span>
-    ) : (
-      <span className="flex min-w-0 flex-col gap-1">
-        <span className="truncate text-sm font-medium">{latest.title}</span>
-        {latest.date === null ? null : (
-          <span className="text-muted-foreground text-xs">{latest.date}</span>
-        )}
-      </span>
-    )}
+    <ChevronRight
+      aria-hidden="true"
+      className="text-muted-foreground size-4 shrink-0"
+    />
   </a>
 );

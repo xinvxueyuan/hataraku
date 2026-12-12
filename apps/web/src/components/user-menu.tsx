@@ -67,11 +67,18 @@ export const UserMenu = ({ isAdmin, user }: UserMenuProps) => {
         render={<Button className="shrink-0" size="sm" variant="outline" />}
       >
         <UserRound aria-hidden="true" className="size-4 sm:hidden" />
-        <span className="sr-only sm:not-sr-only">{user.name}</span>
+        <span className="sr-only sm:not-sr-only sm:max-w-36 sm:truncate">
+          {user.name}
+        </span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent
+        align="end"
+        className="w-60 max-w-[calc(100vw-2rem)]"
+      >
         <DropdownMenuGroup>
-          <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
+          <DropdownMenuLabel>
+            <span className="wrap-anywhere">{user.email}</span>
+          </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         {isAdmin ? (

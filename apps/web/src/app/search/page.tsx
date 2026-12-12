@@ -88,97 +88,101 @@ const SearchPage = async ({ searchParams }: PageProps) => {
       : await serverCall.search.query({ page: 1, pageSize: 20, q: query });
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 py-12">
-      <header className="flex flex-col gap-2">
+    <div className="flex flex-col gap-6 wrap-anywhere">
+      <header className="flex flex-col gap-4">
         <h1 className="text-3xl font-semibold tracking-tight">搜索</h1>
         <SearchForm query={query} />
       </header>
 
-      {result === null ? (
-        <p className="text-muted-foreground">输入关键词开始搜索。</p>
-      ) : (
-        <>
-          <p className="text-muted-foreground text-sm" data-slot="search-count">
+      <div aria-live="polite" aria-atomic="true">
+        {result === null ? (
+          <p className="text-muted-foreground">输入关键词开始搜索。</p>
+        ) : (
+          <p
+            className="text-muted-foreground text-sm leading-relaxed"
+            data-slot="search-count"
+          >
             找到 {result.total} 条结果
           </p>
-
-          {result.items.length === 0 ? (
-            <EmptyResult query={query} />
-          ) : (
-            <ul className="flex flex-col gap-4" data-slot="search-results">
-              {result.items.map((hit) => (
-                <li key={hit.slug}>
+        )}
+      </div>
+      {result?.items.length === 0 ? <EmptyResult query={query} /> : null}
+      {result !== null && result.items.length > 0 ? (
+        <ul className="divide-y" data-slot="search-results">
+          {result.items.map((hit) => (
+            <li
+              className="flex flex-col items-start gap-2 py-5 first:pt-0"
+              key={hit.id}
+            >
+              <Link
+                className="text-lg font-medium hover:underline"
+                href={contentPath("/blog", {
+                  id: hit.id,
+                  slug: hit.slug,
+                  slugOnly: hit.slugOnly,
+                })}
+              >
+                {highlightMatches(hit.title, query)}
+              </Link>
+              {hit.description === null ? null : (
+                <p className="text-muted-foreground text-sm leading-relaxed">
+                  {highlightMatches(hit.description, query)}
+                </p>
+              )}
+              {hit.snippet === null ? null : (
+                <p
+                  className="text-muted-foreground text-sm leading-relaxed"
+                  data-slot="search-snippet"
+                >
+                  {highlightMatches(
+                    hit.snippet.text,
+                    query,
+                    hit.snippet.matches
+                  )}
+                </p>
+              )}
+              <div
+                className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
+                data-slot="search-meta"
+              >
+                {hit.categorySlug === null ? null : (
                   <Link
-                    className="text-lg font-medium hover:underline"
-                    href={contentPath("/blog", {
-                      id: hit.id,
-                      slug: hit.slug,
-                      slugOnly: hit.slugOnly,
-                    })}
+                    className="max-w-full hover:underline"
+                    href={`/blog?category=${encodeURIComponent(hit.categorySlug)}`}
                   >
-                    {highlightMatches(hit.title, query)}
+                    分类：{hit.categorySlug}
                   </Link>
-                  {hit.description === null ? null : (
-                    <p className="text-muted-foreground text-sm">
-                      {highlightMatches(hit.description, query)}
-                    </p>
-                  )}
-                  {hit.snippet === null ? null : (
-                    <p
-                      className="text-muted-foreground text-sm"
-                      data-slot="search-snippet"
-                    >
-                      {highlightMatches(
-                        hit.snippet.text,
-                        query,
-                        hit.snippet.matches
-                      )}
-                    </p>
-                  )}
-                  <div
-                    className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
-                    data-slot="search-meta"
+                )}
+                {hit.publishedAt === null ? null : (
+                  <time
+                    className="shrink-0"
+                    dateTime={hit.publishedAt.toISOString()}
                   >
-                    {hit.categorySlug === null ? null : (
-                      <Link
-                        className="shrink-0 hover:underline"
-                        href={`/blog?category=${encodeURIComponent(hit.categorySlug)}`}
-                      >
-                        分类：{hit.categorySlug}
-                      </Link>
-                    )}
-                    {hit.publishedAt === null ? null : (
-                      <time
-                        className="shrink-0"
-                        dateTime={hit.publishedAt.toISOString()}
-                      >
-                        {dateFormatter.format(hit.publishedAt)}
-                      </time>
-                    )}
-                    {hit.readingMinutes === null ? null : (
-                      <span className="shrink-0">
-                        {hit.readingMinutes} 分钟阅读
-                      </span>
-                    )}
-                    {hit.tags.slice(0, 3).map((tag) => (
-                      <Link
-                        className="shrink-0 hover:underline"
-                        href={`/blog?tag=${encodeURIComponent(tag)}`}
-                        key={tag}
-                      >
-                        #{tag}
-                      </Link>
-                    ))}
-                    {hit.tags.length > 4 ? (
-                      <span className="shrink-0">+{hit.tags.length - 3}</span>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
+                    {dateFormatter.format(hit.publishedAt)}
+                  </time>
+                )}
+                {hit.readingMinutes === null ? null : (
+                  <span className="shrink-0">
+                    {hit.readingMinutes} 分钟阅读
+                  </span>
+                )}
+                {hit.tags.slice(0, 3).map((tag) => (
+                  <Link
+                    className="max-w-full hover:underline"
+                    href={`/blog?tag=${encodeURIComponent(tag)}`}
+                    key={tag}
+                  >
+                    #{tag}
+                  </Link>
+                ))}
+                {hit.tags.length > 3 ? (
+                  <span className="shrink-0">+{hit.tags.length - 3}</span>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 };

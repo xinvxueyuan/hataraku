@@ -4,6 +4,9 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
+import { Button } from "@hataraku/ui/components/button";
+import { Input } from "@hataraku/ui/components/input";
+
 /**
  * The search field.
  *
@@ -86,7 +89,7 @@ export const SearchForm = ({ query }: { query: string }) => {
   }, [value, isComposing, query, navigate]);
 
   return (
-    <search className="flex flex-col gap-2">
+    <search className="relative">
       <form
         action="/search"
         className="flex w-full gap-2"
@@ -99,9 +102,9 @@ export const SearchForm = ({ query }: { query: string }) => {
         <label className="sr-only" htmlFor="search-input">
           搜索关键词
         </label>
-        <input
+        <Input
           aria-busy={isPending}
-          className="bg-background flex-1 rounded-md border px-3 py-2 text-sm"
+          className="h-10 flex-1"
           id="search-input"
           name="q"
           onChange={(event) => {
@@ -118,16 +121,13 @@ export const SearchForm = ({ query }: { query: string }) => {
           type="search"
           value={value}
         />
-        <button
-          className="hover:bg-accent rounded-md border px-3 py-2 text-sm"
-          type="submit"
-        >
+        <Button className="h-10 min-w-16" type="submit">
           搜索
-        </button>
+        </Button>
       </form>
       <span
         aria-live="polite"
-        className="text-muted-foreground h-4 text-xs"
+        className="text-muted-foreground absolute top-full mt-1 text-xs"
         data-slot="search-pending"
       >
         {isPending ? "搜索中…" : ""}

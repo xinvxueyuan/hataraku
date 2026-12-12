@@ -5,6 +5,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { focusRing } from "@hataraku/components/focus-ring";
 import { useDisclosure } from "@hataraku/components/use-disclosure";
 
 /**
@@ -112,9 +113,6 @@ const BAR_BREAK = 5;
 
 const MENU_LINKS = [...BAR_LINKS, ...BROWSE];
 
-const focusRing =
-  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
-
 const linkClass = (active: boolean, isBar: boolean): string =>
   [
     focusRing,
@@ -174,7 +172,7 @@ const MoreMenu = ({ currentPath }: { currentPath: string }) => {
         更多
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </summary>
-      <div className="bg-popover absolute top-full left-0 z-30 mt-2 w-40 rounded-lg border p-2 shadow-lg">
+      <div className="bg-popover absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-40 overflow-y-auto overscroll-contain rounded-lg border p-2 shadow-lg">
         <ul className="flex flex-col gap-1 text-sm">
           {BROWSE.map((link) => (
             <li key={link.href}>
@@ -251,7 +249,7 @@ const MobileDisclosure = () => {
 
   return (
     <details
-      className="relative md:hidden"
+      className="relative lg:hidden"
       onToggle={onToggle}
       open={open}
       ref={detailsRef}
@@ -262,7 +260,7 @@ const MobileDisclosure = () => {
         <Menu aria-hidden="true" className="size-4" />
         菜单
       </summary>
-      <div className="bg-popover absolute top-full right-0 z-30 mt-2 w-44 rounded-lg border p-2 shadow-lg">
+      <div className="bg-popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-44 overflow-y-auto overscroll-contain rounded-lg border p-2 shadow-lg">
         <NavLinks label="主导航（移动）" onNavigate={close} variant="menu" />
       </div>
     </details>
