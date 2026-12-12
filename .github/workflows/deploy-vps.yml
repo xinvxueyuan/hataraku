@@ -1,0 +1,78 @@
+name: deploy-vps
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build standalone
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.14.0
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check
+        run: pnpm run check
+      - name: Build web
+        env:
+          NEXT_PUBLIC_SITE_URL: https://blog.hikarilink.org
+          NEXT_PUBLIC_MEDIA_BASE_URL: https://cdn.hikarilink.org
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+        run: pnpm --filter @hataraku/web build
+      - name: Assemble standalone
+        run: |
+          set -euo pipefail
+          rm -rf release
+          mkdir -p release
+          cp -a apps/web/.next/standalone/. release/
+          mkdir -p release/apps/web/.next
+          cp -a apps/web/.next/static release/apps/web/.next/static
+          cp -a apps/web/public release/apps/web/public
+          tar -czf release.tgz -C release .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: standalone
+          path: release.tgz
+          retention-days: 7
+
+  deploy:
+    name: upload and switch
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: standalone
+      - name: Install deploy key
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+      - name: Upload and switch
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          ssh "$VPS_USER@$VPS_HOST" "mkdir -p /srv/hataraku/releases/$SHA"
+          rsync -az release.tgz "$VPS_USER@$VPS_HOST:/srv/hataraku/releases/$SHA/"
+          ssh "$VPS_USER@$VPS_HOST" "sudo /usr/local/bin/hataraku-deploy $SHA"
