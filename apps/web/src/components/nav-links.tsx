@@ -172,7 +172,10 @@ const MoreMenu = ({ currentPath }: { currentPath: string }) => {
         更多
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </summary>
-      <div className="bg-popover absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-40 overflow-y-auto overscroll-contain rounded-lg border p-2 shadow-lg">
+      <div
+        className="bg-popover absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-40 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border p-2 shadow-lg"
+        hidden={!open}
+      >
         <ul className="flex flex-col gap-1 text-sm">
           {BROWSE.map((link) => (
             <li key={link.href}>
@@ -255,12 +258,15 @@ const MobileDisclosure = () => {
       ref={detailsRef}
     >
       <summary
-        className={`${focusRing} border-border flex cursor-pointer list-none items-center gap-1 rounded-md border px-2.5 py-1.5 text-sm [&::-webkit-details-marker]:hidden`}
+        className={`${focusRing} border-border flex min-h-9 cursor-pointer list-none items-center gap-1 rounded-md border px-3 py-2 text-sm [&::-webkit-details-marker]:hidden`}
       >
         <Menu aria-hidden="true" className="size-4" />
-        菜单
+        <span className="max-[360px]:sr-only">菜单</span>
       </summary>
-      <div className="bg-popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-44 overflow-y-auto overscroll-contain rounded-lg border p-2 shadow-lg">
+      <div
+        className="bg-popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-44 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border p-2 shadow-lg"
+        hidden={!open}
+      >
         <NavLinks label="主导航（移动）" onNavigate={close} variant="menu" />
       </div>
     </details>

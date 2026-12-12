@@ -20,20 +20,20 @@ const Loading = () => (
     <span className="sr-only">正在加载相册照片</span>
 
     <div className="flex flex-col gap-2">
-      <div className="bg-muted/60 h-4 w-24 animate-pulse rounded-md" />
-      <div className="bg-muted h-9 w-48 max-w-full animate-pulse rounded-md" />
-      <div className="bg-muted h-4 w-2/3 animate-pulse rounded-md" />
-      <div className="bg-muted/60 h-4 w-40 animate-pulse rounded-md" />
+      <div className="bg-muted/60 h-4 w-24 rounded-md motion-safe:animate-pulse" />
+      <div className="bg-muted h-9 w-48 max-w-full rounded-md motion-safe:animate-pulse" />
+      <div className="bg-muted h-4 w-2/3 rounded-md motion-safe:animate-pulse" />
+      <div className="bg-muted/60 h-4 w-40 rounded-md motion-safe:animate-pulse" />
     </div>
 
     <div className="columns-1 gap-6 sm:columns-2">
       {PHOTOS.map((photo) => (
         <div className="mb-6 break-inside-avoid" key={photo.key}>
           <div
-            className={`bg-muted w-full animate-pulse border ${photo.ratio}`}
+            className={`bg-muted w-full border motion-safe:animate-pulse ${photo.ratio}`}
           />
           <div
-            className={`bg-muted/60 mt-2 h-3 animate-pulse rounded-md ${photo.caption}`}
+            className={`bg-muted/60 mt-2 h-3 rounded-md motion-safe:animate-pulse ${photo.caption}`}
           />
         </div>
       ))}

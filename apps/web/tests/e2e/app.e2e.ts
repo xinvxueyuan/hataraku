@@ -86,8 +86,14 @@ test("a wrong password is rejected", async ({ browser, screen }) => {
   await screen.getByLabel("Password").fill("wrong-password");
   await screen.getByRole("main").getByRole("button", { name: "Sign in" }).tap();
 
-  await expect(screen.getByText("Invalid email or password")).toBeVisible();
+  await expect(screen.getByRole("main").getByRole("alert")).toContainText(
+    "Invalid email or password"
+  );
   await expect(browser).toHaveURL("/login");
+
+  const error = screen.getByRole("main").getByRole("alert");
+  await screen.getByLabel("Password").fill("still-wrong");
+  await expect(error).toBeHidden();
 });
 
 test("signing out ends the session", async ({ browser, screen }) => {
@@ -99,6 +105,57 @@ test("signing out ends the session", async ({ browser, screen }) => {
 
   await visit(browser, "/todos");
   await expect(browser).toHaveURL("/login?redirect=%2Ftodos");
+});
+
+test("changing a password clears stale validation before saving", async ({
+  browser,
+  screen,
+}) => {
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/password");
+
+  const save = screen.getByRole("button", { name: "更新密码" });
+  await expect(save).toBeEnabled();
+
+  await screen.getByLabel("当前密码").fill(password);
+  await screen.getByLabel("新密码").fill("new-correct-horse-battery");
+  await screen.getByLabel("再输一次新密码").fill("different-password");
+  await save.tap();
+
+  const error = screen.getByRole("main").getByRole("alert");
+  await expect(error).toContainText("两次输入的新密码不一致。");
+
+  await screen.getByLabel("再输一次新密码").fill("new-correct-horse-battery");
+  await expect(error).toBeHidden();
+
+  await save.tap();
+  await expect(screen.getByRole("main").getByRole("status")).toContainText(
+    "密码已更新。"
+  );
+});
+
+test("the API token leave confirmation keeps keyboard focus", async ({
+  browser,
+  screen,
+}) => {
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/api/new?step=5");
+
+  const trigger = screen.getByRole("button", { name: "完成，返回列表" });
+  const dialog = screen.getByRole("dialog");
+  const cancel = screen.getByRole("button", { name: "留在这页" });
+  const confirm = screen.getByRole("button", { name: "离开并返回列表" });
+
+  await trigger.tap();
+  await expect(dialog).toBeVisible();
+  await expect(cancel).toBeFocused();
+
+  await cancel.press("Tab");
+  await expect(confirm).toBeFocused();
+
+  await confirm.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
 });
 
 test("the dark theme survives a reload", async ({ browser, screen }) => {

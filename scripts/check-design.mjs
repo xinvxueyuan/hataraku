@@ -115,6 +115,11 @@ const VALUE_ALLOWLIST = [
     match: "max-w-[calc(100vw-2rem)]",
     reason: "responsive drawer width is layout geometry, not a theme value",
   },
+  {
+    file: "apps/web/src/components/nav-links.tsx",
+    match: "max-w-[calc(100vw-2rem)]",
+    reason: "responsive menu width under text scaling is layout geometry",
+  },
 ];
 
 // Geometry utilities are allowed anywhere: they place content and do not carry the visual theme.

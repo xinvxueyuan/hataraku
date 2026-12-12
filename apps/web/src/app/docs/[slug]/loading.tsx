@@ -21,24 +21,24 @@ const Loading = () => (
     <span className="sr-only">正在加载文档</span>
 
     <div className="flex min-w-0 flex-1 flex-col gap-8">
-      <div className="bg-muted h-4 w-48 max-w-full animate-pulse rounded-md" />
+      <div className="bg-muted h-4 w-48 max-w-full rounded-md motion-safe:animate-pulse" />
 
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <div className="bg-muted h-9 w-2/3 animate-pulse rounded-md" />
-          <div className="bg-muted/60 h-4 w-1/2 animate-pulse rounded-md" />
+          <div className="bg-muted h-9 w-2/3 rounded-md motion-safe:animate-pulse" />
+          <div className="bg-muted/60 h-4 w-1/2 rounded-md motion-safe:animate-pulse" />
         </div>
         <div className="flex flex-col gap-3">
           {BODY.map((line) => (
             <div
-              className={`bg-muted/60 h-4 animate-pulse rounded-md ${line.width}`}
+              className={`bg-muted/60 h-4 rounded-md motion-safe:animate-pulse ${line.width}`}
               key={line.key}
             />
           ))}
-          <div className="bg-muted mt-2 h-6 w-1/4 animate-pulse rounded-md" />
+          <div className="bg-muted mt-2 h-6 w-1/4 rounded-md motion-safe:animate-pulse" />
           {BODY.map((line) => (
             <div
-              className={`bg-muted/60 h-4 animate-pulse rounded-md ${line.width}`}
+              className={`bg-muted/60 h-4 rounded-md motion-safe:animate-pulse ${line.width}`}
               key={`repeat-${line.key}`}
             />
           ))}
@@ -47,22 +47,22 @@ const Loading = () => (
 
       <div className="grid gap-3 border-t pt-6 sm:grid-cols-2">
         <div className="flex flex-col gap-2 rounded-lg border p-3">
-          <div className="bg-muted/60 h-3 w-16 animate-pulse rounded-md" />
-          <div className="bg-muted h-4 w-2/3 animate-pulse rounded-md" />
+          <div className="bg-muted/60 h-3 w-16 rounded-md motion-safe:animate-pulse" />
+          <div className="bg-muted h-4 w-2/3 rounded-md motion-safe:animate-pulse" />
         </div>
         <div className="flex flex-col gap-2 rounded-lg border p-3 sm:col-start-2">
-          <div className="bg-muted/60 ml-auto h-3 w-16 animate-pulse rounded-md" />
-          <div className="bg-muted ml-auto h-4 w-2/3 animate-pulse rounded-md" />
+          <div className="bg-muted/60 ml-auto h-3 w-16 rounded-md motion-safe:animate-pulse" />
+          <div className="bg-muted ml-auto h-4 w-2/3 rounded-md motion-safe:animate-pulse" />
         </div>
       </div>
     </div>
 
     <aside className="hidden w-48 shrink-0 xl:block">
       <div className="flex flex-col gap-3">
-        <div className="bg-muted h-3 w-16 animate-pulse rounded-md" />
+        <div className="bg-muted h-3 w-16 rounded-md motion-safe:animate-pulse" />
         {TOC.map((line) => (
           <div
-            className={`bg-muted/60 h-3 animate-pulse rounded-md ${line.width}`}
+            className={`bg-muted/60 h-3 rounded-md motion-safe:animate-pulse ${line.width}`}
             key={line.key}
           />
         ))}

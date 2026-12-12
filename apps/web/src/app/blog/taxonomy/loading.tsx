@@ -14,32 +14,32 @@ const Loading = () => (
     <span className="sr-only">正在加载分类与标签</span>
 
     <div className="flex flex-col gap-2">
-      <div className="bg-muted h-9 w-40 animate-pulse rounded-md" />
-      <div className="bg-muted h-4 w-56 max-w-full animate-pulse rounded-md" />
+      <div className="bg-muted h-9 w-40 rounded-md motion-safe:animate-pulse" />
+      <div className="bg-muted h-4 w-56 max-w-full rounded-md motion-safe:animate-pulse" />
     </div>
 
     <section className="flex flex-col gap-4">
-      <div className="bg-muted h-6 w-16 animate-pulse rounded-md" />
+      <div className="bg-muted h-6 w-16 rounded-md motion-safe:animate-pulse" />
       <div className="grid gap-3 sm:grid-cols-2">
         {CATEGORY_CARDS.map((card) => (
           <div className="flex flex-col gap-2 rounded-lg border p-4" key={card}>
             <div className="flex items-center justify-between gap-3">
-              <div className="bg-muted h-5 w-24 animate-pulse rounded-md" />
-              <div className="bg-muted/60 h-3 w-10 animate-pulse rounded-md" />
+              <div className="bg-muted h-5 w-24 rounded-md motion-safe:animate-pulse" />
+              <div className="bg-muted/60 h-3 w-10 rounded-md motion-safe:animate-pulse" />
             </div>
-            <div className="bg-muted/60 h-4 w-full animate-pulse rounded-md" />
+            <div className="bg-muted/60 h-4 w-full rounded-md motion-safe:animate-pulse" />
           </div>
         ))}
       </div>
     </section>
 
     <section className="flex flex-col gap-4">
-      <div className="bg-muted h-6 w-16 animate-pulse rounded-md" />
-      <div className="bg-muted/60 h-4 w-48 max-w-full animate-pulse rounded-md" />
+      <div className="bg-muted h-6 w-16 rounded-md motion-safe:animate-pulse" />
+      <div className="bg-muted/60 h-4 w-48 max-w-full rounded-md motion-safe:animate-pulse" />
       <div className="flex flex-wrap gap-2">
         {TAGS.map((tag) => (
           <div
-            className="bg-muted/60 h-7 w-20 animate-pulse rounded-full border"
+            className="bg-muted/60 h-7 w-20 rounded-full border motion-safe:animate-pulse"
             key={tag}
           />
         ))}
@@ -47,7 +47,7 @@ const Loading = () => (
     </section>
 
     <div className="border-t pt-4">
-      <div className="bg-muted h-4 w-56 max-w-full animate-pulse rounded-md" />
+      <div className="bg-muted h-4 w-56 max-w-full rounded-md motion-safe:animate-pulse" />
     </div>
   </div>
 );

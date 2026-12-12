@@ -151,7 +151,14 @@ export const ResetPasswordForm = ({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form className="grid gap-4" onSubmit={submit}>
+        <form
+          className="grid gap-4"
+          onInput={() => {
+            setProblem(null);
+            reset.reset();
+          }}
+          onSubmit={submit}
+        >
           <div className="grid gap-2">
             <Label htmlFor="new-password">新密码</Label>
             <Input
@@ -180,12 +187,7 @@ export const ResetPasswordForm = ({
               value={confirmation}
             />
           </div>
-          <Button
-            disabled={
-              reset.isPending || newPassword === "" || confirmation === ""
-            }
-            type="submit"
-          >
+          <Button disabled={reset.isPending} type="submit">
             {reset.isPending ? "保存中…" : "设置新密码"}
           </Button>
           {problem === null ? null : (

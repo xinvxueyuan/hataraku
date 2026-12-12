@@ -1,13 +1,12 @@
 import { Pager } from "@hataraku/components/pager";
+import { Button } from "@hataraku/ui/components/button";
+import { Input } from "@hataraku/ui/components/input";
 
 export interface AdminListFilterField {
   label: string;
   name: string;
   options: readonly { label: string; value: string }[];
 }
-
-const controlClass =
-  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 rounded-md border px-3 text-sm outline-none focus-visible:ring-3";
 
 /**
  * The search box, the filter selects and the pager, as one plain GET form.
@@ -46,12 +45,12 @@ export const AdminListToolbar = ({
       data-slot="admin-list-toolbar"
       method="get"
     >
-      <div className="grid gap-1">
+      <div className="grid w-full min-w-0 gap-1 sm:w-56">
         <label className="text-muted-foreground text-xs" htmlFor="admin-search">
           搜索
         </label>
-        <input
-          className={`${controlClass} min-w-56`}
+        <Input
+          className="h-9"
           defaultValue={query ?? ""}
           id="admin-search"
           name="q"
@@ -61,7 +60,7 @@ export const AdminListToolbar = ({
       </div>
 
       {fields.map((field) => (
-        <div className="grid gap-1" key={field.name}>
+        <div className="grid max-w-full min-w-0 gap-1" key={field.name}>
           <label
             className="text-muted-foreground text-xs"
             htmlFor={`admin-${field.name}`}
@@ -69,7 +68,7 @@ export const AdminListToolbar = ({
             {field.label}
           </label>
           <select
-            className={controlClass}
+            className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full min-w-0 rounded-lg border px-2.5 text-base outline-none focus-visible:ring-3 md:text-sm"
             defaultValue={selected[field.name] ?? ""}
             id={`admin-${field.name}`}
             name={field.name}
@@ -84,15 +83,12 @@ export const AdminListToolbar = ({
         </div>
       ))}
 
-      <button
-        className="bg-primary text-primary-foreground h-9 rounded-md px-4 text-sm font-medium"
-        type="submit"
-      >
+      <Button size="lg" type="submit">
         筛选
-      </button>
+      </Button>
 
       <a
-        className="text-muted-foreground hover:text-foreground h-9 self-center text-sm hover:underline"
+        className="text-muted-foreground hover:text-foreground inline-flex h-9 items-center self-center text-sm hover:underline"
         href={path}
       >
         重置

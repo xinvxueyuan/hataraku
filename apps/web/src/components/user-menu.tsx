@@ -51,6 +51,7 @@ export const UserMenu = ({ isAdmin, user }: UserMenuProps) => {
   if (!user) {
     return pathname === "/login" ? null : (
       <Button
+        className="min-h-9 sm:min-h-7"
         nativeButton={false}
         render={<Link href="/login" />}
         size="sm"
@@ -64,7 +65,13 @@ export const UserMenu = ({ isAdmin, user }: UserMenuProps) => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button className="shrink-0" size="sm" variant="outline" />}
+        render={
+          <Button
+            className="min-h-9 min-w-9 shrink-0 sm:min-h-7 sm:min-w-0"
+            size="sm"
+            variant="outline"
+          />
+        }
       >
         <UserRound aria-hidden="true" className="size-4 sm:hidden" />
         <span className="sr-only sm:not-sr-only sm:max-w-36 sm:truncate">

@@ -1,6 +1,7 @@
 import "server-only";
 import { compileMDX } from "next-mdx-remote/rsc";
-import type { ReactElement } from "react";
+import { createElement } from "react";
+import type { ComponentPropsWithoutRef, ReactElement } from "react";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import { rehypePrettyCode } from "rehype-pretty-code";
 import rehypeSlug from "rehype-slug";
@@ -44,7 +45,19 @@ import type { TocHeading } from "#src/lib/markdown/headings.ts";
  * The compiler runs with expressions blocked, so a component here takes its data from children or
  * string attributes, never from an expression.
  */
-const ALLOWED_COMPONENTS = { Admonition, pre: CodeBlock };
+const ProseTable = (props: ComponentPropsWithoutRef<"table">) =>
+  createElement(
+    "div",
+    {
+      "aria-label": "表格，可横向滚动",
+      className: "my-8 overflow-x-auto focus-visible:outline-ring",
+      role: "region",
+      tabIndex: 0,
+    },
+    createElement("table", { ...props, className: "my-0" })
+  );
+
+const ALLOWED_COMPONENTS = { Admonition, pre: CodeBlock, table: ProseTable };
 
 /** Shiki themes that follow the light and dark token sets in the UI package. */
 const SHIKI_THEMES = {

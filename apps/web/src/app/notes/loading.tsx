@@ -15,24 +15,24 @@ const Loading = () => (
     <span className="sr-only">正在加载微言</span>
 
     <div className="flex flex-col gap-2">
-      <div className="bg-muted h-9 w-20 animate-pulse rounded-md" />
-      <div className="bg-muted h-4 w-56 max-w-full animate-pulse rounded-md" />
+      <div className="bg-muted h-9 w-20 rounded-md motion-safe:animate-pulse" />
+      <div className="bg-muted h-4 w-56 max-w-full rounded-md motion-safe:animate-pulse" />
     </div>
 
     <div className="flex flex-col gap-4">
       {NOTE_CARDS.map((card) => (
         <div className="flex flex-col gap-3 rounded-xl border p-4" key={card}>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="bg-muted/60 h-3 w-24 animate-pulse rounded-md" />
-            <div className="bg-muted/60 h-5 w-12 animate-pulse rounded-full" />
+            <div className="bg-muted/60 h-3 w-24 rounded-md motion-safe:animate-pulse" />
+            <div className="bg-muted/60 h-5 w-12 rounded-full motion-safe:animate-pulse" />
           </div>
           <div className="flex flex-col gap-2">
-            <div className="bg-muted h-4 w-full animate-pulse rounded-md" />
-            <div className="bg-muted/60 h-4 w-4/5 animate-pulse rounded-md" />
+            <div className="bg-muted h-4 w-full rounded-md motion-safe:animate-pulse" />
+            <div className="bg-muted/60 h-4 w-4/5 rounded-md motion-safe:animate-pulse" />
           </div>
           <div className="flex flex-wrap gap-3">
-            <div className="bg-muted/60 h-3 w-14 animate-pulse rounded-md" />
-            <div className="bg-muted/60 h-3 w-16 animate-pulse rounded-md" />
+            <div className="bg-muted/60 h-3 w-14 rounded-md motion-safe:animate-pulse" />
+            <div className="bg-muted/60 h-3 w-16 rounded-md motion-safe:animate-pulse" />
           </div>
         </div>
       ))}

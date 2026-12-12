@@ -13,7 +13,7 @@ import {
 } from "../lib/recipes.ts";
 
 const buttonVariants = cva(
-  `group/button ${focusRing} ${invalidState} inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all select-none active:not-aria-[haspopup]:translate-y-px ${disabledState} ${iconSizing}`,
+  `group/button ${focusRing} ${invalidState} inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform] select-none active:not-aria-[haspopup]:translate-y-px ${disabledState} ${iconSizing}`,
   {
     variants: {
       variant: {

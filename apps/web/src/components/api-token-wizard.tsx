@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { Button } from "@hataraku/ui/components/button";
@@ -136,7 +136,7 @@ const StepName = ({
   nameProblem: string | null;
   onChange: (value: string) => void;
 }) => (
-  <div className="grid gap-3">
+  <div className="grid min-w-0 gap-3">
     <h2 className="text-xl font-semibold">给这枚令牌起个名字</h2>
     <p className="text-muted-foreground text-sm">
       以后在列表里靠名字辨认它的用途。例如「Obsidian 发布」「CI 自动发布」。
@@ -180,13 +180,13 @@ const StepScopes = ({
     <p className="text-muted-foreground text-sm">
       至少选择一个作用域；它只能做你勾选的事。
     </p>
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid min-w-0 gap-3 sm:grid-cols-2">
       {SCOPES.map((scope) => {
         const checked = scopes.includes(scope.value);
 
         return (
           <label
-            className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+            className={`flex min-w-0 cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
               checked ? "border-primary/50 bg-primary/5" : "hover:bg-muted/50"
             }`}
             htmlFor={`scope-${scope.value}`}
@@ -354,31 +354,54 @@ const LeaveDialog = ({
 }: {
   onCancel: () => void;
   onConfirm: () => void;
-}) => (
-  <div
-    aria-labelledby="leave-token-title"
-    aria-modal="true"
-    className="bg-background/95 fixed inset-0 z-50 grid place-items-center p-4"
-    role="alertdialog"
-  >
-    <div className="bg-card grid max-w-md gap-4 rounded-xl border p-5 shadow-lg">
-      <h2 className="text-lg font-semibold" id="leave-token-title">
-        离开后无法再次查看该令牌
-      </h2>
-      <p className="text-muted-foreground text-sm">
-        明文只显示这一次。已经保存好了吗？
-      </p>
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button onClick={onCancel} type="button" variant="outline">
-          留在这页
-        </Button>
-        <Button onClick={onConfirm} type="button" variant="destructive">
-          离开并返回列表
-        </Button>
+}) => {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const previousFocus =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+
+    const dialog = dialogRef.current;
+
+    dialog?.showModal();
+
+    return () => {
+      dialog?.close();
+      previousFocus?.focus();
+    };
+  }, []);
+
+  return (
+    <dialog
+      aria-labelledby="leave-token-title"
+      className="backdrop:bg-background/95 m-auto w-full max-w-md border-0 bg-transparent p-4"
+      onCancel={(event) => {
+        event.preventDefault();
+        onCancel();
+      }}
+      ref={dialogRef}
+    >
+      <div className="bg-card grid gap-4 rounded-xl border p-5 shadow-lg">
+        <h2 className="text-lg font-semibold" id="leave-token-title">
+          离开后无法再次查看该令牌
+        </h2>
+        <p className="text-muted-foreground text-sm">
+          明文只显示这一次。已经保存好了吗？
+        </p>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button autoFocus onClick={onCancel} type="button" variant="outline">
+            留在这页
+          </Button>
+          <Button onClick={onConfirm} type="button" variant="destructive">
+            离开并返回列表
+          </Button>
+        </div>
       </div>
-    </div>
-  </div>
-);
+    </dialog>
+  );
+};
 
 const WizardFooter = ({
   createError,
@@ -595,7 +618,7 @@ export const ApiTokenWizard = ({ initialStep }: { initialStep: number }) => {
   return (
     <div className="flex min-h-96 flex-col gap-6" data-slot="api-token-wizard">
       <StepIndicator current={step} onSelect={requestStep} />
-      <div className="flex-1">{stepBody}</div>
+      <div className="min-w-0 flex-1">{stepBody}</div>
       <WizardFooter
         createError={create.isError ? create.error.message : null}
         isCreating={create.isPending}

@@ -150,11 +150,9 @@ const PostPage = async ({ params }: PageProps) => {
       className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-12 xl:flex-row xl:items-start xl:gap-10"
       data-slot="post"
     >
-      <div className="xl:hidden">
-        <ArticleTocMobile headings={headings} />
-      </div>
+      {headings.length > 0 ? <ArticleTocMobile headings={headings} /> : null}
 
-      <article className="flex min-w-0 flex-1 flex-col gap-8 xl:max-w-3xl">
+      <article className="flex min-w-0 flex-1 flex-col gap-8 wrap-anywhere xl:max-w-3xl">
         <PostCover
           aspectClassName="aspect-[2/1]"
           coverKey={post.coverKey}
@@ -175,7 +173,7 @@ const PostPage = async ({ params }: PageProps) => {
           <p className="text-muted-foreground">这篇文章还没有正文。</p>
         ) : (
           <div
-            className="prose prose-neutral dark:prose-invert max-w-prose"
+            className="prose prose-neutral dark:prose-invert max-w-prose [&_h2]:scroll-mt-20 [&_h3]:scroll-mt-20 [&_h4]:scroll-mt-20"
             data-slot="post-body"
           >
             {rendered.content}
@@ -183,7 +181,7 @@ const PostPage = async ({ params }: PageProps) => {
         )}
       </article>
 
-      <ArticleToc headings={headings} />
+      {headings.length > 0 ? <ArticleToc headings={headings} /> : null}
     </div>
   );
 };

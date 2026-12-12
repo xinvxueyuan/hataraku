@@ -79,7 +79,7 @@ export const MarkdownEditor = ({
   value: string;
 }) => (
   <MDXEditor
-    contentEditableClassName="prose prose-neutral dark:prose-invert max-w-none min-h-[22rem] px-4 py-3 focus:outline-none"
+    contentEditableClassName="prose prose-neutral dark:prose-invert max-w-none min-h-[22rem] px-4 py-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
     markdown={value}
     onChange={onChange}
     plugins={PLUGINS}

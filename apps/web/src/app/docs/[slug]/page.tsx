@@ -90,7 +90,7 @@ const DocPage = async ({ params }: PageProps) => {
           </header>
 
           <div
-            className="prose prose-neutral dark:prose-invert max-w-none"
+            className="prose prose-neutral dark:prose-invert max-w-none [&_h2]:scroll-mt-20 [&_h3]:scroll-mt-20 [&_h4]:scroll-mt-20"
             data-slot="doc-body"
           >
             {content}

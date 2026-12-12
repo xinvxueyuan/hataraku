@@ -81,9 +81,6 @@ export const ChangePasswordForm = ({ minLength }: { minLength: number }) => {
     change.mutate();
   };
 
-  const empty =
-    currentPassword === "" || newPassword === "" || confirmation === "";
-
   return (
     <Card>
       <CardHeader>
@@ -94,7 +91,14 @@ export const ChangePasswordForm = ({ minLength }: { minLength: number }) => {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form className="grid gap-4" onSubmit={handleSubmit}>
+        <form
+          className="grid gap-4"
+          onInput={() => {
+            setProblem(null);
+            change.reset();
+          }}
+          onSubmit={handleSubmit}
+        >
           <div className="grid gap-2">
             <Label htmlFor="current-password">当前密码</Label>
             <Input
@@ -136,7 +140,7 @@ export const ChangePasswordForm = ({ minLength }: { minLength: number }) => {
               value={confirmation}
             />
           </div>
-          <Button disabled={change.isPending || empty} type="submit">
+          <Button disabled={change.isPending} type="submit">
             {change.isPending ? "保存中…" : "更新密码"}
           </Button>
           {problem === null ? null : (

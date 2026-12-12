@@ -40,7 +40,7 @@ export const Header = async () => {
           <NavLinks label="主导航" />
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <UserMenu isAdmin={isAdmin} user={session?.user ?? null} />
           <ModeToggle />
           <MobileNav />

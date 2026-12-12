@@ -19,7 +19,12 @@ export const ModeToggle = () => {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button aria-label="Toggle theme" size="icon" variant="ghost" />
+          <Button
+            aria-label="Toggle theme"
+            className="size-9 sm:size-8"
+            size="icon"
+            variant="ghost"
+          />
         }
       >
         <SunIcon className="dark:hidden" />

@@ -23,6 +23,7 @@ import {
   setTwoFactorRequiredHandler,
 } from "#src/lib/auth-client.ts";
 
+import { FormFailure } from "./admin-form-parts.tsx";
 import { TurnstileWidget, turnstileSiteKey } from "./turnstile-widget.tsx";
 
 type Mode = "sign-in" | "sign-up";
@@ -84,7 +85,13 @@ export const AuthForm = ({
     router.refresh();
   };
 
-  const { isPending, mutate } = useMutation({
+  const {
+    error: mutationError,
+    isError: isMutationError,
+    isPending,
+    mutate,
+    reset: resetMutation,
+  } = useMutation({
     mutationFn: async (form: FormData) => {
       const email = formValue(form, "email");
       const password = formValue(form, "password");
@@ -193,7 +200,13 @@ export const AuthForm = ({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="grid gap-4" onSubmit={handleVerify}>
+          <form
+            className="grid gap-4"
+            onInput={() => {
+              verify.reset();
+            }}
+            onSubmit={handleVerify}
+          >
             <div className="grid gap-2">
               <Label htmlFor="code">
                 {useBackupCode ? "Backup code" : "Authentication code"}
@@ -207,6 +220,9 @@ export const AuthForm = ({
                 type="text"
               />
             </div>
+            <FormFailure
+              message={verify.isError ? verify.error.message : null}
+            />
             <Button disabled={verify.isPending} type="submit">
               Verify
             </Button>
@@ -248,7 +264,13 @@ export const AuthForm = ({
         <CardDescription>{text.description}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form className="grid gap-4" onSubmit={handleSubmit}>
+        <form
+          className="grid gap-4"
+          onInput={() => {
+            resetMutation();
+          }}
+          onSubmit={handleSubmit}
+        >
           {mode === "sign-up" && (
             <div className="grid gap-2">
               <Label htmlFor="name">Name</Label>
@@ -291,6 +313,9 @@ export const AuthForm = ({
           {turnstileSiteKey === "" ? null : (
             <TurnstileWidget onToken={setCaptchaToken} />
           )}
+          <FormFailure
+            message={isMutationError ? mutationError.message : null}
+          />
           <Button disabled={isPending} type="submit">
             {text.submit}
           </Button>

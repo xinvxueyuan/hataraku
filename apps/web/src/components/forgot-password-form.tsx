@@ -128,7 +128,13 @@ export const ForgotPasswordForm = () => {
             </Link>
           </div>
         ) : (
-          <form className="grid gap-4" onSubmit={submit}>
+          <form
+            className="grid gap-4"
+            onInput={() => {
+              request.reset();
+            }}
+            onSubmit={submit}
+          >
             <div className="grid gap-2">
               <Label htmlFor="reset-email">邮箱</Label>
               <Input
@@ -145,10 +151,7 @@ export const ForgotPasswordForm = () => {
             {turnstileSiteKey === "" ? null : (
               <TurnstileWidget onToken={setCaptchaToken} />
             )}
-            <Button
-              disabled={request.isPending || email.trim() === ""}
-              type="submit"
-            >
+            <Button disabled={request.isPending} type="submit">
               {request.isPending ? "发送中…" : "发送重置邮件"}
             </Button>
             {request.isError ? (

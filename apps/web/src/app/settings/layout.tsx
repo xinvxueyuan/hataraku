@@ -31,7 +31,10 @@ const SettingsLayout = async ({ children }: { children: ReactNode }) => {
           <SettingsSidebar />
         </aside>
 
-        <div className="grid min-w-0 gap-6" data-slot="admin-content">
+        <div
+          className="grid min-w-0 gap-6 [&_[data-slot=settings-page]]:min-w-0 [&_[data-slot=settings-page]>*]:min-w-0 [&>*]:min-w-0"
+          data-slot="admin-content"
+        >
           {children}
         </div>
       </div>

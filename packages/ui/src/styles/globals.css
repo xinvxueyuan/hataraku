@@ -198,9 +198,7 @@
    *
    * The typography preset gives a table a hairline and nothing else, so a header reads as another
    * row. A header is a different kind of surface: it gets the muted wash, the stronger weight and
-   * the foreground ink, while data cells stay on the page surface with a consistent rhythm. The
-   * table is also a wrapping layout, not a horizontal scroller: a narrow screen must be able to read
-   * every cell, and a page-level horizontal scrollbar is never acceptable.
+   * the foreground ink, while data cells stay on the page surface with a consistent rhythm. Cells wrap to fit narrow screens. Wide tables can scroll inside the rendered table wrapper.
    */
 .prose table {
   width: 100%;
@@ -239,9 +237,6 @@
 }
 .prose thead th,
 .prose tbody td {
+  min-width: 8ch;
   overflow-wrap: anywhere;
-}
-.prose tbody td:first-child,
-.prose thead th:first-child {
-  white-space: nowrap;
 }

@@ -122,7 +122,7 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                     }
                     title={post.title}
                   />
-                  <div className="flex min-w-0 flex-col gap-1">
+                  <div className="flex min-w-0 flex-col gap-1 wrap-anywhere">
                     <Link
                       className={`${isLead ? "text-2xl leading-normal font-semibold tracking-tight" : "text-lg font-medium"} hover:underline`}
                       href={contentPath("/blog", post)}
@@ -134,7 +134,7 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                         {post.description}
                       </p>
                     )}
-                    <div className="text-muted-foreground flex flex-nowrap items-center gap-3 overflow-hidden text-xs">
+                    <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                       {post.publishedAt === null ? null : (
                         <time
                           className="shrink-0"
@@ -145,7 +145,7 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                       )}
                       {post.tags.slice(0, 3).map((slug) => (
                         <a
-                          className="shrink-0 hover:underline"
+                          className="max-w-full hover:underline"
                           href={listHref({ tag: slug })}
                           key={slug}
                         >
