@@ -15,7 +15,7 @@ permissions:
 jobs:
   verify:
     name: verify
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 25
     services:
       # The integration and end-to-end suites create a fresh database per test file beside
@@ -45,20 +45,16 @@ jobs:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
       TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # A full history lets `turbo run <task> --affected` compare against the base branch when
           # the repository grows enough for a partial run to pay off.
           fetch-depth: 0
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/setup@v3
         with:
-          run_install: false
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
           cache: pnpm
+          install: false
 
       - name: Install dependencies
         # `minimumReleaseAge` (24 h, in pnpm-workspace.yaml) guards *resolution*: it stops a fresh

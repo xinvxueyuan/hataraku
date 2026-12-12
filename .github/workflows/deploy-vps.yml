@@ -9,18 +9,14 @@ permissions:
 jobs:
   build:
     name: build standalone
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/setup@v3
         with:
-          version: 12.14.0
-          run_install: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
           cache: pnpm
+          install: false
       - run: pnpm install --frozen-lockfile --config.minimumReleaseAge=0
       - name: Generate route types
         run: pnpm exec turbo run typegen
@@ -42,7 +38,7 @@ jobs:
           cp -a apps/web/.next/static release/apps/web/.next/static
           cp -a apps/web/public release/apps/web/public
           tar -czf release.tgz -C release .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: standalone
           path: release.tgz
@@ -51,11 +47,11 @@ jobs:
   deploy:
     name: upload and switch
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     environment: production
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: standalone
       - name: Install deploy key
