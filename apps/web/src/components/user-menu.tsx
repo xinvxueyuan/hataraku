@@ -73,7 +73,7 @@ export const UserMenu = ({ isAdmin, user }: UserMenuProps) => {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-60 max-w-[calc(100vw-2rem)]"
+        className="w-60 max-w-(--available-width)"
       >
         <DropdownMenuGroup>
           <DropdownMenuLabel>
