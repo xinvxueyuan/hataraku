@@ -122,6 +122,36 @@ const VALUE_ALLOWLIST = [
   },
 ];
 
+/**
+ * The allowlist names one full arbitrary-value literal, not a file-wide or line-wide escape hatch.
+ * The startup probe catches the old `line.includes(entry.match)` behaviour, where one approved value
+ * also approved a second value on the same line.
+ */
+const allowlistEntryFor = (filePath, line, literal) =>
+  VALUE_ALLOWLIST.find(
+    (entry) =>
+      entry.file === filePath &&
+      entry.match === literal &&
+      line.includes(entry.match)
+  );
+
+const verifyAllowlistMatcher = () => {
+  const [approved] = VALUE_ALLOWLIST;
+
+  if (approved === undefined) {
+    throw new Error("design allowlist must contain at least one probe entry");
+  }
+
+  const line = `${approved.match} w-[13px]`;
+
+  if (
+    allowlistEntryFor(approved.file, line, approved.match) === undefined ||
+    allowlistEntryFor(approved.file, line, "w-[13px]") !== undefined
+  ) {
+    throw new Error("design allowlist matcher approved more than one literal");
+  }
+};
+
 // Geometry utilities are allowed anywhere: they place content and do not carry the visual theme.
 const STRUCTURAL_PREFIXES = new Set([
   "aspect",
@@ -253,9 +283,7 @@ const scanArbitraryValues = (file, filePath, line, lineNumber) => {
       continue;
     }
 
-    const exception = VALUE_ALLOWLIST.find(
-      (entry) => entry.file === filePath && line.includes(entry.match)
-    );
+    const exception = allowlistEntryFor(filePath, line, literal);
 
     if (exception !== undefined) {
       addNote(
@@ -581,6 +609,8 @@ const scanStylesheetEntries = () => {
 
   scanAppStyles();
 };
+
+verifyAllowlistMatcher();
 
 scanHardcodedValues();
 

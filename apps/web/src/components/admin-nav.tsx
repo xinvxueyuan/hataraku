@@ -64,8 +64,8 @@ const ADMIN_PATHS: readonly AdminPath[] = GROUPS.flatMap((group) =>
 
 const linkClass = (active: boolean) =>
   active
-    ? "bg-accent text-accent-foreground block rounded-md px-2.5 py-1.5 font-medium"
-    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground block rounded-md px-2.5 py-1.5 transition-colors";
+    ? "bg-accent text-accent-foreground flex min-h-11 items-center rounded-md px-2.5 py-1.5 font-medium lg:block lg:min-h-0"
+    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground flex min-h-11 items-center rounded-md px-2.5 py-1.5 transition-colors lg:block lg:min-h-0";
 
 /**
  * The settings sections, as a vertical list.
@@ -116,16 +116,11 @@ const AdminNav = ({ current }: { current: AdminPath }) => (
 );
 
 const MobileDrawer = ({ current }: { current: AdminPath }) => {
-  const { close, detailsRef, onToggle, open } = useDisclosure();
+  const { close, detailsRef, onToggle } = useDisclosure();
 
   return (
-    <details
-      className="relative"
-      onToggle={onToggle}
-      open={open}
-      ref={detailsRef}
-    >
-      <summary className="border-border bg-background text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex cursor-pointer list-none items-center gap-2 rounded-md border px-3 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+    <details className="relative" onToggle={onToggle} ref={detailsRef}>
+      <summary className="border-border bg-background text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md border px-3 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
         <Menu aria-hidden="true" className="size-4" />
         设置
         <ChevronDown aria-hidden="true" className="size-3.5" />

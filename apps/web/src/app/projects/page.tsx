@@ -6,7 +6,9 @@ import { focusRing } from "@hataraku/components/focus-ring";
 import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
 
+import { ContentFrame } from "#src/components/content-frame.tsx";
 import { MediaImage } from "#src/components/media-image.tsx";
+import { PageHeading } from "#src/components/page-heading.tsx";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -64,8 +66,8 @@ const ProjectCard = ({ project }: { project: Project }) => {
   const coverSource = project.coverKey;
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-xl border">
-      <div className="bg-muted relative aspect-video overflow-hidden border-b">
+    <article className="grid gap-5 py-7 sm:grid-cols-[14rem_minmax(0,1fr)] sm:items-start">
+      <div className="bg-muted relative aspect-video overflow-hidden border">
         <MediaImage
           alt={`${project.title} 的封面`}
           assetKey={project.coverKey}
@@ -82,9 +84,11 @@ const ProjectCard = ({ project }: { project: Project }) => {
         ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 p-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h2 className="text-lg leading-snug font-medium">{project.title}</h2>
+          <h2 className="font-heading text-2xl leading-snug font-semibold tracking-tight">
+            {project.title}
+          </h2>
           <span className="flex shrink-0 flex-wrap gap-1">
             {project.featured ? <Badge variant="outline">精选</Badge> : null}
             <Badge variant="secondary">{statusLabel(project.status)}</Badge>
@@ -140,42 +144,44 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 py-12">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">项目</h1>
-        <p className="text-muted-foreground">
-          共 {result.total} 个项目，按站点设定顺序排列。
-        </p>
-      </header>
+    <ContentFrame>
+      <PageHeading
+        description={`共 ${result.total} 个项目，按站点设定顺序排列。`}
+        title="项目"
+      />
 
       {result.items.length === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed p-6">
-          {result.total === 0 ? (
-            <>
-              还没有公开的项目。等项目整理好后会出现在这里——先去{" "}
-              <Link className={`${focusRing} underline`} href="/blog">
-                写作
-              </Link>{" "}
-              看看最近在写什么，或者回到{" "}
-              <Link className={`${focusRing} underline`} href="/">
-                首页
-              </Link>
-              。
-            </>
-          ) : (
-            <>
-              这一页没有项目了。{" "}
-              <Link className={`${focusRing} underline`} href="/projects">
-                回到第一页
-              </Link>
-              。
-            </>
-          )}
-        </p>
+        <div className="grid max-w-2xl gap-4 border-y py-10">
+          <p className="font-heading text-3xl font-semibold tracking-tight">
+            {result.total === 0 ? "项目还在整理中" : "这一页没有项目了"}
+          </p>
+          <p className="text-muted-foreground max-w-prose leading-relaxed">
+            {result.total === 0 ? (
+              <>
+                公开项目整理好后会出现在这里。现在可以先读最近{" "}
+                <Link className={`${focusRing} underline`} href="/blog">
+                  写作
+                </Link>
+                ，或者回到{" "}
+                <Link className={`${focusRing} underline`} href="/">
+                  首页
+                </Link>
+                。
+              </>
+            ) : (
+              <>
+                <Link className={`${focusRing} underline`} href="/projects">
+                  回到第一页
+                </Link>
+                继续浏览。
+              </>
+            )}
+          </p>
+        </div>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2" data-slot="project-list">
+        <ul data-slot="project-list">
           {result.items.map((project) => (
-            <li key={project.id}>
+            <li className="border-t" key={project.id}>
               <ProjectCard project={project} />
             </li>
           ))}
@@ -188,7 +194,7 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
         label="项目分页"
         totalPages={result.totalPages}
       />
-    </div>
+    </ContentFrame>
   );
 };
 

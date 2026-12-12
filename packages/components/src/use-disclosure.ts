@@ -4,11 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { SyntheticEvent } from "react";
 
 /**
- * One source of truth for a controlled disclosure.
+ * One source of truth for a disclosure's closing paths.
  *
- * The native `<details>` handles click, Enter and Space, but it does not close when the reader
- * clicks elsewhere; an uncontrolled element would need a separate patch for each closing route.
- * This hook makes the element controlled and keeps the closing paths in one place:
+ * The native `<details>` owns its open state and handles click, Enter and Space. This hook adds the
+ * closing paths the element does not provide:
  *
  * - a `pointerdown` outside the element (not `click`: a drag that starts inside and ends outside
  *   should not be read as a dismissal),
@@ -23,7 +22,6 @@ interface Disclosure {
   close: () => void;
   detailsRef: React.RefObject<HTMLDetailsElement | null>;
   onToggle: (event: SyntheticEvent<HTMLDetailsElement>) => void;
-  open: boolean;
 }
 
 export const useDisclosure = (): Disclosure => {
@@ -31,6 +29,10 @@ export const useDisclosure = (): Disclosure => {
   const [open, setOpen] = useState(false);
 
   const close = useCallback(() => {
+    if (detailsRef.current !== null) {
+      detailsRef.current.open = false;
+    }
+
     setOpen(false);
   }, []);
 
@@ -49,7 +51,7 @@ export const useDisclosure = (): Disclosure => {
           return;
         }
 
-        setOpen(false);
+        close();
       };
 
       const onKeyDown = (event: KeyboardEvent) => {
@@ -57,7 +59,7 @@ export const useDisclosure = (): Disclosure => {
           return;
         }
 
-        setOpen(false);
+        close();
         detailsRef.current?.querySelector<HTMLElement>("summary")?.focus();
       };
 
@@ -71,7 +73,7 @@ export const useDisclosure = (): Disclosure => {
     }
 
     return cleanup;
-  }, [open]);
+  }, [close, open]);
 
   const onToggle = useCallback((event: SyntheticEvent<HTMLDetailsElement>) => {
     const next = event.currentTarget.open;
@@ -82,5 +84,5 @@ export const useDisclosure = (): Disclosure => {
     }
   }, []);
 
-  return { close, detailsRef, onToggle, open };
+  return { close, detailsRef, onToggle };
 };

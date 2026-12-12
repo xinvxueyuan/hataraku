@@ -146,8 +146,8 @@ const PostPage = async ({ params }: PageProps) => {
   const headings = rendered?.headings ?? [];
 
   return (
-    <div
-      className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-12 xl:flex-row xl:items-start xl:gap-10"
+    <section
+      className="flex w-full flex-col gap-6 xl:flex-row xl:items-start xl:gap-10"
       data-slot="post"
     >
       {headings.length > 0 ? <ArticleTocMobile headings={headings} /> : null}
@@ -161,7 +161,7 @@ const PostPage = async ({ params }: PageProps) => {
         />
 
         <header className="flex flex-col gap-3">
-          <h1 className="text-3xl font-semibold tracking-tight">
+          <h1 className="font-heading text-5xl leading-tight font-semibold tracking-tight">
             {post.title}
           </h1>
           {post.description === null ? null : (
@@ -182,7 +182,7 @@ const PostPage = async ({ params }: PageProps) => {
       </article>
 
       {headings.length > 0 ? <ArticleToc headings={headings} /> : null}
-    </div>
+    </section>
   );
 };
 

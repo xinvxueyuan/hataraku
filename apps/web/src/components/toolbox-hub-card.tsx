@@ -25,26 +25,28 @@ export const ToolboxHubCard = ({
   label: string;
 }) => (
   <Link
-    className={`${focusRing} hover:bg-accent flex h-full min-w-0 flex-col gap-2 rounded-xl border p-5 transition-colors`}
+    className={`${focusRing} group grid min-h-24 min-w-0 gap-3 py-6 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-start sm:gap-6`}
     data-slot="toolbox-hub-card"
     href={href}
   >
-    <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-      <span className="font-medium">{label}</span>
+    <span className="font-heading group-hover:text-primary text-2xl font-semibold tracking-tight">
+      {label}
+    </span>
+    <span className="text-muted-foreground max-w-prose text-sm leading-relaxed">
+      {description}
+    </span>
+    <span className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:justify-end">
       <span className="text-muted-foreground text-xs tabular-nums">
         {`${count} ${countUnit}`}
       </span>
-    </span>
-    <span className="text-muted-foreground text-sm">{description}</span>
-    <span className="mt-auto flex items-center gap-1 pt-2 text-sm">
       {count === 0 ? (
         <span className="text-muted-foreground">还没有内容</span>
       ) : (
-        <span className="font-medium">查看全部</span>
+        <span className="group-hover:text-primary font-medium">查看全部</span>
       )}
       <ChevronRight
         aria-hidden="true"
-        className="text-muted-foreground size-3.5"
+        className="text-muted-foreground size-3.5 transition-transform motion-safe:group-hover:translate-x-0.5 motion-reduce:translate-x-0 motion-reduce:transition-none"
       />
     </span>
   </Link>

@@ -5,8 +5,10 @@ import Link from "next/link";
 import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
 
+import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { MediaImage } from "#src/components/media-image.tsx";
+import { PageHeading } from "#src/components/page-heading.tsx";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -65,7 +67,7 @@ const AlbumCard = ({ album }: { album: Album }) => {
 
   return (
     <Link
-      className={`${focusRing} hover:bg-accent flex h-full flex-col overflow-hidden border transition-colors`}
+      className={`${focusRing} group flex h-full flex-col overflow-hidden border transition-colors`}
       href={contentPath("/albums", album)}
     >
       <span className="bg-muted relative block aspect-[16/9] overflow-hidden">
@@ -85,7 +87,9 @@ const AlbumCard = ({ album }: { album: Album }) => {
         ) : null}
       </span>
       <span className="flex flex-1 flex-col gap-2 p-4">
-        <span className="font-medium">{album.title}</span>
+        <span className="font-heading group-hover:text-primary text-xl font-semibold tracking-tight">
+          {album.title}
+        </span>
         {album.description === null ? null : (
           <span className="text-muted-foreground line-clamp-2 text-sm">
             {album.description}
@@ -114,16 +118,14 @@ const AlbumsPage = async ({ searchParams }: PageProps) => {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 py-12">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">相册</h1>
-        <p className="text-muted-foreground">
-          {result.total} 本影像集，按拍摄日期从新到旧排列。
-        </p>
-      </header>
+    <ContentFrame>
+      <PageHeading
+        description={`${result.total} 本影像集，按拍摄日期从新到旧排列。`}
+        title="相册"
+      />
 
       {result.items.length === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+        <p className="text-muted-foreground max-w-2xl border-y py-10 leading-relaxed">
           {result.total === 0 ? (
             <>
               还没有相册。整理好第一组照片后，它会出现在这里——先去{" "}
@@ -164,7 +166,7 @@ const AlbumsPage = async ({ searchParams }: PageProps) => {
         label="相册分页"
         totalPages={result.totalPages}
       />
-    </div>
+    </ContentFrame>
   );
 };
 

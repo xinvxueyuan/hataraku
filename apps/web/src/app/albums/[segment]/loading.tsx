@@ -14,7 +14,7 @@ const PHOTOS = [
 const Loading = () => (
   <div
     aria-busy="true"
-    className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 py-12"
+    className="mx-auto flex w-full max-w-5xl flex-col gap-8"
     data-slot="album-loading"
   >
     <span className="sr-only">正在加载相册照片</span>

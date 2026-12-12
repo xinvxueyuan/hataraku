@@ -24,26 +24,28 @@ export const Header = async () => {
 
   return (
     <header className="bg-background/80 sticky top-0 z-20 border-b backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
+      <div className="mx-auto flex min-h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
         <Link
-          className={`${focusRing} flex min-w-0 items-center gap-2 rounded-md text-sm font-semibold tracking-tight`}
+          className={`${focusRing} font-heading flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-2 text-lg font-semibold tracking-tight lg:flex-none`}
           href="/"
         >
           <span
             aria-hidden="true"
-            className="bg-primary size-2.5 shrink-0 rounded-sm"
+            className="bg-primary before:bg-primary-foreground/50 relative size-3 shrink-0 rounded-sm before:absolute before:inset-x-0 before:top-1/2 before:h-px"
           />
           <span className="truncate">{site.name}</span>
         </Link>
 
-        <div className="hidden shrink-0 lg:block">
+        <div className="hidden min-w-0 flex-1 justify-center lg:flex">
           <NavLinks label="主导航" />
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="hidden shrink-0 items-center gap-2 lg:flex">
           <UserMenu isAdmin={isAdmin} user={session?.user ?? null} />
           <ModeToggle />
-          <MobileNav />
+        </div>
+        <div className="ml-auto flex shrink-0 items-center lg:hidden">
+          <MobileNav isAdmin={isAdmin} user={session?.user ?? null} />
         </div>
       </div>
     </header>

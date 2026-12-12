@@ -7,6 +7,7 @@ import { cache } from "react";
 import { Badge } from "@hataraku/ui/components/badge";
 
 import { assetUrl } from "#src/components/asset-url.ts";
+import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { MediaImage } from "#src/components/media-image.tsx";
 import { serverCall } from "#src/server/query.ts";
@@ -94,7 +95,7 @@ const AlbumPage = async ({ params }: PageProps) => {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 py-12">
+    <ContentFrame width="reading">
       <header className="flex flex-col gap-2">
         <Link
           className={`${focusRing} text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline`}
@@ -102,7 +103,9 @@ const AlbumPage = async ({ params }: PageProps) => {
         >
           ← 全部相册
         </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">{album.title}</h1>
+        <h1 className="font-heading text-5xl leading-tight font-semibold tracking-tight">
+          {album.title}
+        </h1>
         {album.description === null ? null : (
           <p className="text-muted-foreground">{album.description}</p>
         )}
@@ -142,7 +145,7 @@ const AlbumPage = async ({ params }: PageProps) => {
                 >
                   <MediaImage
                     alt={photo.alt}
-                    className="h-auto w-full transition-transform duration-300 group-hover:scale-[1.01]"
+                    className="h-auto w-full transition-transform duration-300 motion-safe:group-hover:scale-[1.01] motion-reduce:transition-none"
                     height={photo.height}
                     src={photo.thumb}
                     width={photo.width}
@@ -166,7 +169,7 @@ const AlbumPage = async ({ params }: PageProps) => {
           ))}
         </ul>
       )}
-    </div>
+    </ContentFrame>
   );
 };
 

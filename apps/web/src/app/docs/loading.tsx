@@ -1,3 +1,5 @@
+import { PageHeadingSkeleton } from "#src/components/page-heading.tsx";
+
 const GROUPS = [0, 1, 2] as const;
 const DOC_CARDS = [0, 1, 2] as const;
 
@@ -16,10 +18,7 @@ const Loading = () => (
   >
     <span className="sr-only">正在加载文档</span>
 
-    <div className="flex flex-col gap-2">
-      <div className="bg-muted h-9 w-20 rounded-md motion-safe:animate-pulse" />
-      <div className="bg-muted h-4 w-64 max-w-full rounded-md motion-safe:animate-pulse" />
-    </div>
+    <PageHeadingSkeleton />
 
     <div className="flex flex-col gap-8">
       {GROUPS.map((group) => (

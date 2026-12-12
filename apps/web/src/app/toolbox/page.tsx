@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { ContentFrame } from "#src/components/content-frame.tsx";
+import { PageHeading } from "#src/components/page-heading.tsx";
 import { ToolboxHubCard } from "#src/components/toolbox-hub-card.tsx";
 import { serverCall } from "#src/server/query.ts";
 
@@ -56,30 +58,27 @@ const ToolboxPage = async () => {
   ] as const;
 
   return (
-    <div
-      className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 py-12"
-      data-slot="toolbox-hub"
-    >
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">工具箱</h1>
-        <p className="text-muted-foreground">
-          四份清单，各讲一件事：工具、设备、技能与友链。
-        </p>
-      </header>
+    <div data-slot="toolbox-hub">
+      <ContentFrame>
+        <PageHeading
+          description="四份清单，各讲一件事：工具、设备、技能与友链。"
+          title="工具箱"
+        />
 
-      <ul className="grid gap-4 sm:grid-cols-2" data-slot="toolbox-hub-list">
-        {modules.map((module) => (
-          <li className="min-w-0" key={module.href}>
-            <ToolboxHubCard
-              count={module.count}
-              countUnit={module.countUnit}
-              description={module.description}
-              href={module.href}
-              label={module.label}
-            />
-          </li>
-        ))}
-      </ul>
+        <ul data-slot="toolbox-hub-list">
+          {modules.map((module) => (
+            <li className="min-w-0 border-t" key={module.href}>
+              <ToolboxHubCard
+                count={module.count}
+                countUnit={module.countUnit}
+                description={module.description}
+                href={module.href}
+                label={module.label}
+              />
+            </li>
+          ))}
+        </ul>
+      </ContentFrame>
     </div>
   );
 };

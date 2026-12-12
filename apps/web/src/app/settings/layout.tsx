@@ -19,10 +19,7 @@ const SettingsLayout = async ({ children }: { children: ReactNode }) => {
   await requireSession(loginTargetFor(pathname));
 
   return (
-    <section
-      className="relative left-1/2 w-full max-w-4xl -translate-x-1/2"
-      data-slot="admin-shell"
-    >
+    <section className="mx-auto w-full max-w-5xl" data-slot="admin-shell">
       <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
         <aside
           className="lg:sticky lg:top-20 lg:self-start"

@@ -3,7 +3,9 @@ import Link from "next/link";
 
 import { Badge } from "@hataraku/ui/components/badge";
 
+import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
+import { PageHeading } from "#src/components/page-heading.tsx";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -188,19 +190,18 @@ const ArchivePage = async () => {
   const { undated, years } = groupByMonth(posts);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 py-12">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">归档</h1>
-        <p className="text-muted-foreground">
-          {total} 篇文章，按发布月份排列（{SITE_TIME_ZONE}）。
-          {truncated
+    <ContentFrame>
+      <PageHeading
+        description={`${total} 篇文章，按发布月份排列（${SITE_TIME_ZONE}）。${
+          truncated
             ? ` 这里只列出最近 ${MAX_PAGES * PAGE_SIZE} 篇，更早的文章请到写作页继续翻页。`
-            : null}
-        </p>
-      </header>
+            : ""
+        }`}
+        title="归档"
+      />
 
       {total === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+        <p className="text-muted-foreground max-w-2xl border-y py-10 leading-relaxed">
           还没有可归档的文章。发布第一篇后，它会按月份出现在这里——先去{" "}
           <Link className={`${focusRing} underline`} href="/blog">
             写作
@@ -314,7 +315,7 @@ const ArchivePage = async () => {
         </Link>
         。
       </footer>
-    </div>
+    </ContentFrame>
   );
 };
 

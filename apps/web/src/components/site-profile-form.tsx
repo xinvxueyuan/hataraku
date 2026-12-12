@@ -327,7 +327,7 @@ export const SiteProfileForm = ({
       </fieldset>
 
       <fieldset className="grid gap-4 rounded-lg border p-4">
-        <legend className="px-1 text-sm font-medium">首页 Hero</legend>
+        <legend className="px-1 text-sm font-medium">首页主视觉</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className={FIELD}>
             <Label htmlFor="hero-badge">徽标</Label>
@@ -350,7 +350,7 @@ export const SiteProfileForm = ({
             />
           </div>
           <div className={FIELD}>
-            <Label htmlFor="hero-cta">CTA 文案</Label>
+            <Label htmlFor="hero-cta">行动按钮文案</Label>
             <Input
               id="hero-cta"
               onChange={(event) => {
@@ -360,7 +360,7 @@ export const SiteProfileForm = ({
             />
           </div>
           <div className={FIELD}>
-            <Label htmlFor="hero-cta-href">CTA 链接</Label>
+            <Label htmlFor="hero-cta-href">行动按钮链接</Label>
             <Input
               id="hero-cta-href"
               onChange={(event) => {
@@ -371,7 +371,7 @@ export const SiteProfileForm = ({
             />
           </div>
           <div className={`${FIELD} sm:col-span-2`}>
-            <Label htmlFor="hero-description">Hero 描述</Label>
+            <Label htmlFor="hero-description">主视觉描述</Label>
             <textarea
               className="border-input bg-background min-h-20 rounded-md border px-3 py-2 text-sm"
               id="hero-description"

@@ -1,3 +1,5 @@
+import { PageHeadingSkeleton } from "#src/components/page-heading.tsx";
+
 const PROJECT_CARDS = [0, 1, 2, 3] as const;
 
 /**
@@ -9,24 +11,21 @@ const PROJECT_CARDS = [0, 1, 2, 3] as const;
 const Loading = () => (
   <div
     aria-busy="true"
-    className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 py-12"
+    className="mx-auto flex w-full max-w-5xl flex-col gap-10"
     data-slot="projects-loading"
   >
     <span className="sr-only">正在加载项目</span>
 
-    <div className="flex flex-col gap-2">
-      <div className="bg-muted h-9 w-20 rounded-md motion-safe:animate-pulse" />
-      <div className="bg-muted h-4 w-48 max-w-full rounded-md motion-safe:animate-pulse" />
-    </div>
+    <PageHeadingSkeleton />
 
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div>
       {PROJECT_CARDS.map((card) => (
         <div
-          className="flex h-full flex-col overflow-hidden rounded-xl border"
+          className="grid gap-5 border-t py-7 sm:grid-cols-[14rem_minmax(0,1fr)]"
           key={card}
         >
-          <div className="bg-muted aspect-video w-full border-b motion-safe:animate-pulse" />
-          <div className="flex flex-1 flex-col gap-3 p-4">
+          <div className="bg-muted aspect-video w-full border motion-safe:animate-pulse" />
+          <div className="flex flex-1 flex-col gap-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="bg-muted h-5 w-2/3 rounded-md motion-safe:animate-pulse" />
               <div className="bg-muted/60 h-5 w-14 shrink-0 rounded-full motion-safe:animate-pulse" />

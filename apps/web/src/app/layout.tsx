@@ -82,8 +82,9 @@ const RootLayout = ({ children }: { children: ReactNode }) => (
           </a>
           <Header />
           <main
-            className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 has-[:is([data-slot=admin-shell],[data-slot=settings-loading])]:max-w-4xl has-[:is([data-slot=post],[data-slot=post-loading])]:max-w-6xl has-[[data-slot=docs]]:max-w-6xl has-[[data-slot=portal]]:max-w-5xl sm:py-14"
+            className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-14"
             id="content"
+            tabIndex={-1}
           >
             {children}
           </main>

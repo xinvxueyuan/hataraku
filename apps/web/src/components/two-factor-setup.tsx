@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { SubmitEvent } from "react";
 import { QRCode } from "react-qr-code";
 
@@ -29,10 +29,10 @@ interface Enrollment {
 /** Why the state changed, so a transition confirms itself without the user guessing. */
 type Feedback = "disabled" | "enabled" | null;
 
-const CLIPBOARD_FALLBACK = "Copy failed — select the text and press Ctrl+C.";
+const CLIPBOARD_FALLBACK = "复制失败，请选中文本后按 Ctrl+C。";
 
 const requestFailure = (error: { message?: string; statusText?: string }) =>
-  error.message ?? error.statusText ?? "The request failed.";
+  error.message ?? error.statusText ?? "请求失败，请稍后再试。";
 
 /**
  * The base32 key inside the otpauth URI is the manual-entry fallback for an authenticator that
@@ -60,6 +60,8 @@ export const TwoFactorSetup = ({
   const [disabling, setDisabling] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [verifyProblem, setVerifyProblem] = useState<string | null>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
 
   const startEnrollment = useMutation({
     mutationFn: async (accountPassword: string) => {
@@ -72,17 +74,13 @@ export const TwoFactorSetup = ({
       }
 
       if (data.method !== "totp") {
-        throw new Error(
-          "The server did not return an authenticator app secret."
-        );
+        throw new Error("服务端没有返回验证器密钥。");
       }
 
       const secret = readTotpSecret(data.totpURI);
 
       if (secret === null) {
-        throw new Error(
-          "The server returned an authenticator app URI without a secret."
-        );
+        throw new Error("服务端返回的验证器链接缺少密钥。");
       }
 
       return { backupCodes: data.backupCodes, secret, totpUri: data.totpURI };
@@ -146,6 +144,30 @@ export const TwoFactorSetup = ({
 
   const handleVerify = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setVerifyProblem(null);
+
+    if (!savedBackupCodes) {
+      setVerifyProblem("请先确认已经保存备用验证码。");
+      window.requestAnimationFrame(() => {
+        const backupConfirmation = document.querySelector(
+          "#backup-codes-saved"
+        );
+
+        if (backupConfirmation instanceof HTMLElement) {
+          backupConfirmation.focus();
+        }
+      });
+
+      return;
+    }
+
+    if (code.length !== 6) {
+      setVerifyProblem("验证码需要 6 位数字。");
+      codeRef.current?.focus();
+
+      return;
+    }
+
     finishEnrollment.mutate(code);
   };
 
@@ -158,10 +180,10 @@ export const TwoFactorSetup = ({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Scan the QR code</CardTitle>
+          <CardTitle>扫描二维码</CardTitle>
           <CardDescription>
-            Scan it with an authenticator app, or enter the key by hand. Codes
-            rotate every 30 seconds.
+            使用验证器应用扫描二维码，也可以手动输入密钥。验证码每 30
+            秒更新一次。
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -172,14 +194,14 @@ export const TwoFactorSetup = ({
                 <QRCode
                   level="M"
                   size={192}
-                  title="Two-factor authentication QR code"
+                  title="两步验证二维码"
                   value={enrollment.totpUri}
                 />
               </div>
             </div>
             <div className="grid gap-2">
               <p className="text-sm font-medium">
-                Cannot scan it? Enter this key by hand.
+                无法扫描？手动输入这串密钥。
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <code
@@ -190,21 +212,20 @@ export const TwoFactorSetup = ({
                 </code>
                 <Button
                   onClick={() => {
-                    void copy(enrollment.secret, "Key copied.");
+                    void copy(enrollment.secret, "密钥已复制。");
                   }}
                   size="sm"
                   type="button"
                   variant="outline"
                 >
-                  Copy key
+                  复制密钥
                 </Button>
               </div>
             </div>
             <div className="grid gap-2">
-              <p className="text-sm font-medium">Backup codes</p>
+              <p className="text-sm font-medium">备用验证码</p>
               <p className="text-muted-foreground text-sm">
-                Each code works once, then stops working. They are shown only
-                now, so keep them somewhere safe.
+                每个验证码只能使用一次，且只在这里显示一次。请保存到安全位置。
               </p>
               <ul
                 className="grid grid-cols-2 gap-1 font-mono text-sm"
@@ -223,56 +244,65 @@ export const TwoFactorSetup = ({
                 onClick={() => {
                   void copy(
                     enrollment.backupCodes.join("\n"),
-                    "Backup codes copied."
+                    "备用验证码已复制。"
                   );
                 }}
                 size="sm"
                 type="button"
                 variant="outline"
               >
-                Copy backup codes
+                复制备用验证码
               </Button>
               <div className="mt-2 flex items-center gap-2">
                 <Checkbox
-                  aria-label="I have saved these backup codes"
+                  aria-label="我已保存备用验证码"
                   checked={savedBackupCodes}
                   id="backup-codes-saved"
                   onCheckedChange={(checked) => {
+                    setVerifyProblem(null);
                     setSavedBackupCodes(checked);
                   }}
                 />
                 <Label htmlFor="backup-codes-saved">
-                  I have saved these backup codes
+                  我已保存这些备用验证码
                 </Label>
               </div>
             </div>
             <form className="grid gap-4" onSubmit={handleVerify}>
               <div className="grid gap-2">
-                <Label htmlFor="two-factor-code">Authentication code</Label>
+                <Label htmlFor="two-factor-code">验证码</Label>
                 <Input
+                  aria-describedby={
+                    verifyProblem === null ? undefined : "two-factor-code-error"
+                  }
+                  aria-invalid={verifyProblem !== null}
                   autoComplete="one-time-code"
                   id="two-factor-code"
                   inputMode="numeric"
                   maxLength={6}
                   onChange={(event) => {
+                    setVerifyProblem(null);
                     setCode(event.target.value);
                   }}
                   pattern="[0-9]{6}"
                   placeholder="123456"
                   required
+                  ref={codeRef}
                   value={code}
                 />
               </div>
-              <Button
-                disabled={
-                  finishEnrollment.isPending ||
-                  !savedBackupCodes ||
-                  code.length !== 6
-                }
-                type="submit"
-              >
-                Turn on two-factor authentication
+              <Button disabled={finishEnrollment.isPending} type="submit">
+                开启两步验证
               </Button>
+              {verifyProblem === null ? null : (
+                <p
+                  className="text-destructive text-sm"
+                  id="two-factor-code-error"
+                  role="alert"
+                >
+                  {verifyProblem}
+                </p>
+              )}
               {finishEnrollment.isError && (
                 <p className="text-destructive text-sm" role="alert">
                   {finishEnrollment.error.message}
@@ -293,7 +323,7 @@ export const TwoFactorSetup = ({
               type="button"
               variant="link"
             >
-              Cancel setup
+              取消设置
             </Button>
           </div>
         </CardContent>
@@ -305,18 +335,15 @@ export const TwoFactorSetup = ({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Two-factor authentication</CardTitle>
+          <CardTitle>两步验证</CardTitle>
           <CardDescription>
-            Two-factor authentication is on. Signing in now also needs a code
-            from your authenticator app.
+            两步验证已开启。登录时还需要输入验证器应用中的验证码。
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4">
             {feedback === "enabled" && (
-              <output className="text-sm font-medium">
-                Two-factor authentication is on.
-              </output>
+              <output className="text-sm font-medium">两步验证已开启。</output>
             )}
             {disabling ? (
               <form
@@ -324,22 +351,20 @@ export const TwoFactorSetup = ({
                 onSubmit={handleDisable}
               >
                 <div className="grid gap-1">
-                  <p className="text-sm font-medium">
-                    Disable two-factor authentication?
-                  </p>
+                  <p className="text-sm font-medium">关闭两步验证？</p>
                   <p className="text-muted-foreground text-sm">
-                    Your password alone will sign in again, and the backup codes
-                    stop working. Enter your password to confirm.
+                    关闭后只凭密码就能登录，现有备用验证码也会失效。请输入密码确认。
                   </p>
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="disable-password">Password</Label>
+                  <Label htmlFor="disable-password">密码</Label>
                   <Input
                     autoComplete="current-password"
                     id="disable-password"
                     onChange={(event) => {
                       setPassword(event.target.value);
                     }}
+                    required
                     type="password"
                     value={password}
                   />
@@ -353,14 +378,14 @@ export const TwoFactorSetup = ({
                     type="button"
                     variant="outline"
                   >
-                    Keep two-factor
+                    保留两步验证
                   </Button>
                   <Button
-                    disabled={disable.isPending || password === ""}
+                    disabled={disable.isPending}
                     type="submit"
                     variant="destructive"
                   >
-                    Yes, disable it
+                    确认关闭
                   </Button>
                 </div>
                 {disable.isError && (
@@ -378,7 +403,7 @@ export const TwoFactorSetup = ({
                 type="button"
                 variant="outline"
               >
-                Disable two-factor authentication
+                关闭两步验证
               </Button>
             )}
           </div>
@@ -390,22 +415,19 @@ export const TwoFactorSetup = ({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Two-factor authentication</CardTitle>
+        <CardTitle>两步验证</CardTitle>
         <CardDescription>
-          Two-factor authentication is off. Add an authenticator app so a stolen
-          password is not enough to sign in.
+          两步验证尚未开启。绑定验证器应用后，即使密码泄露也不能单独登录。
         </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="grid gap-4">
           {feedback === "disabled" && (
-            <output className="text-sm font-medium">
-              Two-factor authentication is off.
-            </output>
+            <output className="text-sm font-medium">两步验证已关闭。</output>
           )}
           <form className="grid gap-4" onSubmit={handleStart}>
             <div className="grid gap-2">
-              <Label htmlFor="two-factor-password">Password</Label>
+              <Label htmlFor="two-factor-password">密码</Label>
               <Input
                 autoComplete="current-password"
                 id="two-factor-password"
@@ -417,11 +439,8 @@ export const TwoFactorSetup = ({
                 value={password}
               />
             </div>
-            <Button
-              disabled={startEnrollment.isPending || password === ""}
-              type="submit"
-            >
-              Set up an authenticator app
+            <Button disabled={startEnrollment.isPending} type="submit">
+              绑定验证器应用
             </Button>
             {startEnrollment.isError && (
               <p className="text-destructive text-sm" role="alert">

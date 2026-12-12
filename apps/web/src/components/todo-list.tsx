@@ -57,14 +57,14 @@ export const TodoList = () => {
     <section className="grid gap-6">
       <div className="flex items-end justify-between gap-4">
         <div className="grid gap-1">
-          <h1 className="text-3xl font-semibold tracking-tight">Todos</h1>
-          <p className="text-muted-foreground text-sm">
-            Private to your account.
-          </p>
+          <h1 className="font-heading text-5xl font-semibold tracking-tight">
+            待办
+          </h1>
+          <p className="text-muted-foreground text-sm">仅当前账号可见。</p>
         </div>
         {todos.length > 0 && (
           <p className="text-muted-foreground text-sm tabular-nums">
-            {done} of {todos.length} done
+            已完成 {done} / {todos.length}
           </p>
         )}
       </div>
@@ -72,26 +72,23 @@ export const TodoList = () => {
         <CardContent>
           <form className="flex gap-2" onSubmit={handleSubmit}>
             <Input
-              aria-label="New todo"
+              aria-label="新待办"
               onChange={(event) => {
                 setTitle(event.target.value);
               }}
-              placeholder="What needs to be done?"
+              placeholder="接下来要做什么？"
               value={title}
             />
-            <Button
-              disabled={createTodo.isPending || title.trim() === ""}
-              type="submit"
-            >
-              Add
+            <Button disabled={createTodo.isPending} type="submit">
+              添加
             </Button>
           </form>
         </CardContent>
         {todos.length === 0 ? (
           <div className="grid gap-1 border-t px-4 pt-10 pb-6 text-center">
-            <p className="text-sm font-medium">No todos yet.</p>
+            <p className="text-sm font-medium">还没有待办。</p>
             <p className="text-muted-foreground text-sm">
-              Each one you add is saved through the API.
+              新添加的待办会通过 API 保存。
             </p>
           </div>
         ) : (
@@ -118,7 +115,7 @@ export const TodoList = () => {
                   {todo.title}
                 </span>
                 <Button
-                  aria-label={`Delete ${todo.title}`}
+                  aria-label={`删除 ${todo.title}`}
                   onClick={() => {
                     deleteTodo.mutate({ id: todo.id });
                   }}

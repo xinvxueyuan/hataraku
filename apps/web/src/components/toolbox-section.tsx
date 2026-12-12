@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 import { focusRing } from "@hataraku/components/focus-ring";
 
+import { ContentFrame } from "#src/components/content-frame.tsx";
+
 /**
  * The frame every toolbox section page shares: the way back to the hub, its own title, what it
  * holds, and what "nothing here yet" means.
@@ -30,29 +32,32 @@ export const ToolboxSection = ({
   hasItems: boolean;
   title: string;
 }) => (
-  <div
-    className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 py-12"
-    data-slot="toolbox-section"
-  >
-    <header className="flex flex-col gap-3">
-      <nav aria-label="工具箱" className="text-sm">
-        <Link
-          className={`${focusRing} text-muted-foreground hover:underline`}
-          href="/toolbox"
-        >
-          ← 工具箱
-        </Link>
-      </nav>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-        <p className="text-muted-foreground">{description}</p>
-        {hasItems ? (
-          <p className="text-muted-foreground text-sm tabular-nums">{count}</p>
-        ) : null}
-      </div>
-    </header>
+  <ContentFrame width="reading">
+    <div className="flex flex-col gap-8" data-slot="toolbox-section">
+      <header className="flex flex-col gap-3">
+        <nav aria-label="工具箱" className="text-sm">
+          <Link
+            className={`${focusRing} text-muted-foreground hover:text-primary`}
+            href="/toolbox"
+          >
+            ← 工具箱
+          </Link>
+        </nav>
+        <div className="flex flex-col gap-2">
+          <h1 className="font-heading text-5xl font-semibold tracking-tight">
+            {title}
+          </h1>
+          <p className="text-muted-foreground">{description}</p>
+          {hasItems ? (
+            <p className="text-muted-foreground text-sm tabular-nums">
+              {count}
+            </p>
+          ) : null}
+        </div>
+      </header>
 
-    {hasItems ? children : empty}
-    {footer}
-  </div>
+      {hasItems ? children : empty}
+      {footer}
+    </div>
+  </ContentFrame>
 );

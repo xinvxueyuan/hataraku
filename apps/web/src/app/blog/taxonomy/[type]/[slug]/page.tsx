@@ -6,6 +6,7 @@ import { cache } from "react";
 import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
 
+import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { PostCover } from "#src/components/post-cover.tsx";
 import { serverCall } from "#src/server/query.ts";
@@ -182,7 +183,7 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
   const { posts } = detail;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 py-12">
+    <ContentFrame width="reading">
       <header className="flex flex-col gap-2">
         <Link
           className={`${focusRing} text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline`}
@@ -190,7 +191,7 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
         >
           ← 全部{label}
         </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="font-heading text-5xl leading-tight font-semibold tracking-tight">
           {label}：{detail.name}
         </h1>
         {detail.description === null ? null : (
@@ -290,7 +291,7 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
         label={`${label}「${detail.name}」分页`}
         totalPages={posts.totalPages}
       />
-    </div>
+    </ContentFrame>
   );
 };
 

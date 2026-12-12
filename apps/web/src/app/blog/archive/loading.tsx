@@ -1,3 +1,5 @@
+import { PageHeadingSkeleton } from "#src/components/page-heading.tsx";
+
 const YEAR_CHIPS = [0, 1, 2] as const;
 const YEARS = [0, 1] as const;
 const ENTRIES = [0, 1, 2, 3] as const;
@@ -11,15 +13,12 @@ const ENTRIES = [0, 1, 2, 3] as const;
 const Loading = () => (
   <div
     aria-busy="true"
-    className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 py-12"
+    className="mx-auto flex w-full max-w-5xl flex-col gap-10"
     data-slot="archive-loading"
   >
     <span className="sr-only">正在加载归档</span>
 
-    <div className="flex flex-col gap-2">
-      <div className="bg-muted h-9 w-20 rounded-md motion-safe:animate-pulse" />
-      <div className="bg-muted h-4 w-64 max-w-full rounded-md motion-safe:animate-pulse" />
-    </div>
+    <PageHeadingSkeleton />
 
     <div className="flex flex-wrap gap-2">
       {YEAR_CHIPS.map((chip) => (

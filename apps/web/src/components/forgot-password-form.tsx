@@ -101,7 +101,7 @@ export const ForgotPasswordForm = () => {
   return (
     <Card className="mx-auto w-full max-w-sm">
       <CardHeader>
-        <CardTitle>忘记密码</CardTitle>
+        <CardTitle as="h1">忘记密码</CardTitle>
         <CardDescription>
           输入注册时使用的邮箱，我们会发一封带重置链接的邮件。
         </CardDescription>

@@ -25,37 +25,48 @@ const HomePage = async () => {
   ]);
 
   const links = [
-    ...modules.map(({ count, countUnit, href, key, label, latest }) => ({
-      description:
-        key === "writing" || key === "docs" || latest === null
-          ? `${count} ${countUnit}`
-          : [`${count} ${countUnit}`, latest.date, latest.title]
-              .filter((part) => part !== null)
-              .join(" · "),
+    ...modules.map(({ count, countUnit, href, label, latest }) => ({
+      description: latest?.title ?? `浏览全部${label}`,
       href,
       label,
+      meta: `${count} ${countUnit}`,
     })),
-    ...OTHER_LINKS.filter(
-      (link) => !modules.some((entry) => entry.href === link.href)
+    ...OTHER_LINKS.flatMap((link) =>
+      modules.some((entry) => entry.href === link.href)
+        ? []
+        : [{ ...link, meta: undefined }]
     ),
   ];
 
   return (
-    <div className="flex flex-col gap-8 sm:gap-12" data-slot="portal">
+    <section className="flex flex-col gap-12 sm:gap-16" data-slot="portal">
       <PortalHero modules={modules} profile={profile} />
-      <nav aria-labelledby="modules-heading" className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold" id="modules-heading">
-          内容栏目
-        </h2>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-          {links.map(({ href, label, description }) => (
+      <nav aria-labelledby="modules-heading" className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2
+            className="font-heading text-2xl font-semibold tracking-tight"
+            id="modules-heading"
+          >
+            内容索引
+          </h2>
+          <p className="text-muted-foreground text-sm">
+            从最近一次记录进入，再沿目录继续阅读。
+          </p>
+        </div>
+        <ul className="grid gap-x-10 md:grid-cols-2">
+          {links.map(({ href, label, description, meta }) => (
             <li className="min-w-0" key={href}>
-              <ModuleTile href={href} label={label} description={description} />
+              <ModuleTile
+                description={description}
+                href={href}
+                label={label}
+                meta={meta}
+              />
             </li>
           ))}
         </ul>
       </nav>
-    </div>
+    </section>
   );
 };
 

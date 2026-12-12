@@ -6,7 +6,9 @@ import { focusRing } from "@hataraku/components/focus-ring";
 import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
 
+import { ContentFrame } from "#src/components/content-frame.tsx";
 import { formatDisplayDate } from "#src/components/display-date.ts";
+import { PageHeading } from "#src/components/page-heading.tsx";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -58,9 +60,9 @@ const ChangelogItem = ({ entry }: { entry: ChangelogEntry }) => {
   }
 
   return (
-    <article className="flex flex-col gap-3 rounded-xl border p-5">
+    <article className="flex flex-col gap-3 border-t py-6">
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="text-lg font-semibold tracking-tight">
+        <h2 className="font-heading text-2xl font-semibold tracking-tight">
           {entry.version}
         </h2>
         {entry.highlight ? <Badge>重点版本</Badge> : null}
@@ -97,16 +99,14 @@ const ChangelogPage = async ({ searchParams }: PageProps) => {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 py-12">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">更新日志</h1>
-        <p className="text-muted-foreground">
-          共 {result.total} 次版本记录，按发布时间从新到旧排列。
-        </p>
-      </header>
+    <ContentFrame>
+      <PageHeading
+        description={`共 ${result.total} 次版本记录，按发布时间从新到旧排列。`}
+        title="更新日志"
+      />
 
       {result.items.length === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+        <p className="text-muted-foreground max-w-2xl border-y py-10 leading-relaxed">
           {result.total === 0 ? (
             <>
               还没有更新记录。第一次版本发布后，会按时间出现在这里——先去{" "}
@@ -130,7 +130,7 @@ const ChangelogPage = async ({ searchParams }: PageProps) => {
           )}
         </p>
       ) : (
-        <ol className="flex flex-col gap-4" data-slot="changelog-list">
+        <ol data-slot="changelog-list">
           {result.items.map((entry) => (
             <li key={entry.id}>
               <ChangelogItem entry={entry} />
@@ -145,7 +145,7 @@ const ChangelogPage = async ({ searchParams }: PageProps) => {
         label="更新日志分页"
         totalPages={result.totalPages}
       />
-    </div>
+    </ContentFrame>
   );
 };
 

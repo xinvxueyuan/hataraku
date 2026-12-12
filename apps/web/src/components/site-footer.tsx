@@ -9,15 +9,9 @@ const focusRing =
 const SITE_LINKS = [
   { href: "/", label: "首页" },
   { href: "/blog", label: "写作" },
-  { href: "/notes", label: "微言" },
-  { href: "/projects", label: "项目" },
-  { href: "/changelog", label: "更新日志" },
-  { href: "/blog/archive", label: "归档" },
-  { href: "/blog/taxonomy", label: "分类与标签" },
-  { href: "/albums", label: "相册" },
-  { href: "/toolbox", label: "工具箱" },
-  { href: "/about", label: "关于" },
   { href: "/docs", label: "文档" },
+  { href: "/projects", label: "项目" },
+  { href: "/about", label: "关于" },
   { href: "/search", label: "搜索" },
 ] as const;
 
@@ -34,21 +28,23 @@ export const SiteFooter = async () => {
   const site = await loadSiteIdentity();
 
   return (
-    <footer className="border-t">
-      <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 text-sm sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <span className="font-semibold">{site.title}</span>
-          <span className="text-muted-foreground max-w-xs text-xs">
+    <footer className="mt-auto border-t">
+      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,0.7fr)]">
+        <div className="flex flex-col gap-2">
+          <span className="font-heading text-lg font-semibold">
+            {site.title}
+          </span>
+          <span className="text-muted-foreground max-w-sm text-xs leading-relaxed">
             {site.description}
           </span>
         </div>
 
         <nav aria-label="页脚导航">
-          <ul className="flex flex-wrap gap-x-4 gap-y-1">
+          <ul className="grid grid-cols-2 gap-x-5 sm:grid-cols-3">
             {SITE_LINKS.map((link) => (
               <li key={link.href}>
                 <Link
-                  className={`${focusRing} text-muted-foreground hover:text-foreground underline-offset-4 hover:underline`}
+                  className={`${focusRing} text-muted-foreground hover:text-foreground flex min-h-11 items-center underline-offset-4 hover:underline md:min-h-9`}
                   href={link.href}
                 >
                   {link.label}
@@ -59,11 +55,11 @@ export const SiteFooter = async () => {
         </nav>
 
         <nav aria-label="订阅与机器端点">
-          <ul className="flex flex-wrap gap-x-4 gap-y-1">
+          <ul className="grid grid-cols-2 gap-x-5 md:grid-cols-1">
             {FEED_LINKS.map((link) => (
               <li key={link.href}>
                 <a
-                  className={`${focusRing} text-muted-foreground hover:text-foreground underline-offset-4 hover:underline`}
+                  className={`${focusRing} text-muted-foreground hover:text-foreground flex min-h-11 items-center underline-offset-4 hover:underline md:min-h-9`}
                   href={link.href}
                 >
                   {link.label}
@@ -74,7 +70,7 @@ export const SiteFooter = async () => {
         </nav>
       </div>
 
-      <div className="text-muted-foreground mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 pb-6 text-xs">
+      <div className="text-muted-foreground mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 border-t px-4 py-4 text-xs sm:px-6">
         <span>© {site.name} · 把代码、学习与生活写成可读的记录</span>
         <ApiStatusPill />
       </div>

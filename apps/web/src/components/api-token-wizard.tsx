@@ -137,13 +137,21 @@ const StepName = ({
   onChange: (value: string) => void;
 }) => (
   <div className="grid min-w-0 gap-3">
-    <h2 className="text-xl font-semibold">给这枚令牌起个名字</h2>
+    <h2 className="text-xl font-semibold" id="api-token-name-heading">
+      给这枚令牌起个名字
+    </h2>
     <p className="text-muted-foreground text-sm">
       以后在列表里靠名字辨认它的用途。例如「Obsidian 发布」「CI 自动发布」。
     </p>
     <div className="grid max-w-lg gap-2">
       <Label htmlFor="api-token-name">名称</Label>
       <Input
+        aria-describedby={
+          nameProblem === null
+            ? "api-token-name-help"
+            : "api-token-name-help api-token-name-error"
+        }
+        aria-invalid={nameProblem !== null}
         autoComplete="off"
         id="api-token-name"
         maxLength={120}
@@ -154,13 +162,19 @@ const StepName = ({
         value={name}
       />
       <div className="flex justify-between gap-3 text-xs">
-        <span className="text-muted-foreground">必填，最多 120 个字符。</span>
+        <span className="text-muted-foreground" id="api-token-name-help">
+          必填，最多 120 个字符。
+        </span>
         <span className="text-muted-foreground tabular-nums">
           {name.length}/120
         </span>
       </div>
       {nameProblem === null ? null : (
-        <p className="text-destructive text-sm" role="alert">
+        <p
+          className="text-destructive text-sm"
+          id="api-token-name-error"
+          role="alert"
+        >
           {nameProblem}
         </p>
       )}
@@ -169,18 +183,30 @@ const StepName = ({
 );
 
 const StepScopes = ({
+  problem,
   scopes,
   onToggle,
 }: {
+  problem: string | null;
   scopes: Scope[];
   onToggle: (scope: Scope, checked: boolean) => void;
 }) => (
   <div className="grid gap-3">
-    <h2 className="text-xl font-semibold">这枚令牌能做什么？</h2>
-    <p className="text-muted-foreground text-sm">
+    <h2 className="text-xl font-semibold" id="api-token-scopes-heading">
+      这枚令牌能做什么？
+    </h2>
+    <p className="text-muted-foreground text-sm" id="api-token-scopes-help">
       至少选择一个作用域；它只能做你勾选的事。
     </p>
-    <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+    <fieldset
+      aria-describedby={
+        problem === null
+          ? "api-token-scopes-help"
+          : "api-token-scopes-help api-token-scopes-error"
+      }
+      aria-labelledby="api-token-scopes-heading"
+      className="grid min-w-0 gap-3 sm:grid-cols-2"
+    >
       {SCOPES.map((scope) => {
         const checked = scopes.includes(scope.value);
 
@@ -211,10 +237,19 @@ const StepScopes = ({
           </label>
         );
       })}
-    </div>
+    </fieldset>
     {scopes.length === 0 ? (
       <p className="text-muted-foreground text-sm">还没有选择作用域。</p>
     ) : null}
+    {problem === null ? null : (
+      <p
+        className="text-destructive text-sm"
+        id="api-token-scopes-error"
+        role="alert"
+      >
+        {problem}
+      </p>
+    )}
   </div>
 );
 
@@ -411,7 +446,6 @@ const WizardFooter = ({
   onDone,
   onNext,
   step,
-  submitDisabled,
 }: {
   createError: string | null;
   isCreating: boolean;
@@ -420,7 +454,6 @@ const WizardFooter = ({
   onDone: () => void;
   onNext: () => void;
   step: number;
-  submitDisabled: boolean;
 }) => {
   if (step === 5) {
     return (
@@ -451,15 +484,11 @@ const WizardFooter = ({
       </Button>
       <div className="flex items-center gap-2">
         {step === 4 ? (
-          <Button
-            disabled={isCreating || submitDisabled}
-            onClick={onConfirm}
-            type="button"
-          >
+          <Button disabled={isCreating} onClick={onConfirm} type="button">
             {isCreating ? "创建中…" : "确认创建"}
           </Button>
         ) : (
-          <Button disabled={submitDisabled} onClick={onNext} type="button">
+          <Button onClick={onNext} type="button">
             下一步
           </Button>
         )}
@@ -479,6 +508,7 @@ export const ApiTokenWizard = ({ initialStep }: { initialStep: number }) => {
   const [name, setName] = useState("");
   const [nameTouched, setNameTouched] = useState(false);
   const [scopes, setScopes] = useState<Scope[]>([]);
+  const [scopesTouched, setScopesTouched] = useState(false);
   const [expiry, setExpiry] = useState<Expiry>("30");
 
   const [revealed, setRevealed] = useState<{
@@ -576,7 +606,15 @@ export const ApiTokenWizard = ({ initialStep }: { initialStep: number }) => {
     }
 
     if (step === 2) {
-      return <StepScopes onToggle={toggleScope} scopes={scopes} />;
+      return (
+        <StepScopes
+          onToggle={toggleScope}
+          problem={
+            scopesTouched && scopes.length === 0 ? "至少选择一个作用域。" : null
+          }
+          scopes={scopes}
+        />
+      );
     }
 
     if (step === 3) {
@@ -603,18 +641,6 @@ export const ApiTokenWizard = ({ initialStep }: { initialStep: number }) => {
     );
   })();
 
-  const stepValid = (() => {
-    if (step === 1) {
-      return name.trim() !== "" && name.length <= 120;
-    }
-
-    if (step === 2) {
-      return scopes.length > 0;
-    }
-
-    return true;
-  })();
-
   return (
     <div className="flex min-h-96 flex-col gap-6" data-slot="api-token-wizard">
       <StepIndicator current={step} onSelect={requestStep} />
@@ -630,12 +656,23 @@ export const ApiTokenWizard = ({ initialStep }: { initialStep: number }) => {
         onNext={() => {
           if (step === 1) {
             setNameTouched(true);
+
+            if (name.trim() === "" || name.length > 120) {
+              return;
+            }
+          }
+
+          if (step === 2) {
+            setScopesTouched(true);
+
+            if (scopes.length === 0) {
+              return;
+            }
           }
 
           requestStep(step + 1);
         }}
         step={step}
-        submitDisabled={!stepValid || (step === 4 && create.isPending)}
       />
       {leaveOpen ? (
         <LeaveDialog

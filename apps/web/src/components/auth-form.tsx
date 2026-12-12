@@ -33,16 +33,16 @@ type Step = "credentials" | "two-factor";
 
 const copy = {
   "sign-in": {
-    description: "Welcome back.",
-    submit: "Sign in",
-    switchLabel: "Need an account? Sign up",
-    title: "Sign in",
+    description: "使用邮箱和密码继续。",
+    submit: "登录",
+    switchLabel: "没有账号？注册",
+    title: "登录",
   },
   "sign-up": {
-    description: "Sign up with your email and a password.",
-    submit: "Sign up",
-    switchLabel: "Already have an account? Sign in",
-    title: "Create an account",
+    description: "使用邮箱和密码创建账号。",
+    submit: "注册",
+    switchLabel: "已有账号？登录",
+    title: "创建账号",
   },
 } as const;
 
@@ -61,6 +61,25 @@ const formValue = (form: FormData, name: string) => {
  */
 const captchaHeaders = (token: string) =>
   token === "" ? undefined : { "x-captcha-response": token };
+
+const readableAuthFailure = (error: {
+  code?: string;
+  message?: string;
+  statusText?: string;
+}) => {
+  if (
+    error.code === "INVALID_EMAIL_OR_PASSWORD" ||
+    /invalid email or password/iu.test(error.message ?? "")
+  ) {
+    return "邮箱或密码不正确。";
+  }
+
+  if (error.code === "USER_ALREADY_EXISTS") {
+    return "这个邮箱已经注册，请直接登录。";
+  }
+
+  return error.message ?? error.statusText ?? "操作失败，请稍后再试。";
+};
 
 export const AuthForm = ({
   minPasswordLength,
@@ -106,7 +125,7 @@ export const AuthForm = ({
         });
 
         if (error) {
-          throw new Error(error.message ?? error.statusText);
+          throw new Error(readableAuthFailure(error));
         }
 
         return;
@@ -120,7 +139,7 @@ export const AuthForm = ({
       });
 
       if (error) {
-        throw new Error(error.message ?? error.statusText);
+        throw new Error(readableAuthFailure(error));
       }
     },
     onSuccess: () => {
@@ -192,11 +211,11 @@ export const AuthForm = ({
     return (
       <Card className="mx-auto w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Two-factor authentication</CardTitle>
+          <CardTitle as="h1">两步验证</CardTitle>
           <CardDescription>
             {useBackupCode
-              ? "Enter one of the backup codes you saved when you enrolled."
-              : "Enter the six digit code from your authenticator app."}
+              ? "输入注册两步验证时保存的备用验证码。"
+              : "输入验证器应用中的六位验证码。"}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -209,7 +228,7 @@ export const AuthForm = ({
           >
             <div className="grid gap-2">
               <Label htmlFor="code">
-                {useBackupCode ? "Backup code" : "Authentication code"}
+                {useBackupCode ? "备用验证码" : "验证码"}
               </Label>
               <Input
                 autoComplete="one-time-code"
@@ -224,7 +243,7 @@ export const AuthForm = ({
               message={verify.isError ? verify.error.message : null}
             />
             <Button disabled={verify.isPending} type="submit">
-              Verify
+              验证
             </Button>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Button
@@ -234,9 +253,7 @@ export const AuthForm = ({
                 type="button"
                 variant="link"
               >
-                {useBackupCode
-                  ? "Use an authenticator code"
-                  : "Use a backup code"}
+                {useBackupCode ? "使用验证器验证码" : "使用备用验证码"}
               </Button>
               {/* Without this the second factor is a dead end: the dashboard needs a verified
                   session, so a user who cannot produce a code has nowhere to go. */}
@@ -248,7 +265,7 @@ export const AuthForm = ({
                 type="button"
                 variant="outline"
               >
-                Sign out
+                退出登录
               </Button>
             </div>
           </form>
@@ -260,7 +277,7 @@ export const AuthForm = ({
   return (
     <Card className="mx-auto w-full max-w-sm">
       <CardHeader>
-        <CardTitle>{text.title}</CardTitle>
+        <CardTitle as="h1">{text.title}</CardTitle>
         <CardDescription>{text.description}</CardDescription>
       </CardHeader>
       <CardContent>
@@ -273,12 +290,12 @@ export const AuthForm = ({
         >
           {mode === "sign-up" && (
             <div className="grid gap-2">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">姓名</Label>
               <Input autoComplete="name" id="name" name="name" required />
             </div>
           )}
           <div className="grid gap-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">邮箱</Label>
             <Input
               autoComplete="email"
               id="email"
@@ -288,7 +305,7 @@ export const AuthForm = ({
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">密码</Label>
             <Input
               autoComplete={
                 mode === "sign-in" ? "current-password" : "new-password"

@@ -13,7 +13,7 @@ interface PagerProps {
 }
 
 const linkClass =
-  "rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
+  "inline-flex min-h-11 items-center rounded-sm hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none md:min-h-0";
 
 /** A disabled neighbour reads as unavailable: dimmed, not a link, and announced as disabled. */
 const disabledClass =

@@ -1,7 +1,7 @@
 const Loading = () => (
   <div
     aria-busy="true"
-    className="mx-auto w-full max-w-6xl px-6 py-12"
+    className="flex w-full flex-col gap-6"
     data-slot="post-loading"
   >
     <span className="sr-only">正在加载文章</span>

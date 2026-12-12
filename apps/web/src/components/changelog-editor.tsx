@@ -149,7 +149,7 @@ export const ChangelogEditor = ({
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="changelog-slug">Slug</Label>
+          <Label htmlFor="changelog-slug">路径名</Label>
           <Input
             id="changelog-slug"
             onChange={(event) => {

@@ -20,8 +20,8 @@ export const ModeToggle = () => {
       <DropdownMenuTrigger
         render={
           <Button
-            aria-label="Toggle theme"
-            className="size-9 sm:size-8"
+            aria-label="切换主题"
+            className="size-9 md:size-8"
             size="icon"
             variant="ghost"
           />
@@ -32,9 +32,9 @@ export const ModeToggle = () => {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuRadioGroup onValueChange={setTheme} value={theme}>
-          <DropdownMenuRadioItem value="light">Light</DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="dark">Dark</DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="system">System</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="light">浅色</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="dark">深色</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="system">跟随系统</DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>

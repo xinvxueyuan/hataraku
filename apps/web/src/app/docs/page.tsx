@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { docsBySection } from "#src/components/docs-nav.ts";
+import { PageHeading } from "#src/components/page-heading.tsx";
 import { docs } from "#src/server/docs.ts";
 
 /**
@@ -20,12 +21,10 @@ const DocsPage = () => {
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">文档</h1>
-        <p className="text-muted-foreground">
-          站点的实现说明，随仓库一起演进；新增一篇只需要加一个 markdown 文件。
-        </p>
-      </header>
+      <PageHeading
+        description="站点的实现说明，随仓库一起演进；新增一篇只需要加一个 markdown 文件。"
+        title="文档"
+      />
 
       <div className="flex flex-col gap-8" data-slot="docs-list">
         {groups.map(([section, items]) => (
@@ -33,16 +32,18 @@ const DocsPage = () => {
             <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
               {section}
             </h2>
-            <ul className="flex flex-col gap-3">
+            <ul>
               {items.map((doc) => (
-                <li key={doc.slug}>
+                <li className="border-t" key={doc.slug}>
                   <Link
-                    className="hover:bg-accent flex flex-col gap-1 rounded-lg border p-4 transition-colors"
+                    className="group grid gap-2 py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:items-baseline sm:gap-8"
                     href={`/docs/${doc.slug}`}
                   >
-                    <span className="font-medium">{doc.title}</span>
+                    <span className="font-heading group-hover:text-primary text-xl font-semibold tracking-tight">
+                      {doc.title}
+                    </span>
                     {doc.description === undefined ? null : (
-                      <span className="text-muted-foreground text-sm">
+                      <span className="text-muted-foreground text-sm leading-relaxed">
                         {doc.description}
                       </span>
                     )}

@@ -16,16 +16,11 @@ import { ChevronDown } from "@hataraku/ui/icons";
  * the docs pages use.
  */
 const TocDrawer = ({ headings }: { headings: readonly TocHeading[] }) => {
-  const { close, detailsRef, onToggle, open } = useDisclosure();
+  const { close, detailsRef, onToggle } = useDisclosure();
 
   return (
-    <details
-      className="relative"
-      onToggle={onToggle}
-      open={open}
-      ref={detailsRef}
-    >
-      <summary className="border-border bg-background text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex cursor-pointer list-none items-center gap-2 rounded-md border px-3 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+    <details className="relative" onToggle={onToggle} ref={detailsRef}>
+      <summary className="border-border bg-background text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md border px-3 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
         本页目录
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </summary>

@@ -8,6 +8,9 @@ import { usePathname } from "next/navigation";
 import { focusRing } from "@hataraku/components/focus-ring";
 import { useDisclosure } from "@hataraku/components/use-disclosure";
 
+import { ModeToggle } from "#src/components/mode-toggle.tsx";
+import { UserMenu } from "#src/components/user-menu.tsx";
+
 /**
  * The site's main navigation.
  *
@@ -17,8 +20,8 @@ import { useDisclosure } from "@hataraku/components/use-disclosure";
  * panel lists every destination flat, because a disclosure inside a disclosure is worse than a
  * longer list.
  *
- * Both disclosures are controlled by `useDisclosure`, so outside-click, route change, Escape and a
- * link activation all close through the same state instead of separate patches per panel.
+ * Both disclosures use `useDisclosure`, so outside-click, route change, Escape and a link activation
+ * all close through the same state instead of separate patches per panel.
  */
 
 interface NavItem {
@@ -116,8 +119,8 @@ const MENU_LINKS = [...BAR_LINKS, ...BROWSE];
 const linkClass = (active: boolean, isBar: boolean): string =>
   [
     focusRing,
-    "block rounded-md font-medium transition-colors",
-    isBar ? "px-2.5 py-1" : "px-3 py-2",
+    "rounded-md font-medium transition-colors",
+    isBar ? "block px-2.5 py-1" : "flex min-h-11 items-center px-3",
     active
       ? "bg-muted text-foreground"
       : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
@@ -150,16 +153,11 @@ const NavLink = ({
 );
 
 const MoreMenu = ({ currentPath }: { currentPath: string }) => {
-  const { close, detailsRef, onToggle, open } = useDisclosure();
+  const { close, detailsRef, onToggle } = useDisclosure();
   const groupIsActive = activeItem(BROWSE, currentPath) !== undefined;
 
   return (
-    <details
-      className="relative"
-      onToggle={onToggle}
-      open={open}
-      ref={detailsRef}
-    >
+    <details className="relative" onToggle={onToggle} ref={detailsRef}>
       <summary
         className={[
           focusRing,
@@ -172,10 +170,7 @@ const MoreMenu = ({ currentPath }: { currentPath: string }) => {
         更多
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </summary>
-      <div
-        className="bg-popover absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-40 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border p-2 shadow-lg"
-        hidden={!open}
-      >
+      <div className="bg-popover absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-40 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border p-2 shadow-lg">
         <ul className="flex flex-col gap-1 text-sm">
           {BROWSE.map((link) => (
             <li key={link.href}>
@@ -247,35 +242,47 @@ export const NavLinks = ({
   );
 };
 
-const MobileDisclosure = () => {
-  const { close, detailsRef, onToggle, open } = useDisclosure();
+const MobileDisclosure = ({
+  isAdmin,
+  user,
+}: {
+  isAdmin: boolean;
+  user: { email: string; name: string } | null;
+}) => {
+  const { close, detailsRef, onToggle } = useDisclosure();
 
   return (
     <details
       className="relative lg:hidden"
       onToggle={onToggle}
-      open={open}
       ref={detailsRef}
     >
       <summary
-        className={`${focusRing} border-border flex min-h-9 cursor-pointer list-none items-center gap-1 rounded-md border px-3 py-2 text-sm [&::-webkit-details-marker]:hidden`}
+        className={`${focusRing} border-border flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1 rounded-md border px-3 py-2 text-sm [&::-webkit-details-marker]:hidden`}
       >
         <Menu aria-hidden="true" className="size-4" />
         <span className="max-[360px]:sr-only">菜单</span>
       </summary>
-      <div
-        className="bg-popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-44 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border p-2 shadow-lg"
-        hidden={!open}
-      >
+      <div className="bg-popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border p-2 shadow-lg">
         <NavLinks label="主导航（移动）" onNavigate={close} variant="menu" />
+        <div className="border-border mt-2 flex items-center justify-between gap-2 border-t p-2 pt-3">
+          <UserMenu isAdmin={isAdmin} user={user} />
+          <ModeToggle />
+        </div>
       </div>
     </details>
   );
 };
 
 /** The narrow-screen disclosure that holds the full menu; a new route starts it closed. */
-export const MobileNav = () => {
+export const MobileNav = ({
+  isAdmin,
+  user,
+}: {
+  isAdmin: boolean;
+  user: { email: string; name: string } | null;
+}) => {
   const pathname = usePathname();
 
-  return <MobileDisclosure key={pathname} />;
+  return <MobileDisclosure isAdmin={isAdmin} key={pathname} user={user} />;
 };

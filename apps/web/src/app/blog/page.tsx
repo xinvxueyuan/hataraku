@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
+import { PageHeading } from "#src/components/page-heading.tsx";
 import { PostCover } from "#src/components/post-cover.tsx";
 import { serverCall } from "#src/server/query.ts";
 
@@ -81,83 +83,98 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
   });
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 py-12">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl leading-tight font-semibold tracking-tight">
-          写作
-        </h1>
-        <p className="text-muted-foreground">
-          共 {result.total} 篇
-          {category === undefined ? null : `，分类：${category}`}
-          {tag === undefined ? null : `，标签：${tag}`}
-        </p>
-        {category === undefined && tag === undefined ? null : (
-          <Link className="text-sm hover:underline" href="/blog">
-            清除筛选
-          </Link>
-        )}
-      </header>
+    <ContentFrame>
+      <PageHeading
+        aside={
+          category === undefined && tag === undefined ? undefined : (
+            <Link className="text-sm hover:underline" href="/blog">
+              清除筛选
+            </Link>
+          )
+        }
+        description={`共 ${result.total} 篇${
+          category === undefined ? "" : `，分类：${category}`
+        }${tag === undefined ? "" : `，标签：${tag}`}`}
+        title="写作"
+      />
 
       {result.items.length === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+        <p className="text-muted-foreground max-w-2xl border-l-2 pl-5 leading-relaxed">
           这个条件下没有文章。换一个筛选，或者回到全部文章看看。
         </p>
       ) : (
-        <ul className="flex flex-col gap-4" data-slot="article-list">
+        <ul data-slot="article-list">
           {result.items.map((post, index) => {
             // The newest post leads the list: one larger title and a wider cover give the eye a
             // landing point in an otherwise uniform column.
             const isLead = index === 0;
 
             return (
-              <li key={post.id}>
-                <article className="flex gap-4">
-                  <PostCover
-                    className={`hidden shrink-0 sm:block ${isLead ? "sm:w-56" : "sm:w-40"}`}
-                    coverKey={post.coverKey}
-                    sizes={
-                      isLead
-                        ? "(min-width: 640px) 224px, 112px"
-                        : "(min-width: 640px) 160px, 112px"
-                    }
-                    title={post.title}
-                  />
-                  <div className="flex min-w-0 flex-col gap-1 wrap-anywhere">
-                    <Link
-                      className={`${isLead ? "text-2xl leading-normal font-semibold tracking-tight" : "text-lg font-medium"} hover:underline`}
-                      href={contentPath("/blog", post)}
-                    >
-                      {post.title}
-                    </Link>
-                    {post.description === null ? null : (
-                      <p className="text-muted-foreground text-sm">
-                        {post.description}
-                      </p>
+              <li className="border-t" key={post.id}>
+                <article
+                  className={`grid gap-4 py-7 wrap-anywhere sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-6 ${
+                    isLead ? "sm:py-9" : ""
+                  }`}
+                >
+                  <div className="text-muted-foreground flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs sm:flex-col sm:items-start">
+                    {post.publishedAt === null ? null : (
+                      <time
+                        className="tabular-nums"
+                        dateTime={post.publishedAt.toISOString()}
+                      >
+                        {dateFormatter.format(post.publishedAt)}
+                      </time>
                     )}
-                    <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                      {post.publishedAt === null ? null : (
-                        <time
-                          className="shrink-0"
-                          dateTime={post.publishedAt.toISOString()}
-                        >
-                          {dateFormatter.format(post.publishedAt)}
-                        </time>
+                    <span>{isLead ? "最近更新" : "文章"}</span>
+                  </div>
+                  <div
+                    className={`min-w-0 ${
+                      isLead
+                        ? "grid gap-5 md:grid-cols-[minmax(0,1fr)_14rem] md:items-start"
+                        : ""
+                    }`}
+                  >
+                    <div className="flex min-w-0 flex-col gap-3">
+                      <Link
+                        className={`${
+                          isLead
+                            ? "font-heading text-4xl leading-tight font-semibold tracking-tight"
+                            : "font-heading text-2xl leading-snug font-semibold tracking-tight"
+                        } hover:text-primary`}
+                        href={contentPath("/blog", post)}
+                      >
+                        {post.title}
+                      </Link>
+                      {post.description === null ? null : (
+                        <p className="text-muted-foreground text-sm">
+                          {post.description}
+                        </p>
                       )}
-                      {post.tags.slice(0, 3).map((slug) => (
-                        <a
-                          className="max-w-full hover:underline"
-                          href={listHref({ tag: slug })}
-                          key={slug}
-                        >
-                          #{slug}
-                        </a>
-                      ))}
-                      {post.tags.length > 3 ? (
-                        <span className="shrink-0">
-                          +{post.tags.length - 3}
-                        </span>
-                      ) : null}
+                      <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                        {post.tags.slice(0, 3).map((slug) => (
+                          <a
+                            className="max-w-full hover:underline"
+                            href={listHref({ tag: slug })}
+                            key={slug}
+                          >
+                            #{slug}
+                          </a>
+                        ))}
+                        {post.tags.length > 3 ? (
+                          <span className="shrink-0">
+                            +{post.tags.length - 3}
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
+                    {isLead ? (
+                      <PostCover
+                        aspectClassName="aspect-4/3"
+                        coverKey={post.coverKey}
+                        sizes="(min-width: 768px) 224px, 100vw"
+                        title={post.title}
+                      />
+                    ) : null}
                   </div>
                 </article>
               </li>
@@ -206,7 +223,7 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
           )}
         </nav>
       ) : null}
-    </main>
+    </ContentFrame>
   );
 };
 

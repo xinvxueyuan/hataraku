@@ -46,7 +46,11 @@ export const TableOfContents = ({
             key={`${heading.id}-${heading.depth}`}
           >
             <a
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background -ml-px block border-l border-transparent transition-colors hover:border-current focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+              className={`text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background -ml-px border-l border-transparent transition-colors hover:border-current focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none ${
+                onNavigate === undefined
+                  ? "block"
+                  : "flex min-h-11 items-center"
+              }`}
               href={`#${heading.id}`}
               onClick={onNavigate}
             >

@@ -5,8 +5,10 @@ import { focusRing } from "@hataraku/components/focus-ring";
 import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
 
+import { ContentFrame } from "#src/components/content-frame.tsx";
 import { formatDisplayDate } from "#src/components/display-date.ts";
 import { MediaImage } from "#src/components/media-image.tsx";
+import { PageHeading } from "#src/components/page-heading.tsx";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -71,7 +73,7 @@ const MicroEntry = ({ entry }: { entry: MicroPost }) => {
           .join(" — ");
 
   return (
-    <article className="flex flex-col gap-3 rounded-xl border p-4">
+    <article className="flex flex-col gap-3 border-t py-6">
       <header className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
         {entry.publishedAt === null ? (
           <span>未标注时间</span>
@@ -152,17 +154,15 @@ const MicroPage = async ({ searchParams }: PageProps) => {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 py-12">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">微言</h1>
-        <p className="text-muted-foreground">
-          {result.total} 条碎片，按发布时间从新到旧排列。
-        </p>
-      </header>
+    <ContentFrame>
+      <PageHeading
+        description={`${result.total} 条碎片，按发布时间从新到旧排列。`}
+        title="微言"
+      />
 
       {result.items.length === 0 ? (
-        <div className="flex min-h-[45vh] items-center justify-center">
-          <p className="text-muted-foreground w-full rounded-lg border border-dashed p-6">
+        <div className="max-w-2xl border-y py-10">
+          <p className="text-muted-foreground w-full leading-relaxed">
             {result.total === 0 ? (
               <>
                 还没有微言。短句、代码与图片发出来后，会按时间排在这里——先去{" "}
@@ -187,7 +187,7 @@ const MicroPage = async ({ searchParams }: PageProps) => {
           </p>
         </div>
       ) : (
-        <ol className="flex flex-col gap-4" data-slot="micro-list">
+        <ol data-slot="micro-list">
           {result.items.map((entry) => (
             <li key={entry.id}>
               <MicroEntry entry={entry} />
@@ -202,7 +202,7 @@ const MicroPage = async ({ searchParams }: PageProps) => {
         label="微言分页"
         totalPages={result.totalPages}
       />
-    </div>
+    </ContentFrame>
   );
 };
 

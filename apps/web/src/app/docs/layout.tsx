@@ -12,10 +12,8 @@ import { docs } from "#src/server/docs.ts";
  * the table of contents stays a single column on a phone.
  */
 const DocsLayout = ({ children }: { children: ReactNode }) => (
-  // The root layout widens its `main` for this marker, so the docs canvas stays inside the
-  // viewport: no viewport-unit breakout means no horizontal scrollbar on a narrow screen.
-  <div className="mx-auto w-full max-w-6xl px-6 py-10" data-slot="docs">
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 lg:flex-row lg:gap-12">
+  <div className="w-full" data-slot="docs">
+    <div className="flex w-full flex-col gap-8 lg:flex-row lg:gap-12">
       <aside className="hidden w-56 shrink-0 lg:block">
         <div className="sticky top-24">
           <DocsSidebar docs={docs} />

@@ -188,7 +188,7 @@ export const MicroPostEditor = ({
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="micro-slug">Slug</Label>
+          <Label htmlFor="micro-slug">路径名</Label>
           <Input
             id="micro-slug"
             onChange={(event) => {

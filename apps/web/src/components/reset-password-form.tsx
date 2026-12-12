@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { SubmitEvent } from "react";
 
 import { Button } from "@hataraku/ui/components/button";
@@ -68,6 +68,7 @@ export const ResetPasswordForm = ({
   const [confirmation, setConfirmation] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const confirmationRef = useRef<HTMLInputElement>(null);
 
   const reset = useMutation({
     mutationFn: async () => {
@@ -95,7 +96,7 @@ export const ResetPasswordForm = ({
     return (
       <Card className="mx-auto w-full max-w-sm">
         <CardHeader>
-          <CardTitle>链接无法使用</CardTitle>
+          <CardTitle as="h1">链接无法使用</CardTitle>
           <CardDescription>这个重置链接无效或已过期。</CardDescription>
         </CardHeader>
         <CardContent>
@@ -117,7 +118,7 @@ export const ResetPasswordForm = ({
     return (
       <Card className="mx-auto w-full max-w-sm">
         <CardHeader>
-          <CardTitle>密码已重置</CardTitle>
+          <CardTitle as="h1">密码已重置</CardTitle>
           <CardDescription>请用新密码登录。</CardDescription>
         </CardHeader>
         <CardContent>
@@ -135,6 +136,7 @@ export const ResetPasswordForm = ({
 
     if (newPassword !== confirmation) {
       setProblem("两次输入的新密码不一致。");
+      confirmationRef.current?.focus();
 
       return;
     }
@@ -145,7 +147,7 @@ export const ResetPasswordForm = ({
   return (
     <Card className="mx-auto w-full max-w-sm">
       <CardHeader>
-        <CardTitle>设置新密码</CardTitle>
+        <CardTitle as="h1">设置新密码</CardTitle>
         <CardDescription>
           至少 {minLength} 位；重置后其他设备上的登录会被注销。
         </CardDescription>
@@ -176,6 +178,10 @@ export const ResetPasswordForm = ({
           <div className="grid gap-2">
             <Label htmlFor="confirm-password">再输一次新密码</Label>
             <Input
+              aria-describedby={
+                problem === null ? undefined : "reset-confirm-password-error"
+              }
+              aria-invalid={problem !== null}
               autoComplete="new-password"
               id="confirm-password"
               minLength={minLength}
@@ -183,6 +189,7 @@ export const ResetPasswordForm = ({
                 setConfirmation(event.target.value);
               }}
               required
+              ref={confirmationRef}
               type="password"
               value={confirmation}
             />
@@ -191,7 +198,11 @@ export const ResetPasswordForm = ({
             {reset.isPending ? "保存中…" : "设置新密码"}
           </Button>
           {problem === null ? null : (
-            <p className="text-destructive text-sm" role="alert">
+            <p
+              className="text-destructive text-sm"
+              id="reset-confirm-password-error"
+              role="alert"
+            >
               {problem}
             </p>
           )}

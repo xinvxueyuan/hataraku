@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { SubmitEvent } from "react";
 
 import { Button } from "@hataraku/ui/components/button";
@@ -45,6 +45,7 @@ export const ChangePasswordForm = ({ minLength }: { minLength: number }) => {
   const [confirmation, setConfirmation] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [changed, setChanged] = useState(false);
+  const confirmationRef = useRef<HTMLInputElement>(null);
 
   const change = useMutation({
     mutationFn: async () => {
@@ -74,6 +75,7 @@ export const ChangePasswordForm = ({ minLength }: { minLength: number }) => {
 
     if (newPassword !== confirmation) {
       setProblem("两次输入的新密码不一致。");
+      confirmationRef.current?.focus();
 
       return;
     }
@@ -129,6 +131,10 @@ export const ChangePasswordForm = ({ minLength }: { minLength: number }) => {
           <div className="grid gap-2">
             <Label htmlFor="confirm-password">再输一次新密码</Label>
             <Input
+              aria-describedby={
+                problem === null ? undefined : "confirm-password-error"
+              }
+              aria-invalid={problem !== null}
               autoComplete="new-password"
               id="confirm-password"
               minLength={minLength}
@@ -136,6 +142,7 @@ export const ChangePasswordForm = ({ minLength }: { minLength: number }) => {
                 setConfirmation(event.target.value);
               }}
               required
+              ref={confirmationRef}
               type="password"
               value={confirmation}
             />
@@ -144,12 +151,20 @@ export const ChangePasswordForm = ({ minLength }: { minLength: number }) => {
             {change.isPending ? "保存中…" : "更新密码"}
           </Button>
           {problem === null ? null : (
-            <p className="text-destructive text-sm" role="alert">
+            <p
+              className="text-destructive text-sm"
+              id="confirm-password-error"
+              role="alert"
+            >
               {problem}
             </p>
           )}
           {change.isError ? (
-            <p className="text-destructive text-sm" role="alert">
+            <p
+              className="text-destructive text-sm"
+              id="change-password-error"
+              role="alert"
+            >
               {change.error.message}
             </p>
           ) : null}

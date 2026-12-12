@@ -240,3 +240,48 @@
   min-width: 8ch;
   overflow-wrap: anywhere;
 }
+
+/*
+ * Link affordance comes from semantic color and the shared focus treatment. Keeping this rule
+ * unlayered makes it apply to application links and rendered Markdown alike, including hover
+ * variants emitted by the prose preset.
+ */
+a {
+  text-decoration-line: none;
+}
+
+.prose a {
+  border-radius: var(--radius-control);
+  font-weight: 600;
+}
+
+.prose a:hover,
+.prose a:focus-visible {
+  background-color: color-mix(in oklch, var(--primary) 12%, transparent);
+}
+
+@media (pointer: coarse) {
+  [data-slot="button"] {
+    min-block-size: calc(var(--spacing) * 11);
+    min-inline-size: calc(var(--spacing) * 11);
+  }
+
+  [data-slot="input"],
+  select,
+  textarea,
+  input:not([type="checkbox"]):not([type="radio"]) {
+    min-block-size: calc(var(--spacing) * 11);
+  }
+
+  [data-slot="checkbox"]::after {
+    inset: -0.875rem;
+  }
+
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]),
+  div:has(> input[type="radio"]):has(> label) {
+    min-block-size: calc(var(--spacing) * 11);
+    align-items: center;
+    display: flex;
+  }
+}

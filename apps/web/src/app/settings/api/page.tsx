@@ -18,7 +18,9 @@ import { serverCall } from "#src/server/query.ts";
 const PATH = "/settings/api";
 
 const NewTokenButton = () => (
-  <Button render={<Link href="/settings/api/new" />}>新建令牌</Button>
+  <Button nativeButton={false} render={<Link href="/settings/api/new" />}>
+    新建令牌
+  </Button>
 );
 
 const EmptyTokens = () => (

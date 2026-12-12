@@ -1,3 +1,5 @@
+import { PageHeadingSkeleton } from "#src/components/page-heading.tsx";
+
 const CATEGORY_CARDS = [0, 1, 2, 3] as const;
 const TAGS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
@@ -8,15 +10,12 @@ const TAGS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 const Loading = () => (
   <div
     aria-busy="true"
-    className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-6 py-12"
+    className="mx-auto flex w-full max-w-5xl flex-col gap-10"
     data-slot="taxonomy-loading"
   >
     <span className="sr-only">正在加载分类与标签</span>
 
-    <div className="flex flex-col gap-2">
-      <div className="bg-muted h-9 w-40 rounded-md motion-safe:animate-pulse" />
-      <div className="bg-muted h-4 w-56 max-w-full rounded-md motion-safe:animate-pulse" />
-    </div>
+    <PageHeadingSkeleton />
 
     <section className="flex flex-col gap-4">
       <div className="bg-muted h-6 w-16 rounded-md motion-safe:animate-pulse" />

@@ -57,7 +57,7 @@ export const UserMenu = ({ isAdmin, user }: UserMenuProps) => {
         size="sm"
         variant="outline"
       >
-        Sign in
+        登录
       </Button>
     );
   }
@@ -119,7 +119,7 @@ export const UserMenu = ({ isAdmin, user }: UserMenuProps) => {
           }}
           variant="destructive"
         >
-          Sign out
+          退出登录
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

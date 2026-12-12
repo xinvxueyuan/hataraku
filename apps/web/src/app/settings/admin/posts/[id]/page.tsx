@@ -47,7 +47,9 @@ const AdminPostPage = async ({
   if (id === "new") {
     return shell(
       <>
-        <h1 className="text-3xl font-semibold tracking-tight">新建文章</h1>
+        <h1 className="font-heading text-4xl font-semibold tracking-tight">
+          新建文章
+        </h1>
         <PostEditor categories={categories} post={null} />
       </>
     );
@@ -80,7 +82,9 @@ const AdminPostPage = async ({
 
   return shell(
     <>
-      <h1 className="text-3xl font-semibold tracking-tight">编辑文章</h1>
+      <h1 className="font-heading text-4xl font-semibold tracking-tight">
+        编辑文章
+      </h1>
       <PostEditor categories={categories} post={post} />
     </>
   );

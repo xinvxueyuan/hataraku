@@ -3,6 +3,8 @@ import Link from "next/link";
 
 import { Badge } from "@hataraku/ui/components/badge";
 
+import { ContentFrame } from "#src/components/content-frame.tsx";
+import { PageHeading } from "#src/components/page-heading.tsx";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -24,14 +26,11 @@ const TaxonomyPage = async () => {
   const { categories, tags, totalPosts } = await serverCall.taxonomy.overview();
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-6 py-12">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">分类与标签</h1>
-        <p className="text-muted-foreground">
-          {totalPosts} 篇文章，分在 {categories.length} 个分类、{tags.length}{" "}
-          个标签里。
-        </p>
-      </header>
+    <ContentFrame>
+      <PageHeading
+        description={`${totalPosts} 篇文章，分在 ${categories.length} 个分类、${tags.length} 个标签里。`}
+        title="分类与标签"
+      />
 
       <section
         aria-labelledby="categories-heading"
@@ -120,7 +119,7 @@ const TaxonomyPage = async () => {
         </Link>
         。
       </footer>
-    </div>
+    </ContentFrame>
   );
 };
 

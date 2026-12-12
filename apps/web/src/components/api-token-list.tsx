@@ -33,7 +33,7 @@ const TOKEN_COLUMNS = (
         名称
       </th>
       <th className="py-2 pr-3 text-left font-medium" scope="col">
-        Prefix
+        前缀
       </th>
       <th className="py-2 pr-3 text-left font-medium" scope="col">
         作用域

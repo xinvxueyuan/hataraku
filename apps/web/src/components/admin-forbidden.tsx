@@ -8,7 +8,7 @@ import Link from "next/link";
  */
 export const AdminForbidden = () => (
   <section className="grid gap-3" data-slot="admin-forbidden">
-    <h1 className="text-3xl font-semibold tracking-tight">
+    <h1 className="font-heading text-4xl font-semibold tracking-tight">
       403 · 没有写作权限
     </h1>
     <p className="text-muted-foreground text-sm">
