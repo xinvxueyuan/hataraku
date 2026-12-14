@@ -403,6 +403,10 @@ test("missing content is not indexable", async () => {
 
   expect(unmatched.status).toBe(404);
 
+  const missingDoc = await fetch(`${e2eBaseURL}/docs/does-not-exist`);
+
+  expect(missingDoc.status).toBe(404);
+
   const pages = await Promise.all(
     [
       "/blog/does-not-exist",
