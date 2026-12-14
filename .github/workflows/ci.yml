@@ -78,8 +78,8 @@ jobs:
       - name: Generate route types
         run: pnpm exec turbo run typegen
 
-      - name: Format, lint and type check
-        run: pnpm exec vp check
+      - name: Format, lint, type check and docs
+        run: pnpm run check
 
       - name: Check design-system guardrails
         run: pnpm run check:design

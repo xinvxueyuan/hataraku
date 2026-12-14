@@ -188,6 +188,9 @@ catalogs:
     '@hono/node-server':
       specifier: ^2.1.11
       version: 2.1.11
+    '@mdx-js/mdx':
+      specifier: ^3.1.1
+      version: 3.1.1
     '@mdxeditor/editor':
       specifier: ^4.3.3
       version: 4.3.3
@@ -430,9 +433,15 @@ importers:
 
   .:
     devDependencies:
+      '@hataraku/api':
+        specifier: workspace:*
+        version: link:packages/api
       '@hataraku/config':
         specifier: workspace:*
         version: link:packages/config
+      '@mdx-js/mdx':
+        specifier: 'catalog:'
+        version: 3.1.1(supports-color@8.1.1)
       '@shadcn/lint':
         specifier: 'catalog:'
         version: 0.2.5
@@ -442,6 +451,9 @@ importers:
       knip:
         specifier: 'catalog:'
         version: 6.56.0(@clack/prompts@1.8.1)
+      remark-gfm:
+        specifier: 'catalog:'
+        version: 4.0.1(supports-color@8.1.1)
       turbo:
         specifier: 'catalog:'
         version: 2.11.14
