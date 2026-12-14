@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # /usr/local/bin/hataraku-deploy <sha>
-# Unpack release.tgz, apply database migrations, switch current, restart and health-check.
+#
+# Trusted root launcher, installed once from this file. The deploy user uploads and extracts a
+# release; this script verifies it, applies migrations as the service user, switches current,
+# restarts, and health-checks. It never executes release code as root: the runner has the same
+# privileges as the app it migrates, so a compromised deploy account cannot turn a release into
+# root commands.
 set -euo pipefail
 
 SHA="${1:?usage: hataraku-deploy <sha>}"
@@ -8,24 +13,34 @@ BASE=/srv/hataraku
 REL="$BASE/releases/$SHA"
 ENV_FILE=/etc/hataraku/hataraku.env
 NODE=/opt/fnm/current/bin/node
+SERVICE_USER=hataraku
 
-if [[ ! -f "$REL/release.tgz" ]]; then
-  echo "missing $REL/release.tgz" >&2
+if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "invalid release id: $SHA" >&2
   exit 1
 fi
 
-cd "$REL"
-tar -xzf release.tgz
-chgrp -R hataraku "$REL"
-chmod -R g+rX "$REL"
-
-if [[ ! -f "$REL/apps/server/dist/migrate.mjs" ]]; then
-  echo "missing migration runner in $REL/apps/server/dist" >&2
+# The deploy user owns the release and must not be able to redirect root at another path.
+if [[ ! -d "$REL" || -L "$REL" ]]; then
+  echo "missing release directory: $REL" >&2
   exit 1
 fi
+
+if [[ ! -f "$REL/apps/web/server.js" ]]; then
+  echo "release is not extracted: $REL/apps/web/server.js is missing" >&2
+  exit 1
+fi
+
+chgrp -R "$SERVICE_USER" "$REL"
+chmod -R g+rX,o-rwx "$REL"
 
 # Migrate before switching current: a failed migration leaves the old release serving traffic.
-sudo -u hataraku bash -c "set -a; source '$ENV_FILE'; set +a; exec '$NODE' '$REL/apps/server/dist/migrate.mjs'"
+# Releases packaged before the runner existed are switched without migrations, so rollback works.
+if [[ -f "$REL/apps/server/dist/migrate.mjs" ]]; then
+  sudo -u "$SERVICE_USER" bash -c "set -a; source '$ENV_FILE'; set +a; exec '$NODE' '$REL/apps/server/dist/migrate.mjs'"
+else
+  echo "no migration runner in $SHA; skipping migrations"
+fi
 
 ln -sfn "$REL" "$BASE/current"
 systemctl restart hataraku
