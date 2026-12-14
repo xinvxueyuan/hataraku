@@ -206,7 +206,8 @@ unless a successful `CI` run exists for the same commit.
 
 Repository secrets required by the workflow:
 
-- `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`
+- `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` (pinned host key)
+- `SMOKE_SSH_KEY` (command-restricted key for the unprivileged `smoke` user)
 - `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
 
 The public origin and media host in the workflow build environment (`BETTER_AUTH_URL`,
