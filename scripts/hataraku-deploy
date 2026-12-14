@@ -14,6 +14,7 @@ REL="$BASE/releases/$SHA"
 ENV_FILE=/etc/hataraku/hataraku.env
 NODE=/opt/fnm/current/bin/node
 SERVICE_USER=hataraku
+KEEP_RELEASES=5
 PREVIOUS="$(readlink -f "$BASE/current" 2>/dev/null || true)"
 
 health_check() {
@@ -51,6 +52,27 @@ rollback() {
   fi
 
   return 1
+}
+
+prune_releases() {
+  local current
+  current="$(readlink -f "$BASE/current" 2>/dev/null || true)"
+
+  # Keep the newest releases plus the current and rollback targets; never touch anything else.
+  find "$BASE/releases" -mindepth 1 -maxdepth 1 -type d \
+    -regextype posix-extended -regex '.*/[0-9a-f]{40}' \
+    -printf '%T@ %p\n' |
+    sort -rn |
+    cut -d' ' -f2- |
+    tail -n +$((KEEP_RELEASES + 1)) |
+    while IFS= read -r old; do
+      if [[ "$old" == "$current" || "$old" == "$PREVIOUS" || "$old" == "$REL" ]]; then
+        continue
+      fi
+
+      echo "pruning $old" >&2
+      rm -rf -- "$old"
+    done
 }
 
 if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
@@ -92,6 +114,8 @@ fi
 
 for _ in $(seq 1 20); do
   if health_check; then
+    touch "$REL"
+    prune_releases
     echo "deployed $SHA"
     exit 0
   fi
