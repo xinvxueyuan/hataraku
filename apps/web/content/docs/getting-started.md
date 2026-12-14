@@ -24,8 +24,8 @@ vp run db:migrate
 vp run dev
 ```
 
-Web 在 <http://localhost:3000>，API 服务在 <http://localhost:3001>，API 参考文档在
-<http://localhost:3000/api>。
+Web 在 `http://localhost:3000`，API 服务在 `http://localhost:3001`，API 参考文档在
+`http://localhost:3000/api`。
 
 浏览器只访问 web 应用，它的 `/rpc` 与 `/api` 路由把请求转发给 API 服务，所以会话 cookie 是第一方的。
 
