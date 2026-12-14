@@ -109,6 +109,47 @@ prune_releases() {
   rm -f "$list"
 }
 
+verify_backup() {
+  local backup="$1" createdb dropdb psql verify_db tables
+  createdb="$(command -v createdb 2>/dev/null || true)"
+  dropdb="$(command -v dropdb 2>/dev/null || true)"
+  psql="$(command -v psql 2>/dev/null || true)"
+
+  if [[ ! -x "$createdb" || ! -x "$dropdb" || ! -x "$psql" ]]; then
+    echo "warning: PostgreSQL client tools unavailable; skipping backup verification" >&2
+    return 0
+  fi
+
+  if ! sudo -n -u postgres true >/dev/null 2>&1; then
+    echo "warning: cannot use the postgres superuser; skipping backup verification" >&2
+    return 0
+  fi
+
+  verify_db="hataraku_verify_$$_$(date -u +%Y%m%d%H%M%S)"
+  sudo -u postgres "$dropdb" --if-exists "$verify_db" >/dev/null 2>&1 || true
+
+  if ! sudo -u postgres "$createdb" "$verify_db"; then
+    echo "backup verification: could not create a temporary database" >&2
+    return 1
+  fi
+
+  if ! gzip -dc "$backup" | sudo -u postgres "$psql" -q -v ON_ERROR_STOP=1 -d "$verify_db" >/dev/null; then
+    echo "backup verification: restore failed" >&2
+    sudo -u postgres "$dropdb" --if-exists "$verify_db" >/dev/null 2>&1 || true
+    return 1
+  fi
+
+  tables="$(sudo -u postgres "$psql" -At -d "$verify_db" -c "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema')")" || tables=""
+  sudo -u postgres "$dropdb" --if-exists "$verify_db" >/dev/null 2>&1 || true
+
+  if [[ ! "$tables" =~ ^[0-9]+$ ]] || (( tables < 1 )); then
+    echo "backup verification: no tables found" >&2
+    return 1
+  fi
+
+  echo "verified backup: $tables tables" >&2
+}
+
 backup_database() {
   local stamp backup pg_dump service_dir service_file tmp list
 
@@ -223,6 +264,12 @@ NODE
     return 1
   fi
   chmod 600 "$backup" || return 1
+
+  if ! verify_backup "$backup"; then
+    echo "database backup verification failed; refusing to migrate" >&2
+    rm -f -- "$backup"
+    return 1
+  fi
 
   list="$(mktemp "$BACKUP_DIR/.prune.XXXXXX")" || {
     echo "warning: could not create the backup prune list" >&2
