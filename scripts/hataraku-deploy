@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# launcher-version: 3
 # /usr/local/bin/hataraku-deploy <sha>
 #
 # Trusted root launcher, installed once from this file. The deploy user uploads and extracts a
@@ -109,6 +110,79 @@ prune_releases() {
   rm -f "$list"
 }
 
+verify_backup() {
+  local backup="$1" service_file="$2" createdb dropdb psql verify_db tables live_tables db_size avail_kb data_dir service_dir cleanup_failed=0
+  createdb="$(command -v createdb 2>/dev/null || true)"
+  dropdb="$(command -v dropdb 2>/dev/null || true)"
+  psql="$(command -v psql 2>/dev/null || true)"
+  service_dir="$(dirname "$service_file")"
+  trap "rm -rf -- '$service_dir'" EXIT
+
+  if [[ ! -x "$createdb" || ! -x "$dropdb" || ! -x "$psql" ]]; then
+    echo "backup verification: PostgreSQL client tools are unavailable" >&2
+    return 1
+  fi
+
+  if ! sudo -n -u postgres true >/dev/null 2>&1; then
+    echo "backup verification: cannot use the postgres superuser" >&2
+    return 1
+  fi
+
+  live_tables="$(sudo -u "$SERVICE_USER" env PGSERVICEFILE="$service_file" PGSERVICE=hataraku "$psql" -At -c "select count(*) from information_schema.tables where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog','information_schema')")" || live_tables=""
+  db_size="$(sudo -u "$SERVICE_USER" env PGSERVICEFILE="$service_file" PGSERVICE=hataraku "$psql" -At -c "select pg_database_size(current_database())")" || db_size=""
+  data_dir="$(sudo -u postgres "$psql" -At -c 'show data_directory')" || data_dir=""
+  avail_kb="$(df -Pk "$data_dir" | awk 'NR==2 {print $4}')" || avail_kb=""
+
+  if [[ -z "$data_dir" || ! "$live_tables" =~ ^[0-9]+$ || ! "$db_size" =~ ^[0-9]+$ || ! "$avail_kb" =~ ^[0-9]+$ ]]; then
+    echo "backup verification: could not inspect the live database" >&2
+    return 1
+  fi
+
+  if (( avail_kb * 1024 < db_size * 2 )); then
+    echo "backup verification: not enough free space for the temporary restore" >&2
+    return 1
+  fi
+
+  verify_db="hataraku_verify_$$_$(date -u +%Y%m%d%H%M%S)"
+  trap "sudo -u postgres '$dropdb' --if-exists '$verify_db' >/dev/null 2>&1 || echo 'backup verification: trap cleanup failed for $verify_db' >&2; rm -rf -- '$service_dir'" EXIT
+  sudo -u postgres "$dropdb" --if-exists "$verify_db" >/dev/null 2>&1 || true
+
+  if ! sudo -u postgres "$createdb" -O "$SERVICE_USER" "$verify_db"; then
+    echo "backup verification: could not create a temporary database" >&2
+    return 1
+  fi
+
+  if ! gzip -dc "$backup" |
+    timeout 120 sudo -u "$SERVICE_USER" env PGSERVICEFILE="$service_file" PGSERVICE=hataraku "$psql" -q -v ON_ERROR_STOP=1 -d "$verify_db" >/dev/null; then
+    echo "backup verification: restore failed" >&2
+    return 1
+  fi
+
+  tables="$(sudo -u postgres "$psql" -At -d "$verify_db" -c "select count(*) from information_schema.tables where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog','information_schema')")" || tables=""
+  if sudo -u postgres "$dropdb" --if-exists "$verify_db" >/dev/null 2>&1; then
+    trap - EXIT
+  else
+    echo "backup verification: could not drop $verify_db" >&2
+    cleanup_failed=1
+  fi
+
+  if [[ ! "$tables" =~ ^[0-9]+$ ]]; then
+    echo "backup verification: could not count restored tables" >&2
+    return 1
+  fi
+
+  if (( tables != live_tables )); then
+    echo "backup verification: restored $tables base tables, live database has $live_tables" >&2
+    return 1
+  fi
+
+  if (( cleanup_failed == 1 )); then
+    return 1
+  fi
+
+  echo "verified backup: $tables tables" >&2
+}
+
 backup_database() {
   local stamp backup pg_dump service_dir service_file tmp list
 
@@ -215,14 +289,24 @@ NODE
     rm -rf -- "$service_dir"
     return 1
   fi
-  rm -rf -- "$service_dir"
 
   if ! mv -- "$tmp" "$backup"; then
     echo "could not publish database backup" >&2
     rm -f -- "$tmp"
+    rm -rf -- "$service_dir"
     return 1
   fi
-  chmod 600 "$backup" || return 1
+  chmod 600 "$backup" || {
+    rm -rf -- "$service_dir"
+    return 1
+  }
+
+  if ! verify_backup "$backup" "$service_file"; then
+    echo "database backup verification failed; refusing to migrate" >&2
+    rm -rf -- "$service_dir"
+    return 1
+  fi
+  rm -rf -- "$service_dir"
 
   list="$(mktemp "$BACKUP_DIR/.prune.XXXXXX")" || {
     echo "warning: could not create the backup prune list" >&2
