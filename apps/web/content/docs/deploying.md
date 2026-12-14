@@ -40,12 +40,15 @@ pnpm run ready
    失败或无法验证时则不迁移、不切换。
 4. **smoke**：从 VPS 上由无特权的 `smoke` 用户执行固定命令 `/usr/local/bin/hataraku-smoke`，
    以公开域名重试健康检查、首页、三套内容 feed、`llms.txt`、manifest、图标与 Turnstile 文档，
-   并核对 `robots.txt` 中的 sitemap。托管 runner 的出口会被 Cloudflare 的机器人策略拦截，
+   检查文章列表、文档页与 40 位 `/REVISION`，并核对 `robots.txt` 中的 sitemap。托管 runner
+   的出口会被 Cloudflare 的机器人策略拦截，
    因此这一步走 VPS 的出口，但仍经过公开域名与 Cloudflare。该用户的 key 只能运行这个命令，
    没有 sudo 或 release 写权限。
 
 启动器的源码是仓库里的 `scripts/hataraku-deploy`，用 root 安装到 `/usr/local/bin`。没有迁移
 运行器的旧 release 会跳过迁移直接切换，因此回滚不受影响。更新启动器需要 root，不随 release 自动生效。
+`hataraku-smoke` 同样安装自 `scripts/hataraku-smoke`；改动检查项后需要用 root 重新安装，
+`.github/workflows/health.yml` 每 6 小时会通过同一个受限命令巡检一次。
 
 工作流需要这些仓库密钥：
 

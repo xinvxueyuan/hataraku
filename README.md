@@ -212,7 +212,8 @@ Before migrations it writes a gzip `pg_dump` to `/srv/hataraku/backups`, verifie
 into a temporary database as the `hataraku` role, keeps the newest seven, and aborts the deploy if
 the dump or restore fails. Verification fails closed when the PostgreSQL tools or the `postgres`
 helper are unavailable. A preflight refuses to build unless a successful `CI` run exists for the same
-commit.
+commit. Between deploys, `.github/workflows/health.yml` runs the same restricted smoke every six
+hours.
 
 Repository secrets required by the workflow:
 

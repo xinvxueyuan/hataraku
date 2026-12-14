@@ -10,6 +10,7 @@ SITE_URL=https://blog.hikarilink.org
 for path in \
   /api/health \
   /api/openapi.json \
+  /REVISION \
   / \
   /rss.xml \
   /atom.xml \
@@ -25,11 +26,19 @@ do
     "$SITE_URL$path" > /dev/null
 done
 
+revision="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors "$SITE_URL/REVISION")"
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+
+for page in /blog /docs/getting-started; do
+  body="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors "$SITE_URL$page")"
+  grep -Fq "<link rel=\"canonical\" href=\"$SITE_URL$page\"" <<<"$body"
+done
+
 robots="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors "$SITE_URL/robots.txt")"
-printf '%s\n' "$robots" | grep -F "Sitemap: $SITE_URL/sitemap.xml"
+grep -Fq "Sitemap: $SITE_URL/sitemap.xml" <<<"$robots"
 
 sitemap="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors "$SITE_URL/sitemap.xml")"
-printf '%s\n' "$sitemap" | grep -F "<urlset"
+grep -Fq "<urlset" <<<"$sitemap"
 
 headers="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors -D - -o /dev/null "$SITE_URL/")"
 printf '%s\n' "$headers" | grep -Eiq '^content-security-policy:.*nonce-'
