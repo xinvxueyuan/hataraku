@@ -238,7 +238,7 @@ export const generateMetadata = async ({
   const post = await loadPostOrNull(segment);
 
   if (post === null) {
-    return { robots: { follow: false, index: false }, title: "文章不存在" };
+    notFound();
   }
 
   const [origin, site] = await Promise.all([siteOrigin(), loadSiteIdentity()]);

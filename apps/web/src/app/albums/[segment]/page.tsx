@@ -61,7 +61,7 @@ export const generateMetadata = async ({
   const album = await loadAlbumOrNull(segment);
 
   if (album === null) {
-    return { robots: { follow: false, index: false }, title: "相册不存在" };
+    notFound();
   }
 
   return await pageMetadata({

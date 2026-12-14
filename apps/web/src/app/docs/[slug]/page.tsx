@@ -45,17 +45,16 @@ export const generateMetadata = async ({
   const { slug } = await params;
   const doc = findDoc(slug);
 
-  return doc === undefined
-    ? {
-        robots: { follow: false, index: false },
-        title: "文档不存在",
-      }
-    : await pageMetadata({
-        description: doc.description ?? `夜行栈文档：${doc.title}`,
-        keywords: doc.section === undefined ? undefined : [doc.section],
-        path: `/docs/${doc.slug}`,
-        title: doc.title,
-      });
+  if (doc === undefined) {
+    notFound();
+  }
+
+  return await pageMetadata({
+    description: doc.description ?? `夜行栈文档：${doc.title}`,
+    keywords: doc.section === undefined ? undefined : [doc.section],
+    path: `/docs/${doc.slug}`,
+    title: doc.title,
+  });
 };
 
 const DocPage = async ({ params }: PageProps) => {

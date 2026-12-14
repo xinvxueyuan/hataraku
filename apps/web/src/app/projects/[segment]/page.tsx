@@ -63,7 +63,7 @@ export const generateMetadata = async ({
   const project = await loadProjectOrNull(segment);
 
   if (project === null) {
-    return { robots: { follow: false, index: false }, title: "项目不存在" };
+    notFound();
   }
 
   return await pageMetadata({
