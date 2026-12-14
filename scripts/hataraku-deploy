@@ -17,12 +17,21 @@ SERVICE_USER=hataraku
 PREVIOUS="$(readlink -f "$BASE/current" 2>/dev/null || true)"
 
 health_check() {
-  curl -fsS -o /dev/null http://127.0.0.1:3000/api/health
+  # The marker proves the restarted process is this release, not a stale one.
+  curl -fsS --connect-timeout 2 --max-time 5 -o /dev/null \
+    http://127.0.0.1:3000/api/health || return 1
+
+  # Releases packaged before the marker existed are health-checked only, like the migration fallback.
+  if [[ -f "$REL/apps/web/public/REVISION" ]]; then
+    [[ "$(curl -fsS --connect-timeout 2 --max-time 5 \
+      http://127.0.0.1:3000/REVISION)" == "$SHA" ]]
+  fi
 }
 
 rollback_check() {
   # Releases packaged before /api/health existed still have to recover.
-  curl -fsS -o /dev/null http://127.0.0.1:3000/
+  curl -fsS --connect-timeout 2 --max-time 5 -o /dev/null \
+    http://127.0.0.1:3000/
 }
 
 rollback() {
