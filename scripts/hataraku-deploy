@@ -17,7 +17,9 @@ SERVICE_USER=hataraku
 PREVIOUS="$(readlink -f "$BASE/current" 2>/dev/null || true)"
 
 health_check() {
-  curl -fsS -o /dev/null http://127.0.0.1:3000/api/health
+  # The marker proves the restarted process is this release, not a stale one.
+  curl -fsS -o /dev/null http://127.0.0.1:3000/api/health &&
+    [[ "$(curl -fsS http://127.0.0.1:3000/REVISION)" == "$SHA" ]]
 }
 
 rollback_check() {

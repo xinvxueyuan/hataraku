@@ -200,9 +200,11 @@ Production is a standalone Next.js build served from the VPS through Caddy. The
 release, uploads and extracts it, calls the stable `/usr/local/bin/hataraku-deploy <sha>` launcher,
 then smoke-tests the public endpoints. The launcher is installed once from
 `scripts/hataraku-deploy`; it applies pending migrations as the `hataraku` service user before
-switching `current`, and never executes release code as root. Releases packaged before the migration
-runner are switched without migrations, so rollback keeps working. A preflight refuses to build
-unless a successful `CI` run exists for the same commit.
+switching `current`, and never executes release code as root. It accepts the switch only when
+`/api/health` and the `/REVISION` marker both match the built SHA, and restores the previous release
+if the new one fails to start. Releases packaged before the migration runner are switched without
+migrations, so rollback keeps working. A preflight refuses to build unless a successful `CI` run
+exists for the same commit.
 
 Repository secrets required by the workflow:
 

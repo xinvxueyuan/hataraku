@@ -68,6 +68,8 @@ jobs:
           DATABASE_URL: postgres://build:build@127.0.0.1:5432/build
         run: pnpm --filter @hataraku/server build
       - name: Assemble standalone
+        env:
+          SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           rm -rf release
@@ -76,6 +78,7 @@ jobs:
           mkdir -p release/apps/web/.next
           cp -a apps/web/.next/static release/apps/web/.next/static
           cp -a apps/web/public release/apps/web/public
+          printf '%s\n' "$SHA" > release/apps/web/public/REVISION
           mkdir -p release/apps/server/dist
           cp -a apps/server/dist/. release/apps/server/dist/
           mkdir -p release/apps/server/dist/migrations
