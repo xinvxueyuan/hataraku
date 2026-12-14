@@ -11,7 +11,12 @@ import {
 } from "#src/components/diary-images.tsx";
 import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
-import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
+import {
+  absoluteUrl,
+  SITE_FEED_TYPES,
+  SITE_LOCALE,
+  siteOrigin,
+} from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
 import type { JsonLdDocument } from "#src/lib/structured-data.ts";
@@ -35,7 +40,10 @@ export const generateMetadata = async () => {
     ...metadata,
     alternates: {
       ...metadata.alternates,
-      types: { "application/rss+xml": "/diary/feed.xml" },
+      types: {
+        ...SITE_FEED_TYPES,
+        "application/rss+xml": "/diary/feed.xml",
+      },
     },
   };
 };

@@ -13,6 +13,7 @@ import {
 } from "#src/components/site-content.ts";
 import { SiteFooter } from "#src/components/site-footer.tsx";
 import {
+  SITE_FEED_TYPES,
   SITE_LOCALE,
   SITE_OG_LOCALE,
   siteOrigin,
@@ -46,12 +47,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return {
     alternates: {
       canonical: "./",
-      types: {
-        "application/atom+xml": "/atom.xml",
-        "application/feed+json": "/feed.json",
-        "application/opensearchdescription+xml": "/opensearch.xml",
-        "application/rss+xml": "/rss.xml",
-      },
+      types: SITE_FEED_TYPES,
     },
     applicationName: site.title,
     authors: [{ name: site.author }],
