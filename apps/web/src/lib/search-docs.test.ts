@@ -72,6 +72,73 @@ describe(searchDocs, () => {
     expect(hit?.snippet).toContain("assetUrl");
   });
 
+  it("keeps underscores in code identifiers", () => {
+    const [hit] = searchDocs(
+      [
+        {
+          body: "规范文档的 servers 由 `BETTER_AUTH_URL` 推导。",
+          slug: "api",
+          title: "API 使用指南",
+        },
+      ],
+      "servers"
+    );
+
+    expect(hit?.snippet).toContain("BETTER_AUTH_URL");
+  });
+
+  it("strips real emphasis markers", () => {
+    const [hit] = searchDocs(
+      [
+        {
+          body: "这是 __强调__ 与 _重点_ 的说明。",
+          slug: "emphasis",
+          title: "说明",
+        },
+      ],
+      "说明"
+    );
+
+    expect(hit?.snippet).toContain("强调");
+    expect(hit?.snippet).toContain("重点");
+    expect(hit?.snippet).not.toContain("__");
+    expect(hit?.snippet).not.toContain("_");
+  });
+
+  it("keeps authored private-use text verbatim", () => {
+    const sentinel = "\uE000";
+
+    const [hit] = searchDocs(
+      [
+        {
+          body: `前${sentinel}1\uE001后 \`A_B\` 说明。`,
+          slug: "marker",
+          title: "标记",
+        },
+      ],
+      "说明"
+    );
+
+    expect(hit?.snippet).toContain(`前${sentinel}1\uE001后`);
+    expect(hit?.snippet).toContain("A_B");
+  });
+
+  it("cleans a link that wraps inline code", () => {
+    const [hit] = searchDocs(
+      [
+        {
+          body: "[`label`](https://example.com) 说明。",
+          slug: "link",
+          title: "链接",
+        },
+      ],
+      "说明"
+    );
+
+    expect(hit?.snippet).toContain("label");
+    expect(hit?.snippet).not.toContain("](http");
+  });
+
   it("does not leave a dangling backtick when the window cuts a code span", () => {
     const [hit] = searchDocs(
       [
