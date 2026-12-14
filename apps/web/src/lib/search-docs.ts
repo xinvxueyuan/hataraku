@@ -20,20 +20,39 @@ export interface DocSearchHit {
   title: string;
 }
 
-const compact = (text: string): string =>
+const cleanProse = (text: string): string =>
   text
-    .replaceAll(/```[\s\S]*?```/gu, " ")
-    // Inline code often carries the noun the sentence is about (`assetUrl`, `ImageGallery`);
-    // dropping it would leave a hole in the snippet. Keep the text, drop the backticks.
-    .replaceAll(/`(?<code>[^`]*)`/gu, "$<code>")
-    // A window can cut through a span, leaving one unmatched backtick.
     .replaceAll("`", "")
-    .replaceAll(/!\[[^\]]*\]\([^)]*\)/gu, " ")
-    .replaceAll(/\[(?<label>[^\]]*)\]\([^)]*\)/gu, "$<label>")
     .replaceAll(/^\s{0,3}(?:#{1,6}|>|[-*+]|\d+\.)\s+/gmu, "")
-    .replaceAll(/[*_|]/gu, " ")
-    .replaceAll(/\s+/gu, " ")
-    .trim();
+    .replaceAll(
+      /(?<![\p{L}\p{N}])__(?<text>[^_\n]+?)__(?![\p{L}\p{N}])/gu,
+      "$<text>"
+    )
+    .replaceAll(
+      /(?<![\p{L}\p{N}])_(?<text>[^_\n]+?)_(?![\p{L}\p{N}])/gu,
+      "$<text>"
+    )
+    .replaceAll(/[*|]/gu, " ");
+
+const compact = (text: string): string => {
+  const withoutFences = text.replaceAll(/```[\s\S]*?```/gu, " ");
+
+  const withoutLinks = withoutFences
+    .replaceAll(/!\[[^\]]*\]\([^)]*\)/gu, " ")
+    .replaceAll(/\[(?<label>[^\]]*)\]\([^)]*\)/gu, "$<label>");
+
+  const parts = withoutLinks.split(/(?<code>`[^`]*`)/gu);
+
+  const joined = parts
+    .map((part) =>
+      part.length >= 2 && part.startsWith("`") && part.endsWith("`")
+        ? part.slice(1, -1)
+        : cleanProse(part)
+    )
+    .join("");
+
+  return joined.replaceAll(/\s+/gu, " ").trim();
+};
 
 const SNIPPET_BREAK = /[。！？；：，、\s.!?;:,]/u;
 
@@ -55,11 +74,35 @@ const snippetAround = (
 ): string => {
   const start = Math.max(0, index - 40);
   const end = Math.min(body.length, index + queryLength + 90);
-  const text = compact(body.slice(start, end));
+  const text = body.slice(start, end);
   const truncated = end < body.length;
   const tail = truncated ? trimToBreak(text) : text;
 
   return `${start > 0 ? "…" : ""}${tail}${truncated ? "…" : ""}`;
+};
+
+const snippetFor = (
+  body: string,
+  needle: string,
+  bodyIndex: number
+): string | undefined => {
+  const compacted = compact(body);
+  const index = compacted.toLowerCase().indexOf(needle);
+
+  if (index !== -1) {
+    return snippetAround(compacted, index, needle.length);
+  }
+
+  if (bodyIndex === -1) {
+    return undefined;
+  }
+
+  const start = Math.max(0, bodyIndex - 40);
+  const end = Math.min(body.length, bodyIndex + needle.length + 90);
+  const text = compact(body.slice(start, end));
+  const truncated = end < body.length;
+
+  return `${start > 0 ? "…" : ""}${truncated ? trimToBreak(text) : text}${truncated ? "…" : ""}`;
 };
 
 export const searchDocs = (
@@ -98,10 +141,7 @@ export const searchDocs = (
       description: doc.description,
       score,
       slug: doc.slug,
-      snippet:
-        bodyIndex === -1
-          ? undefined
-          : snippetAround(doc.body, bodyIndex, needle.length),
+      snippet: snippetFor(doc.body, needle, bodyIndex),
       title: doc.title,
     });
   }
