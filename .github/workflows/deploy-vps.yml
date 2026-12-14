@@ -112,12 +112,14 @@ jobs:
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           install -m 700 -d ~/.ssh
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
       - name: Upload and switch
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
@@ -125,45 +127,32 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          ssh "$VPS_USER@$VPS_HOST" "mkdir -p /srv/hataraku/releases/$SHA"
-          rsync -az release.tgz "$VPS_USER@$VPS_HOST:/srv/hataraku/releases/$SHA/"
-          ssh "$VPS_USER@$VPS_HOST" "cd /srv/hataraku/releases/$SHA && tar -xzf release.tgz"
-          ssh "$VPS_USER@$VPS_HOST" "sudo /usr/local/bin/hataraku-deploy $SHA"
+          ssh -o HostKeyAlias=hataraku-vps "$VPS_USER@$VPS_HOST" "mkdir -p /srv/hataraku/releases/$SHA"
+          rsync -az -e "ssh -o HostKeyAlias=hataraku-vps" release.tgz "$VPS_USER@$VPS_HOST:/srv/hataraku/releases/$SHA/"
+          ssh -o HostKeyAlias=hataraku-vps "$VPS_USER@$VPS_HOST" "cd /srv/hataraku/releases/$SHA && tar -xzf release.tgz"
+          ssh -o HostKeyAlias=hataraku-vps "$VPS_USER@$VPS_HOST" "sudo /usr/local/bin/hataraku-deploy $SHA"
 
   smoke:
     name: smoke test the switch
     needs: deploy
     runs-on: ubuntu-26.04
     timeout-minutes: 10
-    env:
-      SITE_URL: https://blog.hikarilink.org
     steps:
-      - name: Wait for the public endpoints
+      - name: Install smoke key
+        env:
+          SMOKE_SSH_KEY: ${{ secrets.SMOKE_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
-          for path in \
-            /api/health \
-            /api/openapi.json \
-            / \
-            /rss.xml \
-            /atom.xml \
-            /feed.json \
-            /notes/feed.xml \
-            /diary/feed.xml \
-            /llms.txt \
-            /manifest.webmanifest \
-            /favicon.ico \
-            /turnstile
-          do
-            curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors \
-              "$SITE_URL$path" > /dev/null
-          done
-          robots="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors "$SITE_URL/robots.txt")"
-          printf '%s\n' "$robots" | grep -F "Sitemap: $SITE_URL/sitemap.xml"
-          sitemap="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors "$SITE_URL/sitemap.xml")"
-          printf '%s\n' "$sitemap" | grep -F "<urlset"
-          headers="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors -D - -o /dev/null "$SITE_URL/")"
-          printf '%s\n' "$headers" | grep -Eiq '^content-security-policy:.*nonce-'
-          printf '%s\n' "$headers" | grep -Eiq '^origin-agent-cluster: ?1'
-          printf '%s\n' "$headers" | grep -Eiq '^cross-origin-opener-policy: same-origin'
-          printf '%s\n' "$headers" | grep -Eiq '^x-content-type-options: nosniff'
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SMOKE_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+      - name: Wait for the public endpoints
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes -o HostKeyAlias=hataraku-vps "smoke@$VPS_HOST"
