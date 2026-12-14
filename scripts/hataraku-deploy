@@ -14,7 +14,20 @@ REL="$BASE/releases/$SHA"
 ENV_FILE=/etc/hataraku/hataraku.env
 NODE=/opt/fnm/current/bin/node
 SERVICE_USER=hataraku
+KEEP_RELEASES="${KEEP_RELEASES:-5}"
 PREVIOUS="$(readlink -f "$BASE/current" 2>/dev/null || true)"
+
+if [[ ! "$KEEP_RELEASES" =~ ^[0-9]{1,2}$ ]]; then
+  echo "invalid KEEP_RELEASES: $KEEP_RELEASES" >&2
+  exit 1
+fi
+
+KEEP_RELEASES=$((10#$KEEP_RELEASES))
+
+if (( KEEP_RELEASES < 1 || KEEP_RELEASES > 50 )); then
+  echo "invalid KEEP_RELEASES: $KEEP_RELEASES" >&2
+  exit 1
+fi
 
 health_check() {
   # The marker proves the restarted process is this release, not a stale one.
@@ -51,6 +64,47 @@ rollback() {
   fi
 
   return 1
+}
+
+prune_releases() {
+  local current_sha previous_sha rel_sha list old old_sha
+  current_sha="$(basename "$(readlink -f "$BASE/current" 2>/dev/null || true)")"
+  previous_sha="$(basename "$PREVIOUS")"
+  rel_sha="$(basename "$REL")"
+
+  list="$(mktemp)" || {
+    echo "warning: could not create the prune list" >&2
+    return 1
+  }
+
+  # Keep the newest releases plus the current and rollback targets; never touch anything else.
+  if ! find "$BASE/releases" -mindepth 1 -maxdepth 1 -type d \
+    -regextype posix-extended -regex '.*/[0-9a-f]{40}' \
+    -printf '%T@ %p\n' |
+    sort -rn |
+    cut -d' ' -f2- |
+    tail -n +$((KEEP_RELEASES + 1)) > "$list"; then
+    echo "warning: could not list releases for pruning" >&2
+    rm -f "$list"
+    return 1
+  fi
+
+  while IFS= read -r old; do
+    old_sha="$(basename "$old")"
+    [[ "$old_sha" =~ ^[0-9a-f]{40}$ ]] || continue
+
+    current_sha="$(basename "$(readlink -f "$BASE/current" 2>/dev/null || true)")"
+    if [[ "$old_sha" == "$current_sha" || "$old_sha" == "$previous_sha" || "$old_sha" == "$rel_sha" ]]; then
+      continue
+    fi
+
+    echo "pruning $old" >&2
+    if ! rm -rf -- "$old"; then
+      echo "warning: could not prune $old" >&2
+    fi
+  done < "$list"
+
+  rm -f "$list"
 }
 
 if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
@@ -92,6 +146,8 @@ fi
 
 for _ in $(seq 1 20); do
   if health_check; then
+    touch "$REL"
+    prune_releases || true
     echo "deployed $SHA"
     exit 0
   fi

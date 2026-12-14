@@ -206,8 +206,9 @@ if the new one fails to start (the first deploy has no previous release to resto
 launcher requires reinstalling it as root before the next deploy; the workflow rejects a launcher
 that does not know `/REVISION`. The marker is public and discloses the deployed SHA, which the
 repository and deploy logs already publish. Releases packaged before the migration runner or the
-marker are switched with the available checks, so rollback keeps working. A preflight refuses to
-build unless a successful `CI` run exists for the same commit.
+marker are switched with the available checks, so rollback keeps working. After a successful switch
+the launcher keeps the current and previous releases plus the five newest, pruning older directories.
+A preflight refuses to build unless a successful `CI` run exists for the same commit.
 
 Repository secrets required by the workflow:
 
