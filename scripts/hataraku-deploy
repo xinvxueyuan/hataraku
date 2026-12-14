@@ -14,6 +14,16 @@ REL="$BASE/releases/$SHA"
 ENV_FILE=/etc/hataraku/hataraku.env
 NODE=/opt/fnm/current/bin/node
 SERVICE_USER=hataraku
+PREVIOUS="$(readlink -f "$BASE/current" 2>/dev/null || true)"
+
+health_check() {
+  curl -fsS -o /dev/null http://127.0.0.1:3000/api/health
+}
+
+rollback_check() {
+  # Releases packaged before /api/health existed still have to recover.
+  curl -fsS -o /dev/null http://127.0.0.1:3000/
+}
 
 if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
   echo "invalid release id: $SHA" >&2
@@ -45,14 +55,29 @@ fi
 ln -sfn "$REL" "$BASE/current"
 systemctl restart hataraku
 
-for _ in $(seq 1 15); do
-  if curl -fsS -o /dev/null http://127.0.0.1:3000/; then
+for _ in $(seq 1 20); do
+  if health_check; then
     echo "deployed $SHA"
     exit 0
   fi
   sleep 1
 done
 
-echo "health check failed: last 50 journal lines" >&2
+# Migrations are additive and already applied; this restores the previous code, not the schema.
+echo "health check failed; rolling back to ${PREVIOUS:-none}" >&2
+if [[ -n "$PREVIOUS" && "$PREVIOUS" != "$REL" && -d "$PREVIOUS" ]]; then
+  ln -sfn "$PREVIOUS" "$BASE/current"
+  systemctl restart hataraku
+
+  for _ in $(seq 1 20); do
+    if rollback_check; then
+      echo "rolled back to $PREVIOUS" >&2
+      break
+    fi
+    sleep 1
+  done
+fi
+
+echo "last 50 journal lines" >&2
 journalctl -u hataraku -n 50 --no-pager >&2
 exit 1
