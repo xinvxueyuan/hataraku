@@ -14,11 +14,12 @@ import {
   rfc3339,
   SITE_LANGUAGE,
 } from "#src/components/site.ts";
+import { renderFeedHtml } from "#src/server/feed-html.ts";
 
 /**
  * Atom 1.0 over the same rows as `/rss.xml`.
  *
- * `<content type="text">` carries the article body, matching v2, with the summary keeping the
+ * `<content type="html">` carries the rendered article body, with the summary keeping the
  * description-or-excerpt fallback. Entry ids are the article's absolute URL (stable, resolvable),
  * and `updated` falls back to the publish time when an article has never been edited — both are
  * required by RFC 4287.
@@ -49,6 +50,21 @@ const GET = async (): Promise<Response> => {
             await loadPostBody(contentSegment(post)),
           ] as const
       )
+    )
+  );
+
+  const htmlBodies = new Map(
+    await Promise.all(
+      latest.map(async (post) => {
+        const segment = contentSegment(post);
+        const body = bodies.get(segment) ?? "";
+        const itemLink = absoluteUrl(origin, contentPath("/blog", post));
+
+        return [
+          segment,
+          body.trim() === "" ? "" : await renderFeedHtml(body, itemLink),
+        ] as const;
+      })
     )
   );
 
@@ -108,7 +124,9 @@ const GET = async (): Promise<Response> => {
     }
 
     if (body !== "") {
-      lines.push(`    <content type="text">${escapeXml(body)}</content>`);
+      const html = htmlBodies.get(contentSegment(post)) ?? "";
+
+      lines.push(`    <content type="html">${escapeXml(html)}</content>`);
     }
 
     lines.push("  </entry>");

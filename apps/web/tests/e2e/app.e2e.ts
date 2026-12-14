@@ -33,6 +33,9 @@ type UpdateProfileInput = Parameters<
   SignedUp["client"]["site"]["updateProfile"]
 >[0];
 
+const includesText = (text: string, value: string): boolean =>
+  text.includes(value);
+
 const EMPTY_HERO: UpdateProfileInput["hero"] = {
   badge: "",
   cta: "",
@@ -495,6 +498,56 @@ test("robots.txt names the host and sitemap", async () => {
   expect(text).toContain(`Sitemap: ${e2eBaseURL}/sitemap.xml`);
   expect(text).toContain("Disallow: /forgot-password");
   expect(text).toContain("Disallow: /reset-password");
+});
+
+test("the XML feeds carry rendered article HTML", async () => {
+  const { client } = await signUp();
+  const title = `feed html ${Date.now()}`;
+
+  await client.posts.create({
+    bodyMd:
+      "    const x = 1;\n\n**粗体** 与 `code_identifier`。[站内](/blog/40) [相对](../about?feed=1)\n\n:::note 提示标题\n提示内容\n:::",
+    publishedAt: "2026-12-15",
+    status: "published",
+    title,
+  });
+
+  const [rssResponse, atomResponse] = await Promise.all([
+    fetch(`${e2eBaseURL}/rss.xml`),
+    fetch(`${e2eBaseURL}/atom.xml`),
+  ]);
+
+  const [rss, atom] = await Promise.all([
+    rssResponse.text(),
+    atomResponse.text(),
+  ]);
+
+  const rssItem = rss.slice(rss.indexOf(title));
+  const atomItem = atom.slice(atom.indexOf(title));
+
+  expect({
+    atomHtml: includesText(atomItem, 'type="html"'),
+    atomStrong: includesText(atomItem, "&lt;strong&gt;粗体&lt;/strong&gt;"),
+    bareRelative: includesText(rssItem, `${e2eBaseURL}/about?feed=1`),
+    blockquote: includesText(rssItem, "&lt;blockquote&gt;"),
+    body: includesText(rssItem, "提示内容"),
+    code: includesText(rssItem, "&lt;code&gt;code_identifier&lt;/code&gt;"),
+    indentedCode: includesText(rssItem, "const x = 1;"),
+    rawMarkdown: includesText(rssItem, "**粗体**"),
+    relativeLink: includesText(rssItem, `${e2eBaseURL}/blog/40`),
+    title: includesText(rssItem, "提示标题"),
+  }).toEqual({
+    atomHtml: true,
+    atomStrong: true,
+    bareRelative: true,
+    blockquote: true,
+    body: true,
+    code: true,
+    indentedCode: true,
+    rawMarkdown: false,
+    relativeLink: true,
+    title: true,
+  });
 });
 
 test("the OpenSearch descriptor advertises the site search", async () => {
