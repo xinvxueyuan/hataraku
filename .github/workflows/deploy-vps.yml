@@ -123,6 +123,17 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
+      - name: Require the launcher to verify REVISION
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          set -euo pipefail
+          if ! ssh -o HostKeyAlias=hataraku-vps "$VPS_USER@$VPS_HOST" \
+            "grep -q '/REVISION' /usr/local/bin/hataraku-deploy"; then
+            echo "the installed launcher is stale; reinstall scripts/hataraku-deploy as root" >&2
+            exit 1
+          fi
       - name: Upload and switch
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}

@@ -202,9 +202,12 @@ then smoke-tests the public endpoints. The launcher is installed once from
 `scripts/hataraku-deploy`; it applies pending migrations as the `hataraku` service user before
 switching `current`, and never executes release code as root. It accepts the switch only when
 `/api/health` and the `/REVISION` marker both match the built SHA, and restores the previous release
-if the new one fails to start. Releases packaged before the migration runner are switched without
-migrations, so rollback keeps working. A preflight refuses to build unless a successful `CI` run
-exists for the same commit.
+if the new one fails to start (the first deploy has no previous release to restore). Changing the
+launcher requires reinstalling it as root before the next deploy; the workflow rejects a launcher
+that does not know `/REVISION`. The marker is public and discloses the deployed SHA, which the
+repository and deploy logs already publish. Releases packaged before the migration runner or the
+marker are switched with the available checks, so rollback keeps working. A preflight refuses to
+build unless a successful `CI` run exists for the same commit.
 
 Repository secrets required by the workflow:
 
