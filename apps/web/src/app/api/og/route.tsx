@@ -28,6 +28,11 @@ const FONT_FAMILY = "OgCJK";
 const MAX_TITLE = 80;
 const MAX_DESCRIPTION = 110;
 const MAX_CATEGORY = 20;
+const ACCENT = "#6d78ff";
+const ACCENT_TEXT = "#9aa3ff";
+const ACCENT_SHADOW = "#3f47b8";
+const ACCENT_GLOW = "rgba(109, 120, 255, 0.13)";
+const ACCENT_GLOW_DEEP = "rgba(72, 58, 168, 0.12)";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
 const segmenter = new Intl.Segmenter("zh-CN", { granularity: "grapheme" });
 
@@ -86,7 +91,7 @@ const GET = async (request: NextRequest): Promise<Response> => {
       style={{
         backgroundColor: "#0f1117",
         backgroundImage:
-          "linear-gradient(135deg, #0b0d13 0%, #151827 55%, #2a1020 100%)",
+          "linear-gradient(135deg, #0a0c14 0%, #111426 55%, #171430 100%)",
         color: "#ffffff",
         display: "flex",
         flexDirection: "column",
@@ -99,7 +104,7 @@ const GET = async (request: NextRequest): Promise<Response> => {
     >
       <div
         style={{
-          backgroundColor: "rgba(255, 61, 140, 0.14)",
+          backgroundColor: ACCENT_GLOW,
           borderRadius: "270px",
           display: "flex",
           height: "540px",
@@ -111,7 +116,7 @@ const GET = async (request: NextRequest): Promise<Response> => {
       />
       <div
         style={{
-          backgroundColor: "rgba(200, 30, 107, 0.13)",
+          backgroundColor: ACCENT_GLOW_DEEP,
           borderRadius: "250px",
           bottom: "-210px",
           display: "flex",
@@ -134,10 +139,10 @@ const GET = async (request: NextRequest): Promise<Response> => {
           <div
             style={{
               alignItems: "center",
-              backgroundColor: "#FF3D8C",
+              backgroundColor: ACCENT,
               borderRadius: "18px",
-              boxShadow: "7px 7px 0 0 #C81E6B",
-              color: "#1e1e24",
+              boxShadow: `7px 7px 0 0 ${ACCENT_SHADOW}`,
+              color: "#0e1020",
               display: "flex",
               fontSize: "34px",
               fontWeight: 700,
@@ -168,7 +173,7 @@ const GET = async (request: NextRequest): Promise<Response> => {
             </div>
             <div
               style={{
-                color: "#FF9DC6",
+                color: ACCENT_TEXT,
                 display: "flex",
                 fontSize: "16px",
                 letterSpacing: "6px",
@@ -183,9 +188,9 @@ const GET = async (request: NextRequest): Promise<Response> => {
         {category === "" ? null : (
           <div
             style={{
-              border: "2px solid #FF3D8C",
+              border: `2px solid ${ACCENT_TEXT}`,
               borderRadius: "999px",
-              color: "#FF3D8C",
+              color: ACCENT_TEXT,
               display: "flex",
               fontFamily: FONT_FAMILY,
               fontSize: "22px",
@@ -199,7 +204,7 @@ const GET = async (request: NextRequest): Promise<Response> => {
 
       <div
         style={{
-          borderLeft: "6px solid #FF3D8C",
+          borderLeft: `6px solid ${ACCENT}`,
           display: "flex",
           flexDirection: "column",
           marginTop: "20px",
@@ -244,7 +249,7 @@ const GET = async (request: NextRequest): Promise<Response> => {
       >
         <div
           style={{
-            color: "#FF9DC6",
+            color: ACCENT_TEXT,
             display: "flex",
             fontFamily: FONT_FAMILY,
           }}

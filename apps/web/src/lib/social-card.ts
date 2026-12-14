@@ -6,6 +6,12 @@ export interface SocialCardFields {
 }
 
 /**
+ * Bumped whenever the rendered card changes, so a URL cached for an earlier share does not keep
+ * serving the old design. The route ignores the value; it only needs to be part of the cache key.
+ */
+const CARD_VERSION = "2";
+
+/**
  * The OG card URL for a page, built from the same fields the page renders.
  *
  * The card route accepts plain query fields; one builder means metadata and JSON-LD cannot disagree
@@ -16,6 +22,8 @@ export const socialCardUrl = (
   { category, date, description, title }: SocialCardFields
 ): string => {
   const card = new URLSearchParams({ title });
+
+  card.set("v", CARD_VERSION);
 
   if (description !== null && description !== undefined && description !== "") {
     card.set("description", description);
