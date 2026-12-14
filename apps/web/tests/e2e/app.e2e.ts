@@ -611,6 +611,52 @@ test("the social card route bounds untrusted text", async () => {
   expect(bytes.byteLength).toBeLessThan(4_000_000);
 });
 
+test("the social card carries the site accent", async ({ browser }) => {
+  await browser.goto(
+    `${e2eBaseURL}/api/og?title=${encodeURIComponent("夜行栈")}`,
+    { waitUntil: "networkidle" }
+  );
+
+  const accentPixels = await browser.evaluate(async () => {
+    const image = document.querySelector("img");
+
+    if (image === null) {
+      throw new Error("social card image did not render");
+    }
+
+    await image.decode();
+
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+
+    const context = canvas.getContext("2d");
+
+    if (context === null) {
+      throw new Error("canvas 2d context unavailable");
+    }
+
+    context.drawImage(image, 0, 0);
+
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    let accent = 0;
+
+    for (let index = 0; index < data.length; index += 4) {
+      if (
+        data[index] === 0x6d &&
+        data[index + 1] === 0x78 &&
+        data[index + 2] === 0xff
+      ) {
+        accent += 1;
+      }
+    }
+
+    return accent;
+  });
+
+  expect(accentPixels).toBeGreaterThan(1000);
+});
+
 test("the toolbox hub exposes a collection graph", async () => {
   const response = await fetch(`${e2eBaseURL}/toolbox`);
   const html = await response.text();
