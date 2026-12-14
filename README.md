@@ -208,7 +208,9 @@ that does not know `/REVISION`. The marker is public and discloses the deployed 
 repository and deploy logs already publish. Releases packaged before the migration runner or the
 marker are switched with the available checks, so rollback keeps working. After a successful switch
 the launcher keeps the current and previous releases plus the five newest, pruning older directories.
-A preflight refuses to build unless a successful `CI` run exists for the same commit.
+Before migrations it writes a gzip `pg_dump` to `/srv/hataraku/backups`, keeps the newest seven, and
+aborts the deploy if the dump fails. A preflight refuses to build unless a successful `CI` run exists
+for the same commit.
 
 Repository secrets required by the workflow:
 

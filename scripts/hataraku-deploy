@@ -15,6 +15,8 @@ ENV_FILE=/etc/hataraku/hataraku.env
 NODE=/opt/fnm/current/bin/node
 SERVICE_USER=hataraku
 KEEP_RELEASES="${KEEP_RELEASES:-5}"
+KEEP_BACKUPS=7
+BACKUP_DIR="$BASE/backups"
 PREVIOUS="$(readlink -f "$BASE/current" 2>/dev/null || true)"
 
 if [[ ! "$KEEP_RELEASES" =~ ^[0-9]{1,2}$ ]]; then
@@ -107,6 +109,35 @@ prune_releases() {
   rm -f "$list"
 }
 
+backup_database() {
+  local stamp backup
+  mkdir -p -m 700 "$BACKUP_DIR"
+  chmod 700 "$BACKUP_DIR"
+
+  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  backup="$BACKUP_DIR/${stamp}-${SHA}.sql.gz"
+
+  echo "backing up database to $backup" >&2
+  if ! sudo -u "$SERVICE_USER" bash -c "set -a; source '$ENV_FILE'; set +a; pg_dump \"\$DATABASE_URL\"" | gzip -9 > "$backup"; then
+    echo "database backup failed; refusing to migrate" >&2
+    rm -f -- "$backup"
+    return 1
+  fi
+  chmod 600 "$backup"
+
+  while IFS= read -r old; do
+    echo "pruning backup $old" >&2
+    if ! rm -f -- "$old"; then
+      echo "warning: could not prune backup $old" >&2
+    fi
+  done < <(
+    find "$BACKUP_DIR" -maxdepth 1 -type f -name '*.sql.gz' -printf '%T@ %p\n' |
+      sort -rn |
+      cut -d' ' -f2- |
+      tail -n +$((KEEP_BACKUPS + 1))
+  )
+}
+
 if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
   echo "invalid release id: $SHA" >&2
   exit 1
@@ -129,6 +160,7 @@ chmod -R g+rX,o-rwx "$REL"
 # Migrate before switching current: a failed migration leaves the old release serving traffic.
 # Releases packaged before the runner existed are switched without migrations, so rollback works.
 if [[ -f "$REL/apps/server/dist/migrate.mjs" ]]; then
+  backup_database || exit 1
   sudo -u "$SERVICE_USER" bash -c "set -a; source '$ENV_FILE'; set +a; exec '$NODE' '$REL/apps/server/dist/migrate.mjs'"
 else
   echo "no migration runner in $SHA; skipping migrations"
