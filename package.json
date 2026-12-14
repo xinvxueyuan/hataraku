@@ -14,7 +14,7 @@
     "db:generate": "turbo run db:generate",
     "db:migrate": "turbo run db:migrate",
     "db:studio": "turbo run db:studio",
-    "check": "vp check && node scripts/check-docs.mjs",
+    "check": "vp check && vpx scripts/check-docs.ts",
     "check:design": "node scripts/check-design.mjs",
     "check:compat": "node scripts/check-compat.mjs",
     "cache:prune": "node scripts/prune-turbo-cache.mjs",
@@ -25,6 +25,7 @@
     "prepare": "vp config"
   },
   "devDependencies": {
+    "@hataraku/api": "workspace:*",
     "@hataraku/config": "workspace:*",
     "@mdx-js/mdx": "catalog:",
     "@shadcn/lint": "catalog:",

@@ -433,6 +433,9 @@ importers:
 
   .:
     devDependencies:
+      '@hataraku/api':
+        specifier: workspace:*
+        version: link:packages/api
       '@hataraku/config':
         specifier: workspace:*
         version: link:packages/config
