@@ -3,6 +3,7 @@ import Link from "next/link";
 import { focusRing } from "@hataraku/components/focus-ring";
 
 import { contentPath } from "#src/components/content-path.ts";
+import { headingContainsName } from "#src/components/hero-name.ts";
 import { MagneticLink } from "#src/components/magnetic-link.tsx";
 import { SearchForm } from "#src/components/search-form.tsx";
 import type { SitePost, SiteProfile } from "#src/components/site-content.ts";
@@ -115,7 +116,7 @@ const HeroIdentity = ({
       <h1 className="font-heading text-6xl leading-none font-semibold tracking-tight text-balance sm:text-7xl">
         {heading}
       </h1>
-      {nameEn.length > 0 ? (
+      {nameEn.length > 0 && !headingContainsName(heading, nameEn) ? (
         <span className="text-muted-foreground pb-1 text-sm font-medium">
           {nameEn}
         </span>

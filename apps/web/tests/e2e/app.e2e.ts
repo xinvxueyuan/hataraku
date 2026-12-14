@@ -2165,20 +2165,22 @@ test("the home hero renders the owner's headline, CTA, and footnote", async ({
 }) => {
   const { client } = await signUp();
   const token = `hero${Date.now()}`;
-  const heading = `主标题 ${token}`;
+  const nameEn = `NS${token}`;
+  const heading = `主标题 ${token} ${nameEn}`;
   const description = `主视觉描述 ${token}`;
   const meta = `脚注 ${token}`;
 
-  await client.site.updateProfile(
-    profileInput({
+  await client.site.updateProfile({
+    ...profileInput({
       badge: `徽标 ${token}`,
       cta: "浏览归档",
       ctaHref: "/blog/archive",
       description,
       meta,
       title: heading,
-    })
-  );
+    }),
+    nameEn,
+  });
 
   try {
     await visit(browser, "/");
@@ -2186,6 +2188,7 @@ test("the home hero renders the owner's headline, CTA, and footnote", async ({
     await expect(
       screen.getByRole("heading", { level: 1, name: heading })
     ).toBeVisible();
+    await expect(screen.getByText(nameEn, { exact: true })).not.toBeVisible();
     await expect(screen.getByText(`徽标 ${token}`)).toBeVisible();
     await expect(screen.getByText(description)).toBeVisible();
     await expect(screen.getByText(meta)).toBeVisible();
