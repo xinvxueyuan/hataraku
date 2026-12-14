@@ -18,6 +18,11 @@ import type {
   SiteProject,
 } from "#src/components/site-content.ts";
 import { absoluteUrl, siteOrigin } from "#src/components/site.ts";
+import {
+  dateFromDay,
+  newestDate,
+  newestDateByKey,
+} from "#src/lib/content-dates.ts";
 import { docs } from "#src/server/docs.ts";
 import { serverCall } from "#src/server/query.ts";
 
@@ -65,52 +70,37 @@ const STATIC_PAGES: StaticPage[] = [
   { changeFrequency: "monthly", path: "/about", priority: 0.7 },
 ];
 
-const latestDocUpdate = (): Date | null => {
-  let docsUpdated: Date | null = null;
-
-  for (const doc of docs) {
-    if (doc.updatedAt === undefined) {
-      continue;
-    }
-
-    const updated = new Date(doc.updatedAt);
-
-    if (docsUpdated === null || updated.getTime() > docsUpdated.getTime()) {
-      docsUpdated = updated;
-    }
-  }
-
-  return docsUpdated;
-};
+const latestDocUpdate = (): Date | null =>
+  newestDate(
+    docs.map((doc) =>
+      doc.updatedAt === undefined ? null : new Date(doc.updatedAt)
+    )
+  );
 
 const staticEntries = (
   origin: string,
-  siteUpdated: Date
-): MetadataRoute.Sitemap => {
-  const docsUpdated = latestDocUpdate();
-
-  return STATIC_PAGES.map((page) => ({
+  dates: ReadonlyMap<string, Date | null>
+): MetadataRoute.Sitemap =>
+  STATIC_PAGES.map((page) => ({
     changeFrequency: page.changeFrequency,
-    lastModified:
-      page.path === "/docs" ? (docsUpdated ?? siteUpdated) : siteUpdated,
+    lastModified: dates.get(page.path) ?? undefined,
     priority: page.priority,
     url: absoluteUrl(origin, page.path),
   }));
-};
 
-const docEntries = (origin: string, siteUpdated: Date): MetadataRoute.Sitemap =>
+const docEntries = (origin: string): MetadataRoute.Sitemap =>
   docs.map((doc) => ({
     changeFrequency: "monthly",
     lastModified:
-      doc.updatedAt === undefined ? siteUpdated : new Date(doc.updatedAt),
+      (doc.updatedAt === undefined ? null : new Date(doc.updatedAt)) ??
+      undefined,
     priority: 0.5,
     url: absoluteUrl(origin, `/docs/${doc.slug}`),
   }));
 
 const postEntries = (
   origin: string,
-  posts: readonly SitePost[],
-  siteUpdated: Date
+  posts: readonly SitePost[]
 ): MetadataRoute.Sitemap =>
   posts.map((post) => {
     const cover = absoluteMediaUrl(origin, assetUrl(post.coverKey));
@@ -118,7 +108,7 @@ const postEntries = (
     return {
       changeFrequency: "monthly",
       images: cover === null ? undefined : [cover],
-      lastModified: post.updatedAt ?? post.publishedAt ?? siteUpdated,
+      lastModified: post.updatedAt ?? post.publishedAt ?? undefined,
       priority: 0.8,
       url: absoluteUrl(origin, contentPath("/blog", post)),
     };
@@ -127,18 +117,19 @@ const postEntries = (
 const taxonomyEntries = (
   origin: string,
   taxonomy: Awaited<ReturnType<typeof serverCall.taxonomy.overview>>,
-  siteUpdated: Date
+  categoryDates: ReadonlyMap<string, Date>,
+  tagDates: ReadonlyMap<string, Date>
 ): MetadataRoute.Sitemap => {
   const entries: MetadataRoute.Sitemap = [
     ...taxonomy.categories.map((category): MetadataRoute.Sitemap[number] => ({
       changeFrequency: "weekly",
-      lastModified: siteUpdated,
+      lastModified: categoryDates.get(category.slug) ?? undefined,
       priority: 0.5,
       url: absoluteUrl(origin, `/blog/taxonomy/category/${category.slug}`),
     })),
     ...taxonomy.tags.map((tag): MetadataRoute.Sitemap[number] => ({
       changeFrequency: "weekly",
-      lastModified: siteUpdated,
+      lastModified: tagDates.get(tag.slug) ?? undefined,
       priority: 0.4,
       url: absoluteUrl(origin, `/blog/taxonomy/tag/${tag.slug}`),
     })),
@@ -149,16 +140,13 @@ const taxonomyEntries = (
 
 const albumEntries = (
   origin: string,
-  albums: readonly SiteAlbum[],
-  siteUpdated: Date
+  albums: readonly SiteAlbum[]
 ): MetadataRoute.Sitemap =>
   albums.map((album) => {
     const cover = absoluteMediaUrl(origin, assetUrl(album.coverKey));
 
     const lastModified =
-      album.date === null
-        ? (album.publishedAt ?? siteUpdated)
-        : new Date(`${album.date}T00:00:00+08:00`);
+      dateFromDay(album.date) ?? album.publishedAt ?? undefined;
 
     return {
       changeFrequency: "monthly",
@@ -171,31 +159,19 @@ const albumEntries = (
 
 const microTagEntries = (
   origin: string,
-  posts: readonly SiteMicroPost[],
-  siteUpdated: Date
+  posts: readonly SiteMicroPost[]
 ): MetadataRoute.Sitemap => {
-  const newestByTag = new Map<string, Date | null>();
+  const tags = new Set(posts.flatMap((post) => post.tags));
 
-  for (const post of posts) {
-    for (const tag of post.tags) {
-      const current = newestByTag.get(tag);
-      const stamp = post.publishedAt;
+  const newestByTag = newestDateByKey(
+    posts,
+    (post) => post.tags,
+    (post) => post.publishedAt
+  );
 
-      if (
-        !newestByTag.has(tag) ||
-        (stamp !== null &&
-          (current === null || current === undefined
-            ? true
-            : stamp.getTime() > current.getTime()))
-      ) {
-        newestByTag.set(tag, stamp);
-      }
-    }
-  }
-
-  return [...newestByTag].map(([tag, stamp]) => ({
+  return [...tags].map((tag) => ({
     changeFrequency: "weekly" as const,
-    lastModified: stamp ?? siteUpdated,
+    lastModified: newestByTag.get(tag) ?? undefined,
     priority: 0.4,
     url: absoluteUrl(origin, notesTagPath(tag)),
   }));
@@ -203,8 +179,7 @@ const microTagEntries = (
 
 const microNoteEntries = (
   origin: string,
-  posts: readonly SiteMicroPost[],
-  siteUpdated: Date
+  posts: readonly SiteMicroPost[]
 ): MetadataRoute.Sitemap =>
   posts.map((post) => {
     const image = absoluteMediaUrl(
@@ -215,7 +190,7 @@ const microNoteEntries = (
     return {
       changeFrequency: "monthly",
       images: image === null ? undefined : [image],
-      lastModified: post.publishedAt ?? siteUpdated,
+      lastModified: post.publishedAt ?? undefined,
       priority: 0.4,
       url: absoluteUrl(origin, `/notes/${post.slug}`),
     };
@@ -223,8 +198,7 @@ const microNoteEntries = (
 
 const diaryEntries = (
   origin: string,
-  entries: readonly SiteDiaryEntry[],
-  siteUpdated: Date
+  entries: readonly SiteDiaryEntry[]
 ): MetadataRoute.Sitemap =>
   entries.map((entry) => {
     const image = absoluteMediaUrl(
@@ -233,10 +207,7 @@ const diaryEntries = (
     );
 
     const lastModified =
-      entry.publishedAt ??
-      (entry.date === null
-        ? siteUpdated
-        : new Date(`${entry.date}T00:00:00+08:00`));
+      entry.publishedAt ?? dateFromDay(entry.date) ?? undefined;
 
     return {
       changeFrequency: "monthly",
@@ -249,8 +220,7 @@ const diaryEntries = (
 
 const projectEntries = (
   origin: string,
-  projects: readonly SiteProject[],
-  siteUpdated: Date
+  projects: readonly SiteProject[]
 ): MetadataRoute.Sitemap =>
   projects.map((project) => {
     const cover = absoluteMediaUrl(origin, assetUrl(project.coverKey));
@@ -258,7 +228,7 @@ const projectEntries = (
     return {
       changeFrequency: "monthly",
       images: cover === null ? undefined : [cover],
-      lastModified: project.updatedAt ?? project.publishedAt ?? siteUpdated,
+      lastModified: project.updatedAt,
       priority: 0.6,
       url: absoluteUrl(origin, `/projects/${project.slug}`),
     };
@@ -278,18 +248,70 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
       loadSiteProfile(),
     ]);
 
-  const siteUpdated = profile?.updatedAt ?? new Date();
+  const siteUpdated = profile?.updatedAt ?? null;
+
+  const postDate = newestDate(
+    posts.map((post) => post.updatedAt ?? post.publishedAt)
+  );
+
+  const notesDate = newestDate(microPosts.map((post) => post.publishedAt));
+
+  const diaryDate = newestDate(
+    diary.map((entry) => entry.publishedAt ?? dateFromDay(entry.date))
+  );
+
+  const albumDate = newestDate(
+    albums.map((album) => dateFromDay(album.date) ?? album.publishedAt)
+  );
+
+  const projectDate = newestDate(projects.map((project) => project.updatedAt));
+  const docsDate = latestDocUpdate();
+
+  const contentUpdated = newestDate([
+    postDate,
+    notesDate,
+    diaryDate,
+    albumDate,
+    projectDate,
+    docsDate,
+    siteUpdated,
+  ]);
+
+  const categoryDates = newestDateByKey(
+    posts,
+    (post) => (post.categorySlug === null ? [] : [post.categorySlug]),
+    (post) => post.updatedAt ?? post.publishedAt
+  );
+
+  const tagDates = newestDateByKey(
+    posts,
+    (post) => post.tags,
+    (post) => post.updatedAt ?? post.publishedAt
+  );
+
+  const staticDates = new Map<string, Date | null>([
+    ["/", contentUpdated],
+    ["/blog", postDate],
+    ["/notes", notesDate],
+    ["/diary", diaryDate],
+    ["/projects", projectDate],
+    ["/blog/archive", postDate],
+    ["/albums", albumDate],
+    ["/blog/taxonomy", postDate],
+    ["/docs", docsDate],
+    ["/about", siteUpdated],
+  ]);
 
   return [
-    ...staticEntries(origin, siteUpdated),
-    ...docEntries(origin, siteUpdated),
-    ...postEntries(origin, posts, siteUpdated),
-    ...microNoteEntries(origin, microPosts, siteUpdated),
-    ...diaryEntries(origin, diary, siteUpdated),
-    ...microTagEntries(origin, microPosts, siteUpdated),
-    ...taxonomyEntries(origin, taxonomy, siteUpdated),
-    ...albumEntries(origin, albums, siteUpdated),
-    ...projectEntries(origin, projects, siteUpdated),
+    ...staticEntries(origin, staticDates),
+    ...docEntries(origin),
+    ...postEntries(origin, posts),
+    ...microNoteEntries(origin, microPosts),
+    ...diaryEntries(origin, diary),
+    ...microTagEntries(origin, microPosts),
+    ...taxonomyEntries(origin, taxonomy, categoryDates, tagDates),
+    ...albumEntries(origin, albums),
+    ...projectEntries(origin, projects),
   ];
 };
 
