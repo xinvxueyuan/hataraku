@@ -47,7 +47,10 @@ const HomePage = async () => {
         profile={profile}
         recentWriting={recentWriting}
       />
-      <nav aria-labelledby="modules-heading" className="flex flex-col gap-5">
+      <nav
+        aria-labelledby="modules-heading"
+        className="motion-reveal flex flex-col gap-5"
+      >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2
             className="font-heading text-2xl font-semibold tracking-tight"
@@ -61,7 +64,7 @@ const HomePage = async () => {
         </div>
         <ul className="grid gap-x-10 md:grid-cols-2">
           {links.map(({ href, label, description, meta }) => (
-            <li className="min-w-0" key={href}>
+            <li className="motion-lift min-w-0" key={href}>
               <ModuleTile
                 description={description}
                 href={href}

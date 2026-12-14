@@ -88,6 +88,34 @@
 :root {
   color-scheme: light;
 
+  /* A spring-like curve: quick departure, a small settle, no cartoon bounce. */
+  --ease-spring: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141 4.4%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017,
+    1.077,
+    1.121,
+    1.149 24.3%,
+    1.159,
+    1.163,
+    1.161,
+    1.154 29.9%,
+    1.129 32.8%,
+    1.051 39.6%,
+    1.017 43.1%,
+    0.991,
+    0.977 51%,
+    0.974 53.8%,
+    0.975 57.1%,
+    0.997 69.8%,
+    1.003 76.9%,
+    1
+  );
+
   /* Surfaces: the page, raised content, and things that float above it. */
   --background: oklch(0.99 0.003 264);
   --card: oklch(1 0 0);
@@ -323,6 +351,84 @@
 
 .mdxeditor .mdxeditor-toolbar [data-placeholder] > span:first-child {
   color: var(--muted-foreground);
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * Motion — entrance and hover use only opacity and transform so they stay on the compositor.
+ * The spring curve settles instead of bouncing; reduced-motion removes every effect.
+ * ---------------------------------------------------------------------------------------------- */
+@keyframes rise-in {
+  from {
+    transform: translateY(12px);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@utility motion-rise {
+  animation: rise-in 700ms var(--ease-spring) both;
+}
+
+@utility motion-rise-1 {
+  animation-delay: 40ms;
+}
+
+@utility motion-rise-2 {
+  animation-delay: 100ms;
+}
+
+@utility motion-rise-3 {
+  animation-delay: 160ms;
+}
+
+@utility motion-rise-4 {
+  animation-delay: 220ms;
+}
+
+@utility motion-lift {
+  transition: transform 220ms var(--ease-spring);
+}
+
+@utility motion-reveal {
+  animation: none;
+}
+
+@media (hover: hover) {
+  .motion-lift:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.motion-lift:active {
+  transform: translateY(0);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .motion-reveal {
+      animation: rise-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-rise,
+  .motion-reveal {
+    animation: none;
+  }
+
+  .motion-lift {
+    transition: none;
+  }
+
+  .motion-lift:hover,
+  .motion-lift:active {
+    transform: none;
+  }
 }
 
 /*

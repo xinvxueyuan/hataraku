@@ -23,7 +23,7 @@ const Feature = ({
   href: string;
 }) => (
   <a
-    className={`${focusRing} group block min-w-0 rounded-sm`}
+    className={`${focusRing} motion-lift group block min-w-0 rounded-sm`}
     href={latest?.href ?? href}
   >
     <span className="text-muted-foreground flex flex-wrap items-baseline gap-x-3 text-sm">
@@ -104,7 +104,7 @@ const HeroIdentity = ({
   heading: string;
   nameEn: string;
 }) => (
-  <div className="flex min-w-0 flex-col gap-3">
+  <div className="motion-rise motion-rise-1 flex min-w-0 flex-col gap-3">
     {badge.length > 0 ? (
       <p className="text-primary text-xs font-semibold tracking-widest uppercase">
         {badge}
@@ -134,14 +134,16 @@ const HeroActions = ({
 }) => {
   if (cta.length === 0 || ctaHref.length === 0) {
     return meta.length > 0 ? (
-      <p className="text-muted-foreground text-xs">{meta}</p>
+      <p className="motion-rise motion-rise-4 text-muted-foreground text-xs">
+        {meta}
+      </p>
     ) : null;
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+    <div className="motion-rise motion-rise-4 flex flex-wrap items-center gap-x-5 gap-y-2">
       <a
-        className={`${focusRing} bg-primary text-primary-foreground hover:bg-primary/90 inline-flex min-h-10 items-center justify-center rounded-md px-4 text-sm font-medium`}
+        className={`${focusRing} motion-lift bg-primary text-primary-foreground hover:bg-primary/90 inline-flex min-h-10 items-center justify-center rounded-md px-4 text-sm font-medium`}
         href={ctaHref}
       >
         {cta}
@@ -201,19 +203,19 @@ export const PortalHero = ({
           heading={heading}
           nameEn={hero.nameEn}
         />
-        <div className="flex max-w-2xl flex-col gap-3">
+        <div className="motion-rise motion-rise-2 flex max-w-2xl flex-col gap-3">
           <p className="text-xl leading-relaxed text-balance sm:text-2xl">
             {tagline}
           </p>
           <p className="text-muted-foreground leading-relaxed">{lead}</p>
         </div>
-        <div className="max-w-xl">
+        <div className="motion-rise motion-rise-3 max-w-xl">
           <SearchForm query="" />
         </div>
         <HeroActions cta={hero.cta} ctaHref={hero.ctaHref} meta={hero.meta} />
       </div>
 
-      <div className="flex min-w-0 flex-col gap-6 lg:border-l lg:pl-8">
+      <div className="motion-rise motion-rise-2 flex min-w-0 flex-col gap-6 lg:border-l lg:pl-8">
         <div className="flex flex-col gap-7">
           <RecentWriting posts={recentWriting} />
           <Feature

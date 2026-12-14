@@ -7,7 +7,7 @@ consume this package and never restyle it by editing it: a re-skin edits the tok
 ```
 src/components/*   primitives: button, badge, card, checkbox, dropdown-menu, input, label, sonner
 src/lib/recipes.ts shared behaviour fragments (focus, invalid, disabled, control heights, radii)
-src/styles/globals.css  the only stylesheet: tokens + base layer
+src/styles/globals.css  the only stylesheet: tokens + base layer + motion utilities
 ```
 
 ## The token contract
@@ -43,6 +43,8 @@ it goes there and is named `ui-*` so it is greppable.
   the control on the same baseline the inherited value had. The button's size variants own their
   font size (the base no longer sets one), because two `text-*` utilities on one element are
   resolved by stylesheet order, not by the class list.
+- _Motion_ — `--ease-spring` and the generic `motion-*` utilities. They move only transform and
+  turn off under `prefers-reduced-motion`; they are not part of the colour or shape contract.
 
 **No reserved slots.** A token exists because something renders with it today. A chart palette or a
 sidebar palette is introduced by the component that needs it, in the same change: the component
@@ -61,9 +63,10 @@ invisible to Tailwind; a utility without a token hardcodes a colour.
 - The package ships **one** stylesheet, `@hataraku/ui/globals.css`, and an application imports it
   **once**, in its root layout (`apps/web/src/app/layout.tsx`). There is no per-component CSS to
   import, and no application file may import a fragment from this package.
-- The stylesheet contains token declarations, one `@theme inline` bridge and the `base` layer. No
-  selector in it describes the application's structure — no `main > div`, no `section + section`.
-  A package that knows an application's DOM cannot be reused or restyled safely.
+- The stylesheet contains token declarations, one `@theme inline` bridge, the `base` layer and
+  generic `motion-*` utilities that move only transform. No selector in it describes the
+  application's structure — no `main > div`, no `section + section`. A package that knows an
+  application's DOM cannot be reused or restyled safely.
 - `@source` lists the application roots so Tailwind sees the classes used there; it does not emit
   application CSS.
 - Dark mode is the `.dark` class on `<html>`, declared once through `@custom-variant`. A primitive
