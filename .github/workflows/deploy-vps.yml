@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
 jobs:
   preflight:
     name: require green CI
@@ -94,6 +98,17 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: standalone
+      - name: Require the deployed commit to be main HEAD
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          latest="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)"
+          if [ "$latest" != "$SHA" ]; then
+            echo "main is at ${latest}; refusing to switch production to ${SHA}." >&2
+            exit 1
+          fi
       - name: Install deploy key
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
