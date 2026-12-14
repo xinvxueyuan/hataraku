@@ -15,6 +15,8 @@ ENV_FILE=/etc/hataraku/hataraku.env
 NODE=/opt/fnm/current/bin/node
 SERVICE_USER=hataraku
 KEEP_RELEASES="${KEEP_RELEASES:-5}"
+KEEP_BACKUPS=7
+BACKUP_DIR="$BASE/backups"
 PREVIOUS="$(readlink -f "$BASE/current" 2>/dev/null || true)"
 
 if [[ ! "$KEEP_RELEASES" =~ ^[0-9]{1,2}$ ]]; then
@@ -107,6 +109,144 @@ prune_releases() {
   rm -f "$list"
 }
 
+backup_database() {
+  local stamp backup pg_dump service_dir service_file tmp list
+
+  pg_dump="$(command -v pg_dump 2>/dev/null || true)"
+  if [[ ! -x "$pg_dump" ]]; then
+    echo "pg_dump is not available" >&2
+    return 1
+  fi
+
+  if [[ -L "$BACKUP_DIR" ]]; then
+    echo "refusing symlinked backup directory: $BACKUP_DIR" >&2
+    return 1
+  fi
+
+  mkdir -p -m 700 "$BACKUP_DIR" || return 1
+  chmod 700 "$BACKUP_DIR" || {
+    echo "cannot secure $BACKUP_DIR" >&2
+    return 1
+  }
+
+  service_dir="$(mktemp -d)" || {
+    echo "cannot create backup metadata directory" >&2
+    return 1
+  }
+  chown "$SERVICE_USER:$SERVICE_USER" "$service_dir" || {
+    rm -rf "$service_dir"
+    return 1
+  }
+  chmod 700 "$service_dir" || {
+    rm -rf "$service_dir"
+    return 1
+  }
+  service_file="$service_dir/pg_service.conf"
+
+  cat > "$service_dir/parse.cjs" <<'NODE'
+const fs = require("node:fs");
+
+const [envFile, outFile] = process.argv.slice(2);
+const text = fs.readFileSync(envFile, "utf8");
+const line = text
+  .split(/\r?\n/u)
+  .find((entry) => entry.startsWith("DATABASE_URL="));
+
+if (line === undefined) {
+  process.exit(2);
+}
+
+let raw = line.slice("DATABASE_URL=".length).trim();
+
+if (
+  (raw.startsWith('"') && raw.endsWith('"')) ||
+  (raw.startsWith("'") && raw.endsWith("'"))
+) {
+  raw = raw.slice(1, -1);
+}
+
+const url = new URL(raw);
+const escape = (value) =>
+  String(value).replaceAll("\\", "\\\\").replaceAll("\n", "\\n");
+const lines = [
+  "[hataraku]",
+  `host=${escape(decodeURIComponent(url.hostname))}`,
+  `port=${escape(url.port || "5432")}`,
+  `user=${escape(decodeURIComponent(url.username))}`,
+  `password=${escape(decodeURIComponent(url.password))}`,
+  `dbname=${escape(decodeURIComponent(url.pathname.replace(/^\//u, "")))}`,
+  `sslmode=${escape(url.searchParams.get("sslmode") ?? "prefer")}`,
+];
+
+fs.writeFileSync(outFile, `${lines.join("\n")}\n`, { mode: 0o600 });
+NODE
+
+  if ! "$NODE" "$service_dir/parse.cjs" "$ENV_FILE" "$service_file"; then
+    echo "could not prepare the database connection" >&2
+    rm -rf "$service_dir"
+    return 1
+  fi
+
+  chown "$SERVICE_USER:$SERVICE_USER" "$service_file" || {
+    rm -rf "$service_dir"
+    return 1
+  }
+  chmod 600 "$service_file" || {
+    rm -rf "$service_dir"
+    return 1
+  }
+
+  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  backup="$BACKUP_DIR/${stamp}-${SHA}.sql.gz"
+  tmp="$(mktemp "$BACKUP_DIR/.dump.XXXXXX")" || {
+    rm -rf "$service_dir"
+    return 1
+  }
+  chmod 600 "$tmp" || {
+    rm -f "$tmp"
+    rm -rf "$service_dir"
+    return 1
+  }
+
+  echo "backing up database to $backup" >&2
+  if ! sudo -u "$SERVICE_USER" env PGSERVICEFILE="$service_file" PGSERVICE=hataraku "$pg_dump" | gzip -9 > "$tmp"; then
+    echo "database backup failed; refusing to migrate" >&2
+    rm -f -- "$tmp"
+    rm -rf -- "$service_dir"
+    return 1
+  fi
+  rm -rf -- "$service_dir"
+
+  if ! mv -- "$tmp" "$backup"; then
+    echo "could not publish database backup" >&2
+    rm -f -- "$tmp"
+    return 1
+  fi
+  chmod 600 "$backup" || return 1
+
+  list="$(mktemp "$BACKUP_DIR/.prune.XXXXXX")" || {
+    echo "warning: could not create the backup prune list" >&2
+    return 0
+  }
+  if ! find "$BACKUP_DIR" -maxdepth 1 -type f -name '*.sql.gz' -printf '%T@ %p\n' |
+    sort -rn |
+    cut -d' ' -f2- |
+    tail -n +$((KEEP_BACKUPS + 1)) > "$list"; then
+    echo "warning: could not list backups for pruning" >&2
+    rm -f "$list"
+    return 0
+  fi
+
+  while IFS= read -r old; do
+    echo "pruning backup $old" >&2
+    if ! rm -f -- "$old"; then
+      echo "warning: could not prune backup $old" >&2
+    fi
+  done < "$list"
+
+  rm -f "$list"
+}
+
 if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
   echo "invalid release id: $SHA" >&2
   exit 1
@@ -129,6 +269,7 @@ chmod -R g+rX,o-rwx "$REL"
 # Migrate before switching current: a failed migration leaves the old release serving traffic.
 # Releases packaged before the runner existed are switched without migrations, so rollback works.
 if [[ -f "$REL/apps/server/dist/migrate.mjs" ]]; then
+  backup_database || exit 1
   sudo -u "$SERVICE_USER" bash -c "set -a; source '$ENV_FILE'; set +a; exec '$NODE' '$REL/apps/server/dist/migrate.mjs'"
 else
   echo "no migration runner in $SHA; skipping migrations"
