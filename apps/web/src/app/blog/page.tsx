@@ -1,10 +1,17 @@
-import type { Metadata } from "next";
+import type { Route } from "next";
 import Link from "next/link";
+
+import { focusRing } from "@hataraku/components/focus-ring";
 
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { PageHeading } from "#src/components/page-heading.tsx";
+import { pageMetadata } from "#src/components/page-metadata.ts";
 import { PostCover } from "#src/components/post-cover.tsx";
+import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
+import { JsonLd } from "#src/components/structured-data.tsx";
+import { collectionPageSchema } from "#src/lib/structured-data.ts";
+import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -15,9 +22,14 @@ import { serverCall } from "#src/server/query.ts";
  * disagree with the rows above it.
  */
 
-export const metadata: Metadata = {
-  description: "按时间排列的全部文章。",
-  title: "写作",
+export const generateMetadata = async () => {
+  const metadata = await pageMetadata({
+    description: "按时间排列的全部文章。",
+    path: "/blog",
+    title: "写作",
+  });
+
+  return metadata;
 };
 
 const PAGE_SIZE = 10;
@@ -41,15 +53,12 @@ const readPage = (raw: string | undefined): number => {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
 };
 
-/** A link that stays inside this route; `next/link` is typed against the route's own shape. */
-type ArticleListHref = `/blog${string}`;
-
 /** Builds a list URL that keeps the active filters. */
 const listHref = (params: {
   category?: string;
   page?: number;
   tag?: string;
-}): ArticleListHref => {
+}): Route => {
   const search = new URLSearchParams();
 
   if (params.category !== undefined) {
@@ -69,6 +78,75 @@ const listHref = (params: {
   return query.length === 0 ? "/blog" : `/blog?${query}`;
 };
 
+interface TaxonomyNames {
+  categoryName?: string;
+  tagName?: string;
+}
+
+const resolveTaxonomyNames = async (
+  category?: string,
+  tag?: string
+): Promise<TaxonomyNames> => {
+  if (category === undefined && tag === undefined) {
+    return {};
+  }
+
+  const taxonomy = await serverCall.taxonomy.overview();
+
+  return {
+    categoryName:
+      category === undefined
+        ? undefined
+        : (taxonomy.categories.find((entry) => entry.slug === category)?.name ??
+          category),
+    tagName:
+      tag === undefined
+        ? undefined
+        : (taxonomy.tags.find((entry) => entry.slug === tag)?.name ?? tag),
+  };
+};
+
+const listDescription = (
+  total: number,
+  { categoryName, tagName }: TaxonomyNames
+): string =>
+  `共 ${total} 篇${categoryName === undefined ? "" : `，分类：${categoryName}`}${
+    tagName === undefined ? "" : `，标签：${tagName}`
+  }`;
+
+type PostList = Awaited<ReturnType<typeof serverCall.posts.list>>;
+
+const collectionFor = (
+  origin: string,
+  result: PostList,
+  page: number,
+  isFiltered: boolean
+): JsonLdDocument | null => {
+  if (page !== 1 || isFiltered) {
+    return null;
+  }
+
+  const url = absoluteUrl(origin, "/blog");
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      collectionPageSchema({
+        description: "按时间排列的全部文章。",
+        items: result.items.map((post) => ({
+          name: post.title,
+          url: absoluteUrl(origin, contentPath("/blog", post)),
+        })),
+        locale: SITE_LOCALE,
+        origin,
+        title: "写作",
+        totalItems: result.total,
+        url,
+      }),
+    ],
+  };
+};
+
 const ArticlePage = async ({ searchParams }: PageProps) => {
   const { category, page: rawPage, tag } = await searchParams;
   const page = readPage(rawPage);
@@ -82,19 +160,39 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
     tagSlugs: tag === undefined ? undefined : [tag],
   });
 
+  const names = await resolveTaxonomyNames(category, tag);
+  const description = listDescription(result.total, names);
+
+  const origin = await siteOrigin();
+
+  const collection = collectionFor(
+    origin,
+    result,
+    page,
+    category !== undefined || tag !== undefined
+  );
+
   return (
     <ContentFrame>
+      {collection === null ? null : <JsonLd data={collection} />}
       <PageHeading
         aside={
-          category === undefined && tag === undefined ? undefined : (
-            <Link className="text-sm hover:underline" href="/blog">
-              清除筛选
-            </Link>
-          )
+          <div className="flex flex-wrap items-center gap-3">
+            {category === undefined && tag === undefined ? null : (
+              <Link className="text-sm hover:underline" href="/blog">
+                清除筛选
+              </Link>
+            )}
+            {/* eslint-disable-next-line next/no-html-link-for-pages -- a feed route is not a page */}
+            <a
+              className={`${focusRing} text-muted-foreground text-sm underline-offset-4 hover:underline`}
+              href="/rss.xml"
+            >
+              RSS 订阅
+            </a>
+          </div>
         }
-        description={`共 ${result.total} 篇${
-          category === undefined ? "" : `，分类：${category}`
-        }${tag === undefined ? "" : `，标签：${tag}`}`}
+        description={description}
         title="写作"
       />
 
@@ -152,13 +250,13 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                       )}
                       <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                         {post.tags.slice(0, 3).map((slug) => (
-                          <a
+                          <Link
                             className="max-w-full hover:underline"
-                            href={listHref({ tag: slug })}
+                            href={listHref({ category, tag: slug })}
                             key={slug}
                           >
                             #{slug}
-                          </a>
+                          </Link>
                         ))}
                         {post.tags.length > 3 ? (
                           <span className="shrink-0">
@@ -171,6 +269,7 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                       <PostCover
                         aspectClassName="aspect-4/3"
                         coverKey={post.coverKey}
+                        preload
                         sizes="(min-width: 768px) 224px, 100vw"
                         title={post.title}
                       />
@@ -196,12 +295,12 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
               上一页
             </span>
           ) : (
-            <a
+            <Link
               className="hover:underline"
               href={listHref({ category, page: page - 1, tag })}
             >
               上一页
-            </a>
+            </Link>
           )}
           <span className="text-muted-foreground">
             第 {result.page} / {result.totalPages} 页
@@ -214,12 +313,12 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
               下一页
             </span>
           ) : (
-            <a
+            <Link
               className="hover:underline"
               href={listHref({ category, page: page + 1, tag })}
             >
               下一页
-            </a>
+            </Link>
           )}
         </nav>
       ) : null}

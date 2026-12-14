@@ -1,9 +1,9 @@
 "use client";
 
-import { cn } from "cn";
 import * as React from "react";
 
 import { labelDisabled } from "../lib/recipes.ts";
+import { cn } from "../lib/utils.ts";
 
 function Label({ className, ...props }: React.ComponentProps<"label">) {
   return (

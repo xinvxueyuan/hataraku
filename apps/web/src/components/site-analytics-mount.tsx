@@ -7,6 +7,6 @@ import { loadAnalyticsSettings } from "#src/components/site-content.ts";
  * A server wrapper rather than a read inside the layout: the layout stays synchronous, and the one
  * place that needs the settings is the place that fetches them.
  */
-export const SiteAnalyticsMount = async () => (
-  <SiteAnalytics settings={await loadAnalyticsSettings()} />
+export const SiteAnalyticsMount = async ({ nonce }: { nonce?: string }) => (
+  <SiteAnalytics nonce={nonce} settings={await loadAnalyticsSettings()} />
 );

@@ -10,19 +10,13 @@ import {
 
 import { CopyButton } from "#src/components/api-token-copy.tsx";
 
-const POST_CURL = [
-  "curl -X POST https://blog.hikarilink.org/api/posts \\",
-  '  -H "Authorization: Bearer $HATARAKU_TOKEN" \\',
-  '  -H "Content-Type: application/json" \\',
-  '  -d \'{"title":"标题","bodyMd":"正文"}\'',
-].join("\n");
-
-const NOTE_CURL = [
-  "curl -X POST https://blog.hikarilink.org/api/notes \\",
-  '  -H "Authorization: Bearer $HATARAKU_TOKEN" \\',
-  '  -H "Content-Type: application/json" \\',
-  '  -d \'{"content":"一条微言"}\'',
-].join("\n");
+const curlFor = (origin: string, path: string, body: string): string =>
+  [
+    `curl -X POST ${origin}/api/${path} \\`,
+    '  -H "Authorization: Bearer $HATARAKU_TOKEN" \\',
+    '  -H "Content-Type: application/json" \\',
+    `  -d '${body}'`,
+  ].join("\n");
 
 const CodeBlock = ({ label, value }: { label: string; value: string }) => (
   <div className="grid gap-2">
@@ -37,7 +31,7 @@ const CodeBlock = ({ label, value }: { label: string; value: string }) => (
 );
 
 /** The external-writer quick start: four scopes, no documentation publishing. */
-export const ApiTokenUsage = () => (
+export const ApiTokenUsage = ({ origin }: { origin: string }) => (
   <Card>
     <CardHeader>
       <CardTitle>用法</CardTitle>
@@ -51,12 +45,18 @@ export const ApiTokenUsage = () => (
         <p className="text-sm">
           接口基地址：{" "}
           <code className="bg-muted rounded px-1.5 py-0.5 font-mono text-xs">
-            https://blog.hikarilink.org/api
+            {origin}/api
           </code>
         </p>
 
-        <CodeBlock label="发一篇文章" value={POST_CURL} />
-        <CodeBlock label="发一条微言" value={NOTE_CURL} />
+        <CodeBlock
+          label="发一篇文章"
+          value={curlFor(origin, "posts", '{"title":"标题","bodyMd":"正文"}')}
+        />
+        <CodeBlock
+          label="发一条微言"
+          value={curlFor(origin, "notes", '{"content":"一条微言"}')}
+        />
 
         <p className="text-muted-foreground text-sm">
           完整字段与响应说明见{" "}

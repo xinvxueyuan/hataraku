@@ -3,7 +3,9 @@
  *
  * Two rules matter and both are pinned by the unit test: a slug is lowercase ASCII with single
  * dashes, and a source that has no ASCII at all (a Chinese title, typically) still produces a
- * stable, readable slug from a date and a random suffix rather than an empty string.
+ * stable, readable slug from a date and a random suffix rather than an empty string. A result that
+ * is all digits is prefixed too: `/blog/123` and `/albums/123` otherwise mean "the row with id 123"
+ * first, so a numeric slug could never resolve to itself.
  */
 
 const collapse = (input: string): string =>
@@ -29,7 +31,7 @@ export const slugify = (
   const base = collapse(input);
 
   if (base !== "") {
-    return base;
+    return /^\d+$/u.test(base) ? `${prefix}-${base}`.slice(0, 80) : base;
   }
 
   const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;

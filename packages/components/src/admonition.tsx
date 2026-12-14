@@ -73,9 +73,10 @@ export const Admonition = ({
       : title;
 
   return (
-    <aside
+    <div
       className={`my-6 flex gap-3 rounded-lg border border-l-4 px-4 py-3 ${variant.className}`}
       data-admonition={resolved}
+      role="note"
     >
       <Icon
         aria-hidden="true"
@@ -87,6 +88,6 @@ export const Admonition = ({
           {children}
         </div>
       </div>
-    </aside>
+    </div>
   );
 };

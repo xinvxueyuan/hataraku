@@ -1,8 +1,8 @@
 import { Input as InputPrimitive } from "@base-ui/react/input";
-import { cn } from "cn";
 import * as React from "react";
 
 import { disabledState, focusRing, invalidState } from "../lib/recipes.ts";
+import { cn } from "../lib/utils.ts";
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   return (

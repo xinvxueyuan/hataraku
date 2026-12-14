@@ -14,6 +14,8 @@ import {
   SITE_LANGUAGE,
   siteOrigin,
 } from "#src/components/site.ts";
+import { timelineCategoryLabel } from "#src/lib/content-labels.ts";
+import { docs } from "#src/server/docs.ts";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -51,6 +53,11 @@ const PAGES: PageEntry[] = [
     title: "微言",
   },
   {
+    description: "按日期记录的生活片段、心情、天气与地点",
+    path: "/diary",
+    title: "日记",
+  },
+  {
     description: "正在维护和已经交付的项目",
     path: "/projects",
     title: "项目",
@@ -81,7 +88,11 @@ const PAGES: PageEntry[] = [
     path: "/about",
     title: "关于",
   },
-  { description: "按关键词检索文章正文", path: "/search", title: "搜索" },
+  {
+    description: "按关键词检索站内内容",
+    path: "/search",
+    title: "搜索",
+  },
 ];
 
 type TaxonomyOverview = Awaited<
@@ -96,6 +107,14 @@ type MicroRow = Awaited<
   ReturnType<typeof serverCall.content.micro.list>
 >["items"][number];
 
+type DiaryRow = Awaited<
+  ReturnType<typeof serverCall.media.diary.list>
+>["items"][number];
+
+type TimelineRow = Awaited<
+  ReturnType<typeof serverCall.media.timeline.list>
+>["items"][number];
+
 type ProjectRow = Awaited<
   ReturnType<typeof serverCall.content.projects.list>
 >["items"][number];
@@ -107,6 +126,14 @@ type ToolRow = Awaited<
 type DeviceRow = Awaited<
   ReturnType<typeof serverCall.media.devices.list>
 >["items"][number];
+
+type SkillRow = Awaited<
+  ReturnType<typeof serverCall.content.skills.list>
+>[number];
+
+type FriendRow = Awaited<
+  ReturnType<typeof serverCall.content.friends.list>
+>[number];
 
 type ChangelogRow = Awaited<
   ReturnType<typeof serverCall.content.changelog.list>
@@ -179,12 +206,49 @@ const microRows = (micro: MicroRow[]): string[] =>
 const microNote = (origin: string, micro: MicroRow[]): string =>
   `（共 ${micro.length} 条，全部列在 ${absoluteUrl(origin, "/notes")}。）`;
 
-const projectRows = (projects: ProjectRow[]): string[] =>
+const diaryRows = (origin: string, diary: DiaryRow[]): string[] =>
+  diary.slice(0, 100).map((entry) => {
+    const label = entry.title ?? entry.date ?? "日记";
+
+    const meta = [
+      entry.title === null ? null : entry.date,
+      excerptOf(entry.content, 100),
+      entry.tags.length === 0
+        ? null
+        : entry.tags.map((tag) => `#${tag}`).join(" "),
+    ].filter((part) => part !== null);
+
+    return `- [${label}](${absoluteUrl(origin, `/diary/${entry.slug}`)})${
+      meta.length === 0 ? "" : `: ${meta.join(" — ")}`
+    }`;
+  });
+
+const diaryNote = (origin: string, diary: DiaryRow[]): string =>
+  `（共 ${diary.length} 条，全部列在 ${absoluteUrl(origin, "/diary")}。）`;
+
+const timelineRows = (origin: string, timeline: TimelineRow[]): string[] =>
+  timeline.map((entry) => {
+    const meta = [
+      entry.date,
+      timelineCategoryLabel(entry.category),
+      entry.description === null ? null : excerptOf(entry.description, 120),
+    ].filter((part) => part !== null);
+
+    return `- [${entry.title}](${absoluteUrl(origin, `/about#timeline-${entry.slug}`)})${
+      meta.length === 0 ? "" : `: ${meta.join(" — ")}`
+    }`;
+  });
+
+const timelineNote = (origin: string): string =>
+  `（全部时间线见 ${absoluteUrl(origin, "/about")}。）`;
+
+const projectRows = (origin: string, projects: ProjectRow[]): string[] =>
   projects.map((project) => {
     const meta = [
       project.status,
       project.description === null ? null : excerptOf(project.description, 160),
       project.link,
+      `详情: ${absoluteUrl(origin, `/projects/${project.slug}`)}`,
     ].filter((part) => part !== null);
 
     return `- ${project.title}: ${meta.join(" — ")}`;
@@ -193,22 +257,46 @@ const projectRows = (projects: ProjectRow[]): string[] =>
 const projectNote = (origin: string): string =>
   `（全部项目见 ${absoluteUrl(origin, "/projects")}。）`;
 
-const toolboxRows = (tools: ToolRow[], devices: DeviceRow[]): string[] => [
+const toolboxRows = (
+  origin: string,
+  tools: ToolRow[],
+  devices: DeviceRow[],
+  skills: SkillRow[],
+  friends: FriendRow[]
+): string[] => [
   ...tools.map((tool) => {
     const meta = [
       tool.category,
       tool.description === null ? null : excerptOf(tool.description, 120),
     ].filter((part) => part !== null);
 
-    return `- ${tool.name}: ${meta.join(" — ")}`;
+    return `- [${tool.name}](${absoluteUrl(
+      origin,
+      `/toolbox/tools#tool-${tool.slug}`
+    )}): ${meta.join(" — ")}`;
   }),
   ...devices.map(
-    (device) => `- ${device.name}: ${device.category} — ${device.status}`
+    (device) =>
+      `- [${device.name}](${absoluteUrl(
+        origin,
+        `/toolbox/devices#device-${device.slug}`
+      )}): ${device.category} — ${device.status}`
+  ),
+  ...skills.map(
+    (skill) =>
+      `- [${skill.name}](${absoluteUrl(
+        origin,
+        `/toolbox/skills#skill-${skill.slug}`
+      )}): ${skill.category} — ${skill.levelLabel ?? `${skill.level}/100`}`
+  ),
+  ...friends.map(
+    (friend) =>
+      `- [${friend.name}](${friend.url})${friend.description === null ? "" : `: ${excerptOf(friend.description, 120)}`}`
   ),
 ];
 
 const toolboxNote = (origin: string): string =>
-  `（全部工具与设备见 ${absoluteUrl(origin, "/toolbox")}。）`;
+  `（工具、设备、技能与友链分别列在 ${absoluteUrl(origin, "/toolbox")} 的四个分区。）`;
 
 const changelogRows = (changelog: ChangelogRow[]): string[] =>
   changelog.slice(0, 50).map((entry) => {
@@ -245,9 +333,13 @@ const GET = async (): Promise<Response> => {
     taxonomy,
     albums,
     micro,
+    diary,
+    timeline,
     projects,
     tools,
     devices,
+    skills,
+    friends,
     changelog,
   ] = await Promise.all([
     loadSiteProfile(),
@@ -257,6 +349,13 @@ const GET = async (): Promise<Response> => {
     loadAllRows(
       async (page) =>
         await serverCall.content.micro.list({ page, pageSize: 100 })
+    ),
+    loadAllRows(
+      async (page) => await serverCall.media.diary.list({ page, pageSize: 100 })
+    ),
+    loadAllRows(
+      async (page) =>
+        await serverCall.media.timeline.list({ page, pageSize: 100 })
     ),
     loadAllRows(
       async (page) =>
@@ -270,6 +369,8 @@ const GET = async (): Promise<Response> => {
       async (page) =>
         await serverCall.media.devices.list({ page, pageSize: 100 })
     ),
+    serverCall.content.skills.list(),
+    serverCall.content.friends.list(),
     loadAllRows(
       async (page) =>
         await serverCall.content.changelog.list({ page, pageSize: 100 })
@@ -297,24 +398,48 @@ const GET = async (): Promise<Response> => {
     `- 标签: ${taxonomy.tags.length} 个`,
     `- 相册: ${albums.length} 本`,
     `- 微言: ${micro.length} 条`,
+    `- 日记: ${diary.length} 条`,
+    `- 时间线: ${timeline.length} 条`,
     `- 项目: ${projects.length} 个`,
+    `- 工具: ${tools.length} 个`,
+    `- 设备: ${devices.length} 台`,
+    `- 技能: ${skills.length} 项`,
+    `- 友链: ${friends.length} 位`,
     `- 更新日志: ${changelog.length} 条`,
     "",
     "## 机器可读端点",
     "",
     `- RSS 2.0: ${absoluteUrl(origin, "/rss.xml")}`,
+    `- 微言 RSS: ${absoluteUrl(origin, "/notes/feed.xml")}`,
+    `- 日记 RSS: ${absoluteUrl(origin, "/diary/feed.xml")}`,
     `- Atom 1.0: ${absoluteUrl(origin, "/atom.xml")}`,
+    `- JSON Feed 1.1: ${absoluteUrl(origin, "/feed.json")}`,
     `- Sitemap: ${absoluteUrl(origin, "/sitemap.xml")}`,
     `- robots.txt: ${absoluteUrl(origin, "/robots.txt")}`,
     `- LLMs 全量: ${absoluteUrl(origin, "/llms-full.txt")}`,
     "",
     ...section("主要页面", pageRows(origin)),
+    ...section(
+      "文档",
+      docs.map(
+        (doc) =>
+          `- [${doc.title}](${absoluteUrl(origin, `/docs/${doc.slug}`)})${
+            doc.description === undefined ? "" : `: ${doc.description}`
+          }`
+      )
+    ),
     ...section("分类", taxonomySections.categories),
     ...section("标签", taxonomySections.tags),
     ...section("相册", albumRows(origin, albums)),
     ...section("微言", microRows(micro), microNote(origin, micro)),
-    ...section("项目", projectRows(projects), projectNote(origin)),
-    ...section("工具箱", toolboxRows(tools, devices), toolboxNote(origin)),
+    ...section("日记", diaryRows(origin, diary), diaryNote(origin, diary)),
+    ...section("时间线", timelineRows(origin, timeline), timelineNote(origin)),
+    ...section("项目", projectRows(origin, projects), projectNote(origin)),
+    ...section(
+      "工具箱",
+      toolboxRows(origin, tools, devices, skills, friends),
+      toolboxNote(origin)
+    ),
     ...section(
       "更新日志",
       changelogRows(changelog),

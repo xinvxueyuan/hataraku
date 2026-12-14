@@ -11,6 +11,11 @@ import { Button } from "@hataraku/ui/components/button";
 import { Card } from "@hataraku/ui/components/card";
 
 import { formatDay } from "#src/components/admin-dates.ts";
+import {
+  ConfirmDeleteButton,
+  firstFailure,
+  FormFailure,
+} from "#src/components/admin-form-parts.tsx";
 import { api } from "#src/lib/api.ts";
 
 type MicroListInput = NonNullable<
@@ -55,6 +60,8 @@ export const MicroPostList = ({
     api.content.micro.remove.mutationOptions(invalidate)
   );
 
+  const failure = firstFailure([publish.error, unpublish.error, remove.error]);
+
   if (data.items.length === 0) {
     return (
       <Card>
@@ -69,6 +76,7 @@ export const MicroPostList = ({
 
   return (
     <Card>
+      <FormFailure className="mx-4" message={failure} />
       <ul className="divide-y" data-slot="admin-micro-list">
         {data.items.map((post) => (
           <li
@@ -98,6 +106,11 @@ export const MicroPostList = ({
             </span>
 
             <Button
+              aria-label={
+                post.published
+                  ? `撤下微言：${excerpt(post.content)}`
+                  : `发布微言：${excerpt(post.content)}`
+              }
               onClick={() => {
                 const mutation = post.published ? unpublish : publish;
 
@@ -110,16 +123,14 @@ export const MicroPostList = ({
               {post.published ? "撤下" : "发布"}
             </Button>
 
-            <Button
-              onClick={() => {
+            <ConfirmDeleteButton
+              ariaLabel={`删除微言：${excerpt(post.content)}`}
+              disabled={remove.isPending}
+              onConfirm={() => {
                 remove.mutate({ id: post.id });
               }}
               size="sm"
-              type="button"
-              variant="ghost"
-            >
-              删除
-            </Button>
+            />
           </li>
         ))}
       </ul>

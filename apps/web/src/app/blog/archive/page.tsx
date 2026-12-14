@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Badge } from "@hataraku/ui/components/badge";
@@ -6,6 +5,11 @@ import { Badge } from "@hataraku/ui/components/badge";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { PageHeading } from "#src/components/page-heading.tsx";
+import { pageMetadata } from "#src/components/page-metadata.ts";
+import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
+import { JsonLd } from "#src/components/structured-data.tsx";
+import { collectionPageSchema } from "#src/lib/structured-data.ts";
+import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -16,9 +20,14 @@ import { serverCall } from "#src/server/query.ts";
  * count and the buckets come from the same read.
  */
 
-export const metadata: Metadata = {
-  description: "全部文章按发布月份归档。",
-  title: "归档",
+export const generateMetadata = async () => {
+  const metadata = await pageMetadata({
+    description: "全部文章按发布月份归档。",
+    path: "/blog/archive",
+    title: "归档",
+  });
+
+  return metadata;
 };
 
 const PAGE_SIZE = 100;
@@ -67,7 +76,11 @@ const loadArchive = async () => {
     pageSize: PAGE_SIZE,
   };
 
-  const first = await serverCall.posts.list({ ...query, page: 1 });
+  const [first, categories] = await Promise.all([
+    serverCall.posts.list({ ...query, page: 1 }),
+    serverCall.taxonomy.categories(),
+  ]);
+
   const pageCount = Math.min(first.totalPages, MAX_PAGES);
 
   const pageNumbers = Array.from(
@@ -91,6 +104,9 @@ const loadArchive = async () => {
   }
 
   return {
+    categoryNames: new Map(
+      categories.map((category) => [category.slug, category.name])
+    ),
     posts: [...byId.values()],
     total: first.total,
     truncated: first.totalPages > MAX_PAGES,
@@ -140,7 +156,13 @@ const groupByMonth = (posts: ArchivePost[]) => {
 const focusRing =
   "rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
 
-const ArchiveEntry = ({ post }: { post: ArchivePost }) => {
+const ArchiveEntry = ({
+  categoryName,
+  post,
+}: {
+  categoryName: string | null;
+  post: ArchivePost;
+}) => {
   const day =
     post.publishedAt === null
       ? null
@@ -164,8 +186,13 @@ const ArchiveEntry = ({ post }: { post: ArchivePost }) => {
           </Link>
         </h4>
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-          {post.categorySlug === null ? null : (
-            <Badge variant="secondary">{post.categorySlug}</Badge>
+          {post.categorySlug === null || categoryName === null ? null : (
+            <Link
+              className={`${focusRing} inline-flex`}
+              href={`/blog/taxonomy/category/${post.categorySlug}`}
+            >
+              <Badge variant="secondary">{categoryName}</Badge>
+            </Link>
           )}
           {post.tags.map((tag) => (
             <Link
@@ -186,11 +213,39 @@ const ArchiveEntry = ({ post }: { post: ArchivePost }) => {
 };
 
 const ArchivePage = async () => {
-  const { posts, total, truncated } = await loadArchive();
+  const [{ categoryNames, posts, total, truncated }, origin] =
+    await Promise.all([loadArchive(), siteOrigin()]);
+
   const { undated, years } = groupByMonth(posts);
+
+  const categoryNameOf = (post: ArchivePost): string | null =>
+    post.categorySlug === null
+      ? null
+      : (categoryNames.get(post.categorySlug) ?? post.categorySlug);
+
+  const url = absoluteUrl(origin, "/blog/archive");
+
+  const archiveGraph: JsonLdDocument = {
+    "@context": "https://schema.org",
+    "@graph": [
+      collectionPageSchema({
+        description: "全部文章按发布月份归档。",
+        items: posts.map((post) => ({
+          name: post.title,
+          url: absoluteUrl(origin, contentPath("/blog", post)),
+        })),
+        locale: SITE_LOCALE,
+        origin,
+        title: "归档",
+        totalItems: total,
+        url,
+      }),
+    ],
+  };
 
   return (
     <ContentFrame>
+      <JsonLd data={archiveGraph} />
       <PageHeading
         description={`${total} 篇文章，按发布月份排列（${SITE_TIME_ZONE}）。${
           truncated
@@ -266,7 +321,10 @@ const ArchivePage = async () => {
                   <ul className="divide-border flex flex-col divide-y">
                     {month.posts.map((post) => (
                       <li className="py-3" key={post.id}>
-                        <ArchiveEntry post={post} />
+                        <ArchiveEntry
+                          categoryName={categoryNameOf(post)}
+                          post={post}
+                        />
                       </li>
                     ))}
                   </ul>
@@ -295,7 +353,10 @@ const ArchivePage = async () => {
               <ul className="divide-border flex flex-col divide-y">
                 {undated.map((post) => (
                   <li className="py-3" key={post.id}>
-                    <ArchiveEntry post={post} />
+                    <ArchiveEntry
+                      categoryName={categoryNameOf(post)}
+                      post={post}
+                    />
                   </li>
                 ))}
               </ul>

@@ -13,7 +13,15 @@ const robots = (): MetadataRoute.Robots => {
   const origin = siteOriginFromEnv();
 
   const rules: MetadataRoute.Robots["rules"] = {
-    disallow: ["/login", "/settings/", "/todos"],
+    disallow: [
+      "/login",
+      "/forgot-password",
+      "/reset-password",
+      "/settings/",
+      "/todos",
+      "/search",
+      "/turnstile",
+    ],
     userAgent: "*",
   };
 
@@ -22,7 +30,7 @@ const robots = (): MetadataRoute.Robots => {
   }
 
   return {
-    host: absoluteUrl(origin, "/"),
+    host: new URL(origin).host,
     rules,
     sitemap: absoluteUrl(origin, "/sitemap.xml"),
   };

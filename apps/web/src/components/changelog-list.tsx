@@ -7,9 +7,12 @@ import {
 } from "@tanstack/react-query";
 import Link from "next/link";
 
-import { Button } from "@hataraku/ui/components/button";
 import { Card } from "@hataraku/ui/components/card";
 
+import {
+  ConfirmDeleteButton,
+  FormFailure,
+} from "#src/components/admin-form-parts.tsx";
 import { api } from "#src/lib/api.ts";
 
 type ChangelogListInput = NonNullable<
@@ -40,6 +43,8 @@ export const ChangelogList = ({
     api.content.changelog.remove.mutationOptions(invalidate)
   );
 
+  const failure = remove.error?.message ?? null;
+
   if (data.items.length === 0) {
     return (
       <Card>
@@ -54,6 +59,7 @@ export const ChangelogList = ({
 
   return (
     <Card>
+      <FormFailure className="mx-4" message={failure} />
       <ul className="divide-y" data-slot="admin-changelog-list">
         {data.items.map((entry) => (
           <li
@@ -70,7 +76,7 @@ export const ChangelogList = ({
               </Link>
               <span className="text-muted-foreground truncate text-xs">
                 {entry.releasedAt ?? "未定日期"} · {entry.changes.length} 条变更
-                · /changelog/{entry.slug}
+                · {`/changelog#${entry.slug}`}
               </span>
             </div>
 
@@ -80,16 +86,14 @@ export const ChangelogList = ({
               </span>
             ) : null}
 
-            <Button
-              onClick={() => {
+            <ConfirmDeleteButton
+              ariaLabel={`删除更新日志：${entry.version}`}
+              disabled={remove.isPending}
+              onConfirm={() => {
                 remove.mutate({ id: entry.id });
               }}
               size="sm"
-              type="button"
-              variant="ghost"
-            >
-              删除
-            </Button>
+            />
           </li>
         ))}
       </ul>

@@ -1,12 +1,19 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Badge } from "@hataraku/ui/components/badge";
-import { Smartphone } from "@hataraku/ui/icons";
 
 import { MediaImage } from "#src/components/media-image.tsx";
+import { pageMetadata } from "#src/components/page-metadata.ts";
+import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
+import { JsonLd } from "#src/components/structured-data.tsx";
 import { ToolboxSection } from "#src/components/toolbox-section.tsx";
+import {
+  deviceCategoryLabel,
+  deviceStatusLabel,
+} from "#src/lib/content-labels.ts";
+import { collectionPageSchema } from "#src/lib/structured-data.ts";
+import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -16,23 +23,17 @@ import { serverCall } from "#src/server/query.ts";
  * that will never reach a second one.
  */
 
-export const metadata: Metadata = {
-  description: "手边的机器，连同它们的规格。",
-  title: "设备",
+export const generateMetadata = async () => {
+  const metadata = await pageMetadata({
+    description: "手边的机器，连同它们的规格。",
+    path: "/toolbox/devices",
+    title: "设备",
+  });
+
+  return metadata;
 };
 
 const PAGE_SIZE = 100;
-
-const CATEGORY_LABELS = new Map([
-  ["gear", "装备"],
-  ["network", "网络设备"],
-  ["phone", "手机"],
-]);
-
-const STATUS_LABELS = new Map([
-  ["active", "在用"],
-  ["archived", "退役"],
-]);
 
 type Device = Awaited<
   ReturnType<typeof serverCall.media.devices.list>
@@ -56,37 +57,42 @@ const specEntries = (
   return entries.map(([label, value]) => ({ label, value }));
 };
 
-const DeviceCard = ({ device }: { device: Device }) => {
+const DeviceCard = ({
+  device,
+  preload,
+}: {
+  device: Device;
+  preload: boolean;
+}) => {
   const specs = specEntries(device.specs);
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-xl border">
-      <div className="bg-muted relative aspect-video overflow-hidden border-b">
-        <MediaImage
-          alt={`${device.name} 的照片`}
-          assetKey={device.imageKey}
-          className="object-cover"
-          fill
-        />
-        {device.imageKey === null ? (
-          <span
-            aria-hidden="true"
-            className="text-muted-foreground absolute inset-0 flex items-center justify-center"
-          >
-            <Smartphone className="size-8" />
-          </span>
-        ) : null}
-      </div>
+    <article
+      className="flex h-full scroll-mt-24 flex-col overflow-hidden rounded-xl border"
+      id={`device-${device.slug}`}
+    >
+      {device.imageKey === null ? null : (
+        <div className="bg-muted relative aspect-video overflow-hidden border-b">
+          <MediaImage
+            alt={`${device.name} 的照片`}
+            assetKey={device.imageKey}
+            className="object-cover"
+            fill
+            preload={preload}
+            sizes="(min-width: 1280px) 32rem, (min-width: 640px) 50vw, 100vw"
+          />
+        </div>
+      )}
 
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <h2 className="font-medium">{device.name}</h2>
           <span className="flex shrink-0 gap-1">
             <Badge variant="outline">
-              {CATEGORY_LABELS.get(device.category) ?? device.category}
+              {deviceCategoryLabel(device.category)}
             </Badge>
             <Badge variant="secondary">
-              {STATUS_LABELS.get(device.status) ?? device.status}
+              {deviceStatusLabel(device.status)}
             </Badge>
           </span>
         </div>
@@ -125,35 +131,62 @@ const DeviceCard = ({ device }: { device: Device }) => {
 };
 
 const DevicesPage = async () => {
-  const devices = await serverCall.media.devices.list({
-    page: 1,
-    pageSize: PAGE_SIZE,
-  });
+  const [devices, origin] = await Promise.all([
+    serverCall.media.devices.list({ page: 1, pageSize: PAGE_SIZE }),
+    siteOrigin(),
+  ]);
+
+  const url = absoluteUrl(origin, "/toolbox/devices");
+
+  const preloadIndex = devices.items.findIndex(
+    (device) => device.imageKey !== null && device.imageKey.trim() !== ""
+  );
+
+  const graph: JsonLdDocument = {
+    "@context": "https://schema.org",
+    "@graph": [
+      collectionPageSchema({
+        description: "手边的机器，连同它们的规格。",
+        items: devices.items.map((device) => ({
+          name: device.name,
+          url: `${url}#device-${device.slug}`,
+        })),
+        locale: SITE_LOCALE,
+        origin,
+        title: "设备",
+        totalItems: devices.total,
+        url,
+      }),
+    ],
+  };
 
   return (
-    <ToolboxSection
-      count={`共 ${devices.total} 台设备`}
-      description="手边的机器，连同它们的规格。"
-      empty={
-        <p className="text-muted-foreground rounded-lg border border-dashed p-6">
-          还没有设备记录。整理好手上在用的机器后，会在这里列出它们的规格——先去{" "}
-          <Link className={`${focusRing} underline`} href="/about">
-            关于
-          </Link>{" "}
-          了解这个站点。
-        </p>
-      }
-      hasItems={devices.items.length > 0}
-      title="设备"
-    >
-      <ul className="grid gap-4 sm:grid-cols-2" data-slot="device-list">
-        {devices.items.map((device) => (
-          <li key={device.id}>
-            <DeviceCard device={device} />
-          </li>
-        ))}
-      </ul>
-    </ToolboxSection>
+    <>
+      <JsonLd data={graph} />
+      <ToolboxSection
+        count={`共 ${devices.total} 台设备`}
+        description="手边的机器，连同它们的规格。"
+        empty={
+          <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+            还没有设备记录。整理好手上在用的机器后，会在这里列出它们的规格——先去{" "}
+            <Link className={`${focusRing} underline`} href="/about">
+              关于
+            </Link>{" "}
+            了解这个站点。
+          </p>
+        }
+        hasItems={devices.items.length > 0}
+        title="设备"
+      >
+        <ul className="grid gap-4 sm:grid-cols-2" data-slot="device-list">
+          {devices.items.map((device, index) => (
+            <li key={device.id}>
+              <DeviceCard device={device} preload={index === preloadIndex} />
+            </li>
+          ))}
+        </ul>
+      </ToolboxSection>
+    </>
   );
 };
 

@@ -10,6 +10,11 @@ import Link from "next/link";
 import { Button } from "@hataraku/ui/components/button";
 import { Card } from "@hataraku/ui/components/card";
 
+import {
+  ConfirmDeleteButton,
+  firstFailure,
+  FormFailure,
+} from "#src/components/admin-form-parts.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { api } from "#src/lib/api.ts";
 
@@ -62,6 +67,8 @@ export const AdminPostList = ({
 
   const remove = useMutation(api.posts.remove.mutationOptions(invalidate));
 
+  const failure = firstFailure([publish.error, unpublish.error, remove.error]);
+
   if (data.items.length === 0) {
     return (
       <Card>
@@ -76,6 +83,7 @@ export const AdminPostList = ({
 
   return (
     <Card>
+      <FormFailure className="mx-4" message={failure} />
       <ul className="divide-y" data-slot="admin-post-list">
         {data.items.map((post) => (
           <li
@@ -100,6 +108,11 @@ export const AdminPostList = ({
             </span>
 
             <Button
+              aria-label={
+                post.status === "published"
+                  ? `撤下：${post.title}`
+                  : `发布：${post.title}`
+              }
               onClick={() => {
                 const mutation =
                   post.status === "published" ? unpublish : publish;
@@ -113,16 +126,14 @@ export const AdminPostList = ({
               {post.status === "published" ? "撤下" : "发布"}
             </Button>
 
-            <Button
-              onClick={() => {
+            <ConfirmDeleteButton
+              ariaLabel={`删除：${post.title}`}
+              disabled={remove.isPending}
+              onConfirm={() => {
                 remove.mutate({ id: post.id });
               }}
               size="sm"
-              type="button"
-              variant="ghost"
-            >
-              删除
-            </Button>
+            />
           </li>
         ))}
       </ul>

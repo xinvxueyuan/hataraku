@@ -1,0 +1,213 @@
+import { ORPCError } from "@orpc/client";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+
+import { Badge } from "@hataraku/ui/components/badge";
+
+import { assetUrl } from "#src/components/asset-url.ts";
+import { ContentFrame } from "#src/components/content-frame.tsx";
+import { MediaImage } from "#src/components/media-image.tsx";
+import { pageMetadata } from "#src/components/page-metadata.ts";
+import { ShareActions } from "#src/components/share-actions.tsx";
+import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
+import { JsonLd } from "#src/components/structured-data.tsx";
+import { prepareBody } from "#src/lib/prepare-body.ts";
+import { projectLinks, projectStatusLabel } from "#src/lib/project-labels.ts";
+import {
+  breadcrumbSchema,
+  creativeWorkSchema,
+} from "#src/lib/structured-data.ts";
+import type { JsonLdDocument } from "#src/lib/structured-data.ts";
+import { renderMdxWithToc } from "#src/server/mdx.ts";
+import { serverCall } from "#src/server/query.ts";
+
+/**
+ * One project and its long-form notes.
+ *
+ * The project shelf only shows the summary row; the admin editor also stores a markdown body for the
+ * decisions and usage notes that do not fit a card. This route is the public home for that body.
+ */
+
+interface PageProps {
+  params: Promise<{ segment: string }>;
+}
+
+const loadProjectOrNull = cache(async (segment: string) => {
+  try {
+    return await serverCall.content.projects.bySlug({ slug: segment });
+  } catch (error) {
+    if (error instanceof ORPCError && error.code === "NOT_FOUND") {
+      return null;
+    }
+
+    throw error;
+  }
+});
+
+const loadProject = async (segment: string) => {
+  const project = await loadProjectOrNull(segment);
+
+  if (project === null) {
+    notFound();
+  }
+
+  return project;
+};
+
+export const generateMetadata = async ({
+  params,
+}: PageProps): Promise<Metadata> => {
+  const { segment } = await params;
+  const project = await loadProjectOrNull(segment);
+
+  if (project === null) {
+    return { robots: { follow: false, index: false }, title: "项目不存在" };
+  }
+
+  return await pageMetadata({
+    description: project.description ?? `${project.title} 的项目详情。`,
+    keywords: project.tags,
+    path: `/projects/${project.slug}`,
+    title: project.title,
+  });
+};
+
+const ProjectPage = async ({ params }: PageProps) => {
+  const { segment } = await params;
+
+  const [project, origin] = await Promise.all([
+    loadProject(segment),
+    siteOrigin(),
+  ]);
+
+  const url = absoluteUrl(origin, `/projects/${project.slug}`);
+  const cover = assetUrl(project.coverKey);
+  const links = projectLinks(project);
+  const body = project.bodyMd?.trim() ?? "";
+
+  const rendered =
+    body === ""
+      ? null
+      : await renderMdxWithToc(prepareBody(body, project.title));
+
+  const graph: JsonLdDocument = {
+    "@context": "https://schema.org",
+    "@graph": [
+      creativeWorkSchema({
+        cover,
+        description: project.description,
+        locale: SITE_LOCALE,
+        origin,
+        tags: project.tags,
+        title: project.title,
+        updatedAt: project.updatedAt,
+        url,
+      }),
+      breadcrumbSchema({
+        items: [
+          { name: "首页", url: `${origin}/` },
+          { name: "项目", url: `${origin}/projects` },
+          { name: project.title, url },
+        ],
+      }),
+    ],
+  };
+
+  return (
+    <ContentFrame width="reading">
+      <JsonLd data={graph} />
+      <nav
+        aria-label="面包屑"
+        className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm print:hidden"
+      >
+        <Link
+          className="hover:text-foreground hover:underline"
+          href="/projects"
+        >
+          项目
+        </Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" className="text-foreground">
+          {project.title}
+        </span>
+      </nav>
+
+      <article className="flex flex-col gap-8" data-slot="project-detail">
+        <header className="flex flex-col gap-5">
+          {cover === null ? null : (
+            <div className="bg-muted relative aspect-video overflow-hidden rounded-lg border">
+              <MediaImage
+                alt={`${project.title} 的封面`}
+                className="object-cover"
+                fill
+                preload
+                sizes="(min-width: 768px) 768px, 100vw"
+                src={cover}
+              />
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-heading text-5xl leading-tight font-semibold tracking-tight">
+              {project.title}
+            </h1>
+            <Badge variant="secondary">
+              {projectStatusLabel(project.status)}
+            </Badge>
+          </div>
+
+          {project.description === null ? null : (
+            <p className="text-muted-foreground leading-relaxed">
+              {project.description}
+            </p>
+          )}
+
+          {project.tags.length === 0 ? null : (
+            <ul className="flex flex-wrap gap-2">
+              {project.tags.map((tag) => (
+                <li key={tag}>
+                  <Badge variant="secondary">{tag}</Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {links.length === 0 ? null : (
+            <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm print:hidden">
+              {links.map((link) => (
+                <li key={link.href}>
+                  <a
+                    className="underline underline-offset-4"
+                    href={link.href}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </header>
+
+        {rendered === null ? (
+          <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+            这个项目还没有详细说明。
+          </p>
+        ) : (
+          <div
+            className="prose prose-neutral dark:prose-invert max-w-none print:max-w-none [&_h2]:scroll-mt-20 [&_h3]:scroll-mt-20 [&_h4]:scroll-mt-20"
+            data-slot="project-body"
+          >
+            {rendered.content}
+          </div>
+        )}
+        <ShareActions title={project.title} url={url} />
+      </article>
+    </ContentFrame>
+  );
+};
+
+export default ProjectPage;

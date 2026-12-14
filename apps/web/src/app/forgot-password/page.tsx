@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 
 import { ForgotPasswordForm } from "#src/components/forgot-password-form.tsx";
@@ -9,15 +10,20 @@ export const metadata: Metadata = {
   title: "忘记密码",
 };
 
-const ForgotPasswordPage = () => (
-  <div className="grid gap-4">
-    <ForgotPasswordForm />
-    <p className="text-muted-foreground text-center text-sm">
-      <Link className="underline underline-offset-4" href="/login">
-        返回登录
-      </Link>
-    </p>
-  </div>
-);
+const ForgotPasswordPage = async () => {
+  const requestHeaders = await headers();
+  const nonce = requestHeaders.get("x-nonce") ?? undefined;
+
+  return (
+    <div className="grid gap-4">
+      <ForgotPasswordForm nonce={nonce} />
+      <p className="text-muted-foreground text-center text-sm">
+        <Link className="underline underline-offset-4" href="/login">
+          返回登录
+        </Link>
+      </p>
+    </div>
+  );
+};
 
 export default ForgotPasswordPage;

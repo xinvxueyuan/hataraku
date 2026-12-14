@@ -27,7 +27,13 @@ const Row = ({ children, label }: { children: ReactNode; label: string }) => (
 );
 
 /** The token's own page: metadata, its curl recipes, and the destructive action. */
-export const ApiTokenDetail = ({ token }: { token: ApiTokenRecord }) => {
+export const ApiTokenDetail = ({
+  origin,
+  token,
+}: {
+  origin: string;
+  token: ApiTokenRecord;
+}) => {
   const status = statusOf(token);
 
   return (
@@ -62,7 +68,7 @@ export const ApiTokenDetail = ({ token }: { token: ApiTokenRecord }) => {
         </CardContent>
       </Card>
 
-      <ApiTokenUsage />
+      <ApiTokenUsage origin={origin} />
 
       {token.revokedAt === null ? (
         <section className="border-destructive/40 grid gap-3 rounded-xl border p-4">

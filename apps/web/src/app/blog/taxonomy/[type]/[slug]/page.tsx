@@ -8,7 +8,16 @@ import { Badge } from "@hataraku/ui/components/badge";
 
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
+import { pageMetadata } from "#src/components/page-metadata.ts";
 import { PostCover } from "#src/components/post-cover.tsx";
+import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
+import { JsonLd } from "#src/components/structured-data.tsx";
+import {
+  breadcrumbSchema,
+  collectionPageSchema,
+} from "#src/lib/structured-data.ts";
+import type { JsonLdDocument } from "#src/lib/structured-data.ts";
+import { decodeSegment } from "#src/lib/url-segment.ts";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -37,15 +46,6 @@ const readPage = (raw: string | undefined): number => {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
 };
 
-/** A non-ASCII segment arrives percent-encoded; the stored slug is the decoded form. */
-const readSlug = (raw: string): string => {
-  try {
-    return decodeURIComponent(raw);
-  } catch {
-    return raw;
-  }
-};
-
 const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
   dateStyle: "medium",
   timeZone: "Asia/Shanghai",
@@ -54,6 +54,7 @@ const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
 type PostPage = Awaited<ReturnType<typeof serverCall.posts.list>>;
 
 interface TaxonomyDetail {
+  categoryNames: Map<string, string>;
   description: string | null;
   kind: TaxonomyKind;
   name: string;
@@ -84,6 +85,9 @@ const loadDetail = cache(
       });
 
       return {
+        categoryNames: new Map(
+          categories.map((item) => [item.slug, item.name])
+        ),
         description: category.description,
         kind,
         name: category.name,
@@ -94,10 +98,13 @@ const loadDetail = cache(
 
     // minCount 0: an index that lists a tag must be able to open it, even when every post under
     // it is still a draft (the page then says so instead of 404ing on a link the index printed).
-    const tags = await serverCall.taxonomy.tags({
-      minCount: 0,
-      orderBy: "name",
-    });
+    const [tags, categories] = await Promise.all([
+      serverCall.taxonomy.tags({
+        minCount: 0,
+        orderBy: "name",
+      }),
+      serverCall.taxonomy.categories(),
+    ]);
 
     const tag = tags.find((item) => item.slug === slug);
 
@@ -114,6 +121,7 @@ const loadDetail = cache(
     });
 
     return {
+      categoryNames: new Map(categories.map((item) => [item.slug, item.name])),
       description: tag.description,
       kind,
       name: tag.name,
@@ -140,24 +148,27 @@ export const generateMetadata = async ({
   params,
 }: PageProps): Promise<Metadata> => {
   const { type, slug: rawSlug } = await params;
-  const slug = readSlug(rawSlug);
+  const slug = decodeSegment(rawSlug);
 
   if (!isKind(type)) {
-    return { title: "未找到" };
+    return { robots: { follow: false, index: false }, title: "未找到" };
   }
 
   const detail = await loadDetail(type, slug, 1);
 
   if (detail === null) {
-    return { title: "未找到" };
+    return { robots: { follow: false, index: false }, title: "未找到" };
   }
 
-  return {
+  return await pageMetadata({
     description:
       detail.description ??
       `${KINDS[type].label}「${detail.name}」下的全部文章。`,
+    path: `/blog/taxonomy/${type}/${detail.slug}`,
+    robots:
+      detail.posts.total === 0 ? { follow: false, index: false } : undefined,
     title: `${KINDS[type].label}：${detail.name}`,
-  };
+  });
 };
 
 const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
@@ -166,14 +177,17 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
     searchParams,
   ]);
 
-  const slug = readSlug(rawSlug);
+  const slug = decodeSegment(rawSlug);
   const page = readPage(rawPage);
 
   if (!isKind(type)) {
     notFound();
   }
 
-  const detail = await loadDetail(type, slug, page);
+  const [detail, origin] = await Promise.all([
+    loadDetail(type, slug, page),
+    siteOrigin(),
+  ]);
 
   if (detail === null) {
     notFound();
@@ -182,8 +196,40 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
   const { label } = KINDS[detail.kind];
   const { posts } = detail;
 
+  const url = absoluteUrl(
+    origin,
+    `/blog/taxonomy/${detail.kind}/${detail.slug}`
+  );
+
+  const listGraph: JsonLdDocument = {
+    "@context": "https://schema.org",
+    "@graph": [
+      collectionPageSchema({
+        description:
+          detail.description ?? `${label}「${detail.name}」下的全部文章。`,
+        items: posts.items.map((post) => ({
+          name: post.title,
+          url: absoluteUrl(origin, contentPath("/blog", post)),
+        })),
+        locale: SITE_LOCALE,
+        origin,
+        title: `${label}：${detail.name}`,
+        totalItems: posts.total,
+        url,
+      }),
+      breadcrumbSchema({
+        items: [
+          { name: "首页", url: `${origin}/` },
+          { name: "分类与标签", url: `${origin}/blog/taxonomy` },
+          { name: `${label}：${detail.name}`, url },
+        ],
+      }),
+    ],
+  };
+
   return (
     <ContentFrame width="reading">
+      <JsonLd data={listGraph} />
       <header className="flex flex-col gap-2">
         <Link
           className={`${focusRing} text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline`}
@@ -263,7 +309,15 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
                       </time>
                     )}
                     {post.categorySlug === null ? null : (
-                      <Badge variant="secondary">{post.categorySlug}</Badge>
+                      <Link
+                        className={`${focusRing} inline-flex`}
+                        href={`/blog/taxonomy/category/${post.categorySlug}`}
+                      >
+                        <Badge variant="secondary">
+                          {detail.categoryNames.get(post.categorySlug) ??
+                            post.categorySlug}
+                        </Badge>
+                      </Link>
                     )}
                     {post.tags.map((tag) => (
                       <Link

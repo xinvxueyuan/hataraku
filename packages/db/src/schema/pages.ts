@@ -43,6 +43,7 @@ export const diaryEntries = snakeCase.table(
   },
   (table) => [
     index("diary_entries_date_idx").on(table.date),
+    index("diary_entries_tags_idx").using("gin", table.tags),
     uniqueIndex("diary_entries_slug_key").on(table.slug),
   ]
 );

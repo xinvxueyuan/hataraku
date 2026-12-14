@@ -4,7 +4,7 @@ import { ModuleTile } from "@hataraku/components/module-tile";
 
 import { PortalHero } from "#src/components/portal-hero.tsx";
 import { loadSiteProfile } from "#src/components/site-content.ts";
-import { loadPortalModules } from "#src/server/portal.ts";
+import { loadPortal } from "#src/server/portal.ts";
 
 export const metadata: Metadata = {
   description: "夜行栈：写作、文档、项目与生活碎片的个人融合门户。",
@@ -13,16 +13,18 @@ export const metadata: Metadata = {
 const OTHER_LINKS = [
   { description: "短句与碎片", href: "/notes", label: "微言" },
   { description: "版本与变更", href: "/changelog", label: "更新日志" },
-  { description: "设备与技能", href: "/toolbox", label: "工具箱" },
+  { description: "工具、设备、技能与友链", href: "/toolbox", label: "工具箱" },
   { description: "按月份翻文章", href: "/blog/archive", label: "归档" },
   { description: "按主题找文章", href: "/blog/taxonomy", label: "分类" },
 ] as const;
 
 const HomePage = async () => {
-  const [profile, modules] = await Promise.all([
+  const [profile, portal] = await Promise.all([
     loadSiteProfile(),
-    loadPortalModules(),
+    loadPortal(),
   ]);
+
+  const { modules, recentWriting } = portal;
 
   const links = [
     ...modules.map(({ count, countUnit, href, label, latest }) => ({
@@ -40,7 +42,11 @@ const HomePage = async () => {
 
   return (
     <section className="flex flex-col gap-12 sm:gap-16" data-slot="portal">
-      <PortalHero modules={modules} profile={profile} />
+      <PortalHero
+        modules={modules}
+        profile={profile}
+        recentWriting={recentWriting}
+      />
       <nav aria-labelledby="modules-heading" className="flex flex-col gap-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2

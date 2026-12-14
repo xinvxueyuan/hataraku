@@ -13,6 +13,9 @@ import {
   FormActions,
   FormFailure,
   firstFailure,
+  splitLines,
+  splitTags,
+  useUnsavedChanges,
 } from "#src/components/admin-form-parts.tsx";
 import { ImageUploader } from "#src/components/image-uploader.tsx";
 import { api } from "#src/lib/api.ts";
@@ -31,12 +34,6 @@ type PostType = (typeof POST_TYPES)[number];
 const isPostType = (value: string): value is PostType =>
   POST_TYPES.some((candidate) => candidate === value);
 
-const toTags = (value: string): string[] =>
-  value
-    .split(",")
-    .map((tag) => tag.trim())
-    .filter((tag) => tag !== "");
-
 /** The writable fields of one micro post; the server owns the rest. */
 export interface EditableMicroPost {
   content: string;
@@ -51,7 +48,7 @@ export interface EditableMicroPost {
 
 interface MicroForm {
   content: string;
-  imageKey: string;
+  imageKeys: string;
   published: boolean;
   publishedAt: string;
   slug: string;
@@ -61,11 +58,10 @@ interface MicroForm {
 
 const initialForm = (post: EditableMicroPost | null): MicroForm => {
   const stored = post?.type ?? "";
-  const imageKey = post?.imageKeys[0] ?? "";
 
   return {
     content: post?.content ?? "",
-    imageKey,
+    imageKeys: (post?.imageKeys ?? []).join("\n"),
     published: post?.published ?? true,
     publishedAt: toDateInput(post?.publishedAt ?? null),
     slug: post?.slug ?? "",
@@ -76,11 +72,11 @@ const initialForm = (post: EditableMicroPost | null): MicroForm => {
 
 const toPayload = (form: MicroForm) => ({
   content: form.content,
-  imageKeys: form.imageKey === "" ? [] : [form.imageKey],
+  imageKeys: splitLines(form.imageKeys),
   published: form.published,
   publishedAt: fromDateInput(form.publishedAt),
   slug: form.slug,
-  tags: toTags(form.tags),
+  tags: splitTags(form.tags),
   type: form.type,
 });
 
@@ -98,6 +94,22 @@ export const MicroPostEditor = ({
 
   const patch = (changes: Partial<MicroForm>) => {
     setForm((previous) => ({ ...previous, ...changes }));
+  };
+
+  const appendImageKey = (key: string) => {
+    if (key === "") {
+      return;
+    }
+
+    setForm((previous) => {
+      const keys = splitLines(previous.imageKeys);
+
+      if (keys.includes(key)) {
+        return previous;
+      }
+
+      return { ...previous, imageKeys: [...keys, key].join("\n") };
+    });
   };
 
   const create = useMutation(
@@ -122,6 +134,12 @@ export const MicroPostEditor = ({
         router.push("/settings/admin/micro");
       },
     })
+  );
+
+  const unsaved = useUnsavedChanges(
+    JSON.stringify(form),
+    create.isPending || update.isPending,
+    update.isSuccess || create.isSuccess
   );
 
   const save = (event: SubmitEvent<HTMLFormElement>) => {
@@ -228,21 +246,36 @@ export const MicroPostEditor = ({
         前台可见
       </label>
 
-      <ImageUploader
-        label="配图"
-        onChange={(key) => {
-          patch({ imageKey: key });
-        }}
-        prefix="micro"
-        scope={form.slug}
-        value={form.imageKey}
-      />
+      <div className="grid gap-2">
+        <Label htmlFor="micro-images">配图 key</Label>
+        <textarea
+          className="border-input bg-background min-h-20 rounded-md border px-3 py-2 font-mono text-sm"
+          id="micro-images"
+          onChange={(event) => {
+            patch({ imageKeys: event.target.value });
+          }}
+          placeholder="每行一个对象 key"
+          value={form.imageKeys}
+        />
+        <p className="text-muted-foreground text-xs">
+          每行一个对象 key；也可以直接上传图片后继续编辑。
+        </p>
+        <ImageUploader
+          label="上传配图"
+          onChange={appendImageKey}
+          prefix="micro"
+          scope={form.slug}
+          showKeyInput={false}
+          value=""
+        />
+      </div>
 
       <FormFailure
         message={firstFailure([create.error, update.error, remove.error])}
       />
 
       <FormActions
+        dirty={unsaved}
         deleteLabel={post === null ? undefined : "删除"}
         isCreating={create.isPending}
         isDeleting={remove.isPending}

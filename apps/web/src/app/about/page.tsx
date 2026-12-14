@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/client";
-import type { Metadata } from "next";
+import type { Route } from "next";
 import Link from "next/link";
 
 import { focusRing } from "@hataraku/components/focus-ring";
@@ -8,7 +8,9 @@ import { Badge } from "@hataraku/ui/components/badge";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { formatDisplayDate } from "#src/components/display-date.ts";
 import { MediaImage } from "#src/components/media-image.tsx";
+import { pageMetadata } from "#src/components/page-metadata.ts";
 import { loadAllRows } from "#src/components/site.ts";
+import { timelineCategoryLabel } from "#src/lib/content-labels.ts";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -20,9 +22,14 @@ import { serverCall } from "#src/server/query.ts";
  * renders nothing at all instead of leaving an empty heading standing.
  */
 
-export const metadata: Metadata = {
-  description: "站点介绍、内容概览与联系方式。",
-  title: "关于",
+export const generateMetadata = async () => {
+  const metadata = await pageMetadata({
+    description: "站点介绍、内容概览与联系方式。",
+    path: "/about",
+    title: "关于",
+  });
+
+  return metadata;
 };
 
 const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
@@ -41,6 +48,33 @@ const SOCIAL_LABELS = new Map([
 ]);
 
 const labelForSocial = (key: string): string => SOCIAL_LABELS.get(key) ?? key;
+
+const INTERNAL_PATH = /^\/(?!\/)\S*$/u;
+
+const isInternalPath = (value: string): value is Route =>
+  INTERNAL_PATH.test(value);
+
+interface SplitSocialLinks {
+  external: [string, string][];
+  internal: [string, Route][];
+}
+
+const splitSocialLinks = (
+  social: Record<string, string> | null | undefined
+): SplitSocialLinks => {
+  const external: [string, string][] = [];
+  const internal: [string, Route][] = [];
+
+  for (const [key, value] of Object.entries(social ?? {})) {
+    if (/^https?:\/\//u.test(value)) {
+      external.push([key, value]);
+    } else if (isInternalPath(value)) {
+      internal.push([key, value]);
+    }
+  }
+
+  return { external, internal };
+};
 
 const loadProfile = async () => {
   try {
@@ -100,16 +134,17 @@ const AboutPage = async () => {
     { href: "/albums", label: "相册", value: albums.total },
   ] as const;
 
-  // A relative social value points back into this site; the profile's RSS entry is one and this
-  // app does not serve a feed yet, so only profiles on other hosts become links.
-  const socials = Object.entries(profile?.social ?? {}).filter((entry) =>
-    /^https?:\/\//u.test(entry[1])
+  const { external: socials, internal: internalSocials } = splitSocialLinks(
+    profile?.social
   );
 
   const avatarSource = profile?.avatarUrl ?? profile?.avatarKey ?? null;
 
   const hasContact =
-    profile !== null && (socials.length > 0 || profile.email !== null);
+    profile !== null &&
+    (socials.length > 0 ||
+      internalSocials.length > 0 ||
+      profile.email !== null);
 
   return (
     <ContentFrame>
@@ -134,6 +169,7 @@ const AboutPage = async () => {
                     alt={`${profile.name} 的头像`}
                     assetKey={profile.avatarKey}
                     fill
+                    sizes="96px"
                     src={profile.avatarUrl}
                   />
                 )}
@@ -209,7 +245,11 @@ const AboutPage = async () => {
                 data-slot="site-timeline"
               >
                 {timeline.map((entry) => (
-                  <li className="relative flex flex-col gap-1" key={entry.id}>
+                  <li
+                    className="relative flex scroll-mt-24 flex-col gap-1"
+                    id={`timeline-${entry.slug}`}
+                    key={entry.id}
+                  >
                     <span
                       aria-hidden="true"
                       className="bg-primary absolute top-1.5 -left-[31px] size-2.5 rounded-full"
@@ -217,7 +257,7 @@ const AboutPage = async () => {
                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       <time
                         className="text-muted-foreground font-mono text-xs"
-                        dateTime={entry.date ?? undefined}
+                        dateTime={entry.date ?? entry.createdAt.toISOString()}
                       >
                         {entry.date === null
                           ? dateFormatter.format(entry.createdAt)
@@ -225,7 +265,12 @@ const AboutPage = async () => {
                       </time>
                       <span className="font-medium">{entry.title}</span>
                       {entry.highlight ? <Badge>里程碑</Badge> : null}
-                      <Badge variant="outline">{entry.category}</Badge>
+                      {entry.category === "milestone" &&
+                      entry.highlight ? null : (
+                        <Badge variant="outline">
+                          {timelineCategoryLabel(entry.category)}
+                        </Badge>
+                      )}
                     </div>
                     {entry.description === null ? null : (
                       <p className="text-muted-foreground text-sm">
@@ -305,6 +350,18 @@ const AboutPage = async () => {
                       href={url}
                       rel="noopener noreferrer"
                       target="_blank"
+                    >
+                      {labelForSocial(key)}
+                    </a>
+                  </li>
+                ))}
+                {internalSocials.map(([key, url]) => (
+                  <li key={key}>
+                    {/* A profile can point at a feed route handler; a plain anchor keeps that a
+                        document request instead of a client navigation with no page to render. */}
+                    <a
+                      className={`${focusRing} underline-offset-4 hover:underline`}
+                      href={url}
                     >
                       {labelForSocial(key)}
                     </a>

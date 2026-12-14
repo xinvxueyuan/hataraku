@@ -6,7 +6,7 @@ const SettingsLoading = () => (
     data-slot="settings-loading"
   >
     <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
-      <aside className="lg:sticky lg:top-20 lg:self-start">
+      <div className="lg:sticky lg:top-20 lg:self-start">
         <div className="lg:hidden">
           <div className="bg-muted h-9 w-24 rounded-md motion-safe:animate-pulse" />
         </div>
@@ -19,7 +19,7 @@ const SettingsLoading = () => (
             </div>
           ))}
         </div>
-      </aside>
+      </div>
       <div className="grid min-w-0 gap-6">
         <div className="grid gap-2">
           <div className="bg-muted h-9 w-56 rounded-md motion-safe:animate-pulse" />

@@ -6,7 +6,7 @@ Next.js · Hono · oRPC · PostgreSQL · Drizzle · Better Auth · Expo · Node,
 | --------- | ------------------------------------------------------------------------ |
 | Framework | Next.js 16 App Router, React 19 with React Compiler, typed routes        |
 | Data      | TanStack Query, prefetched in Server Components and hydrated, Tailwind 4 |
-| Backend   | Hono on Node.js 24                                                       |
+| Backend   | Hono on Node.js 26                                                       |
 | API       | oRPC (end-to-end types, no codegen) plus OpenAPI at `/api`               |
 | Database  | PostgreSQL 18, Drizzle ORM v1                                            |
 | Auth      | Better Auth, email and password, sessions in PostgreSQL                  |
@@ -26,26 +26,38 @@ vp run dev:mobile         # in a second terminal
 
 Open http://localhost:3000 and create an account. API docs are at http://localhost:3000/api.
 
-`vp run dev:mobile` prints a QR code: scan it with Expo Go on a phone on the same network as this machine, or press `i` or `a` for a simulator. The app reaches the server on port 3000 of this machine, so let the firewall pass it; a release build takes the server's origin from `EXPO_PUBLIC_API_URL` in `apps/mobile/.env`.
+`vp run dev:mobile` prints a QR code: scan it with Expo Go on a phone on the same network as this machine, or press `i` or `a` for a simulator. The app reaches the web app on port 3000 of this machine, so let the firewall pass it. That origin serves `/rpc`, Better Auth at `/api/auth`, and the `/turnstile` document that lets the native login screen run Cloudflare Turnstile in a WebView. A release build takes the same origin from `EXPO_PUBLIC_API_URL` in `apps/mobile/.env`.
 
 ## Environment
 
 Each app loads the `.env` in its directory. Project creation wrote them with the values below and generated a unique `BETTER_AUTH_SECRET`. Git ignores these files. For a fresh clone, recreate them from these examples and fill in the empty `BETTER_AUTH_SECRET` with the output of `openssl rand -base64 32`; the server rejects an unset secret.
 
-The web app serves the API in process and opens its own database connection, so it needs the
-server variables too — `DATABASE_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` — in addition to
-`SERVER_URL`. `apps/server/.env` still applies when that Hono server runs on its own.
+The web app serves the API and Better Auth in process, so it needs the same database and auth
+configuration as the standalone server: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`,
+and every optional auth setting the deployment uses (`ADMIN_EMAILS`, `TURNSTILE_SECRET_KEY`,
+`EMAIL_FROM`, `RESEND_API_KEY`, `AUTH_SIGN_IN_MAX_ATTEMPTS`, `AUTH_SIGN_UP_MAX_ATTEMPTS`).
+`apps/server/.env` still applies when that Hono server runs on its own.
 
 `apps/web/.env`
 
 ```dotenv
-SERVER_URL=http://localhost:3001
-# The site's public origin: canonical links, OpenGraph URLs, the feeds and the sitemap are built from
-# it. Unset, the app uses Vercel's own VERCEL_PROJECT_PRODUCTION_URL, then http://localhost:3000, so a
-# domain move is an environment change rather than a code change. See docs/domain-migration.md.
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-# Public host that serves R2 object keys (album covers, post images). Unset, media paths stay
-# root-relative against the current host.
+# Copy DATABASE_URL, BETTER_AUTH_SECRET and BETTER_AUTH_URL from apps/server/.env. BETTER_AUTH_URL is
+# also the site's public origin: canonical links, OpenGraph URLs, the feeds and the sitemap are built
+# from it, so a domain move is an environment change rather than a code change.
+BETTER_AUTH_URL=http://localhost:3000
+# Copy the auth settings this deployment actually uses; the web app runs Better Auth in process.
+ADMIN_EMAILS=
+TURNSTILE_SECRET_KEY=
+# Public half of the Turnstile pair. Set it whenever TURNSTILE_SECRET_KEY is set: it renders the
+# login widget and the native captcha bridge. An empty key hides both while the server still
+# requires a token.
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=
+EMAIL_FROM=
+RESEND_API_KEY=
+AUTH_SIGN_IN_MAX_ATTEMPTS=5
+AUTH_SIGN_UP_MAX_ATTEMPTS=30
+# Public host that serves R2 object keys (album covers, post images). Unset, a bare key has no
+# public address, so the surface shows its empty state instead of an image.
 NEXT_PUBLIC_MEDIA_BASE_URL=
 ```
 
@@ -55,6 +67,10 @@ NEXT_PUBLIC_MEDIA_BASE_URL=
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/hataraku
 BETTER_AUTH_URL=http://localhost:3000
 BETTER_AUTH_SECRET=
+# Password-reset mail. Both are optional; without them the reset endpoint reports that mail is
+# not configured.
+EMAIL_FROM=
+RESEND_API_KEY=
 NODE_ENV=development
 PORT=3001
 # Cloudflare Turnstile secret for the sign-up and sign-in forms. Leave it empty and no captcha
@@ -64,15 +80,28 @@ TURNSTILE_SECRET_KEY=
 # Comma separated allowlist. Leave it empty and anyone may create an account; set it and the
 # deployment accepts only those addresses.
 ADMIN_EMAILS=
+# Sign-ins allowed per client address per 15 minutes. Raise it only for an isolated test deployment.
+AUTH_SIGN_IN_MAX_ATTEMPTS=5
+# Sign-ups allowed per client address per hour. Raise it only for an isolated test deployment.
+AUTH_SIGN_UP_MAX_ATTEMPTS=30
 ```
 
 `apps/mobile/.env`
 
 ```dotenv
-# The API origin of a release build. Leave it empty in development: the app reaches the server
-# on the machine Metro runs on, at port 3000.
+# The web app origin of a release build, not the standalone Hono server: it must serve /api/auth,
+# /rpc and /turnstile. Turnstile binds to this allowlisted origin, so native sign-in loads its
+# captcha from <origin>/turnstile. Release builds require HTTPS; a path, query, or credentials are
+# rejected. Leave it empty in development: the app reaches the web app on the machine Metro runs
+# on, at port 3000.
 EXPO_PUBLIC_API_URL=
 ```
+
+Sign-in and sign-up rate limits use `CF-Connecting-IP`, then `X-Forwarded-For`. Cloudflare writes
+the first at its edge; Caddy rewrites the second to the edge's own address, so only Cloudflare sends
+the visitor's address. Restrict the origin firewall to Cloudflare. A deployment behind another
+proxy must make that proxy the only writer of a single-value `X-Forwarded-For`; otherwise visitors
+share a bucket or can choose their own.
 
 ## Media uploads and R2 CORS
 
@@ -107,7 +136,8 @@ Turborepo runs the workspace tasks. Each package owns its own script; the root o
 pnpm run build        # turbo run build — caches .next, dist and .velite
 pnpm run typegen      # turbo run typegen
 pnpm run test:e2e     # turbo run test:e2e — never cached, the suite starts its own stack
-pnpm run ready        # the gate: typegen, check, knip, test, e2e, build
+pnpm run build:mobile # expo export the iOS and Android bundles
+pnpm run ready        # the gate: typegen, check, design, compat, knip, test, e2e, build, mobile export
 ```
 
 A second `pnpm run build` with no source change replays from cache (`FULL TURBO`). `vp check`, `vp test`
@@ -139,14 +169,20 @@ API on :3001.
 vp run typegen    # route types for typedRoutes; dev does this automatically
 vp check          # format, lint, type check
 vp run knip       # unused files, exports, dependencies, and catalog entries
+pnpm --filter @hataraku/mobile run doctor # Expo SDK and package alignment
+vp run build:mobile # export the iOS and Android bundles with expo export
 vp test           # unit and integration tests (Vitest)
 vp run test:e2e   # end-to-end tests (TesterArmy e2e) in Chromium, against a real server and database
-vp run ready      # typegen + check + knip + test + test:e2e + production build
+vp run ready      # typegen + check + design + compat + knip + test + test:e2e + production build + mobile export
 ```
 
 The first `vp run test:e2e` needs a browser: `cd apps/web && vp exec e2e-web install chromium`.
 
 TesterArmy e2e sends anonymous usage telemetry; set `E2E_TELEMETRY_DISABLED=1` to turn it off.
+
+Turbo keeps local build archives in `.turbo/cache`. `pnpm run cache:prune` keeps the newest 5 GB and
+drops entries older than 7 days; `pnpm run ready` and `pnpm run build` run it automatically.
+Override `TURBO_CACHE_MAX_BYTES` or `TURBO_CACHE_MAX_AGE_DAYS` when needed.
 
 ## Database
 
@@ -156,6 +192,37 @@ Edit a table in `packages/db/src/schema/`, then:
 vp run db:generate   # writes a migration to packages/db/src/migrations/
 vp run db:migrate    # applies it
 ```
+
+## Deployment
+
+Production is a standalone Next.js build served from the VPS through Caddy. The
+`.github/workflows/deploy-vps.yml` workflow is manual (`workflow_dispatch`): it builds and checks the
+release, uploads it, calls `/usr/local/bin/hataraku-deploy <sha>`, then smoke-tests the public
+endpoints. A preflight refuses to build unless a successful `CI` run exists for the same commit.
+
+Repository secrets required by the workflow:
+
+- `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
+
+The public origin and media host in the workflow build environment (`BETTER_AUTH_URL`,
+`NEXT_PUBLIC_MEDIA_BASE_URL`) are build inputs because Next pre-renders origin-bearing routes.
+Runtime database, auth and mail settings live in the VPS service environment file. When a release
+includes a database migration, run `vp run db:migrate` against that deployment database before
+switching traffic.
+
+## Security
+
+- Page responses carry a per-request nonce CSP. Inline scripts require the nonce, `script-src` has no
+  blanket `https:`, and Cloudflare is allowed only when Turnstile is configured.
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is a build input: the public key in the client bundle and the
+  Cloudflare CSP allowance are decided when the web app is built. Set it at runtime only and the
+  widget will not render.
+- The public read API grants CORS only for `GET`, `HEAD` and preflight `OPTIONS`; auth, admin and
+  write routes grant none. Public read responses carry no credentials.
+- CI and `pnpm run ready` run `pnpm audit --audit-level low`; the lockfile is expected to stay free
+  of known advisories.
+- Report vulnerabilities privately using [SECURITY.md](./SECURITY.md).
 
 ## License
 

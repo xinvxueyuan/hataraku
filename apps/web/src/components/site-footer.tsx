@@ -11,14 +11,18 @@ const SITE_LINKS = [
   { href: "/blog", label: "写作" },
   { href: "/docs", label: "文档" },
   { href: "/projects", label: "项目" },
+  { href: "/diary", label: "日记" },
   { href: "/about", label: "关于" },
   { href: "/search", label: "搜索" },
 ] as const;
 
 /** Route handlers have no page route, so these are plain anchors with no client navigation. */
 const FEED_LINKS = [
-  { href: "/rss.xml", label: "RSS" },
+  { href: "/rss.xml", label: "文章 RSS" },
+  { href: "/notes/feed.xml", label: "微言 RSS" },
+  { href: "/diary/feed.xml", label: "日记 RSS" },
   { href: "/atom.xml", label: "Atom" },
+  { href: "/feed.json", label: "JSON Feed" },
   { href: "/sitemap.xml", label: "Sitemap" },
   { href: "/llms.txt", label: "llms.txt" },
   { href: "/llms-full.txt", label: "llms-full.txt" },
@@ -28,7 +32,7 @@ export const SiteFooter = async () => {
   const site = await loadSiteIdentity();
 
   return (
-    <footer className="mt-auto border-t">
+    <footer className="mt-auto border-t print:hidden">
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,0.7fr)]">
         <div className="flex flex-col gap-2">
           <span className="font-heading text-lg font-semibold">

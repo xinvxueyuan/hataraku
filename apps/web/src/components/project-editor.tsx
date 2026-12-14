@@ -13,6 +13,9 @@ import {
   FormActions,
   FormFailure,
   firstFailure,
+  optionalText,
+  splitTags,
+  useUnsavedChanges,
 } from "#src/components/admin-form-parts.tsx";
 import { ImageUploader } from "#src/components/image-uploader.tsx";
 import { api } from "#src/lib/api.ts";
@@ -37,16 +40,6 @@ type ProjectStatus = (typeof STATUSES)[number];
 
 const isProjectStatus = (value: string): value is ProjectStatus =>
   STATUSES.some((candidate) => candidate === value);
-
-const toTags = (value: string): string[] =>
-  value
-    .split(",")
-    .map((tag) => tag.trim())
-    .filter((tag) => tag !== "");
-
-/** An optional text field: an empty box means "no value", not an empty string. */
-const orNull = (value: string): string | null =>
-  value.trim() === "" ? null : value.trim();
 
 /** The writable fields of one project; the server owns the rest. */
 export interface EditableProject {
@@ -120,16 +113,16 @@ const initialForm = (project: EditableProject | null): ProjectForm => {
 
 const toPayload = (form: ProjectForm) => ({
   bodyMd: form.bodyMd,
-  coverKey: orNull(form.coverKey),
-  description: orNull(form.description),
+  coverKey: optionalText(form.coverKey),
+  description: optionalText(form.description),
   featured: form.featured,
-  link: orNull(form.link),
+  link: optionalText(form.link),
   published: form.published,
-  repo: orNull(form.repo),
+  repo: optionalText(form.repo),
   slug: form.slug,
   sortOrder: Number(form.sortOrder),
   status: form.status,
-  tags: toTags(form.tags),
+  tags: splitTags(form.tags),
   title: form.title,
 });
 
@@ -193,6 +186,12 @@ export const ProjectEditor = ({
         router.push("/settings/admin/projects");
       },
     })
+  );
+
+  const unsaved = useUnsavedChanges(
+    JSON.stringify(form),
+    create.isPending || update.isPending,
+    update.isSuccess || create.isSuccess
   );
 
   const save = (event: SubmitEvent<HTMLFormElement>) => {
@@ -344,6 +343,7 @@ export const ProjectEditor = ({
       />
 
       <FormActions
+        dirty={unsaved}
         deleteLabel={project === null ? undefined : "删除"}
         isCreating={create.isPending}
         isDeleting={remove.isPending}
@@ -354,6 +354,11 @@ export const ProjectEditor = ({
             : () => {
                 remove.mutate({ id: project.id });
               }
+        }
+        previewHref={
+          project === null
+            ? undefined
+            : `/settings/admin/projects/${project.id}/preview`
         }
         submitLabel={project === null ? "创建" : "保存"}
       />

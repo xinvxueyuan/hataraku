@@ -22,9 +22,10 @@ import {
   authClient,
   setTwoFactorRequiredHandler,
 } from "#src/lib/auth-client.ts";
+import { turnstileSiteKey } from "#src/lib/turnstile.ts";
 
 import { FormFailure } from "./admin-form-parts.tsx";
-import { TurnstileWidget, turnstileSiteKey } from "./turnstile-widget.tsx";
+import { TurnstileWidget } from "./turnstile-widget.tsx";
 
 type Mode = "sign-in" | "sign-up";
 
@@ -83,21 +84,29 @@ const readableAuthFailure = (error: {
 
 export const AuthForm = ({
   minPasswordLength,
+  nonce,
   redirectTo,
 }: {
   /** The floor `packages/auth` enforces, so the browser does not accept a password the API refuses. */
   minPasswordLength: number;
+  nonce?: string;
   redirectTo: Route;
 }) => {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("sign-in");
   const [step, setStep] = useState<Step>("credentials");
   const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaAttempt, setCaptchaAttempt] = useState(0);
   const [useBackupCode, setUseBackupCode] = useState(false);
   // Set by the plugin callback while a second factor is pending; the credential mutation must not
   // navigate away from /login in that case, because the visitor has no session yet.
   const secondFactorRequested = useRef(false);
   const text = copy[mode];
+
+  const renewCaptcha = () => {
+    setCaptchaToken("");
+    setCaptchaAttempt((attempt) => attempt + 1);
+  };
 
   const finish = () => {
     router.push(redirectTo);
@@ -142,8 +151,12 @@ export const AuthForm = ({
         throw new Error(readableAuthFailure(error));
       }
     },
+    // Siteverify consumes the token on every attempt, including one that starts 2FA.
+    onError: renewCaptcha,
     onSuccess: () => {
       if (secondFactorRequested.current) {
+        renewCaptcha();
+
         return;
       }
 
@@ -182,6 +195,7 @@ export const AuthForm = ({
       secondFactorRequested.current = false;
       setStep("credentials");
       setMode("sign-in");
+      renewCaptcha();
     },
   });
 
@@ -328,7 +342,11 @@ export const AuthForm = ({
             </Link>
           ) : null}
           {turnstileSiteKey === "" ? null : (
-            <TurnstileWidget onToken={setCaptchaToken} />
+            <TurnstileWidget
+              nonce={nonce}
+              onToken={setCaptchaToken}
+              resetSignal={captchaAttempt}
+            />
           )}
           <FormFailure
             message={isMutationError ? mutationError.message : null}
@@ -338,7 +356,9 @@ export const AuthForm = ({
           </Button>
           <Button
             onClick={() => {
+              resetMutation();
               setMode(mode === "sign-in" ? "sign-up" : "sign-in");
+              renewCaptcha();
             }}
             type="button"
             variant="link"

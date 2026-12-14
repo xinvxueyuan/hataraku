@@ -1,8 +1,11 @@
-import type { Metadata } from "next";
-
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { PageHeading } from "#src/components/page-heading.tsx";
+import { pageMetadata } from "#src/components/page-metadata.ts";
+import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
+import { JsonLd } from "#src/components/structured-data.tsx";
 import { ToolboxHubCard } from "#src/components/toolbox-hub-card.tsx";
+import { collectionPageSchema } from "#src/lib/structured-data.ts";
+import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -13,17 +16,23 @@ import { serverCall } from "#src/server/query.ts";
  * The counts come from the same procedures the section pages render, with pageSize 1 because the
  * hub needs the total and no rows.
  */
-export const metadata: Metadata = {
-  description: "工具、设备、技能与友链，各自成页。",
-  title: "工具箱",
+export const generateMetadata = async () => {
+  const metadata = await pageMetadata({
+    description: "工具、设备、技能与友链，各自成页。",
+    path: "/toolbox",
+    title: "工具箱",
+  });
+
+  return metadata;
 };
 
 const ToolboxPage = async () => {
-  const [tools, devices, skills, friends] = await Promise.all([
+  const [tools, devices, skills, friends, origin] = await Promise.all([
     serverCall.content.tools.list({ page: 1, pageSize: 1 }),
     serverCall.media.devices.list({ page: 1, pageSize: 1 }),
     serverCall.content.skills.list(),
     serverCall.content.friends.list(),
+    siteOrigin(),
   ]);
 
   const modules = [
@@ -57,8 +66,29 @@ const ToolboxPage = async () => {
     },
   ] as const;
 
+  const url = absoluteUrl(origin, "/toolbox");
+
+  const graph: JsonLdDocument = {
+    "@context": "https://schema.org",
+    "@graph": [
+      collectionPageSchema({
+        description: "工具、设备、技能与友链，各自成页。",
+        items: modules.map((module) => ({
+          name: module.label,
+          url: absoluteUrl(origin, module.href),
+        })),
+        locale: SITE_LOCALE,
+        origin,
+        title: "工具箱",
+        totalItems: modules.length,
+        url,
+      }),
+    ],
+  };
+
   return (
     <div data-slot="toolbox-hub">
+      <JsonLd data={graph} />
       <ContentFrame>
         <PageHeading
           description="四份清单，各讲一件事：工具、设备、技能与友链。"

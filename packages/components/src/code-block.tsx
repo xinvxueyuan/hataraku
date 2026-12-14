@@ -62,7 +62,7 @@ export const CodeBlock = ({ children, labels, ...props }: CodeBlockProps) => {
     <div className="group relative" data-slot="code-block">
       <button
         aria-label={copied ? copiedLabel : copyLabel}
-        className="border-border bg-background text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background absolute top-2 right-2 z-10 inline-flex size-8 items-center justify-center rounded-md border opacity-80 shadow-sm transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+        className="border-border bg-background text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background absolute top-2 right-2 z-10 inline-flex size-8 items-center justify-center rounded-md border opacity-80 shadow-sm transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none print:hidden"
         onClick={() => {
           void copy();
         }}

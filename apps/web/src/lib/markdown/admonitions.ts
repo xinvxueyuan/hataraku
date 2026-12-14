@@ -1,5 +1,5 @@
 /**
- * Expands `:::note|tip|warning|danger [title]` blocks into the `<Admonition>` MDX component.
+ * Reads `:::note|tip|warning|danger [title]` blocks from a Markdown body.
  *
  * The directives are not MDX, so they are rewritten here, before the compiler sees the body. This
  * keeps the syntax out of the component map (a body can only say `:::note`, never reach an arbitrary
@@ -8,8 +8,14 @@
  *
  * The scanner tracks fenced code so an example that shows `:::note` inside a fence stays literal,
  * and an unterminated block still renders (closed at the end of the body) instead of swallowing
- * the rest of the page.
+ * the rest of the page. The same scan feeds the HTML renderer and the plain-markdown `llms` dump.
  */
+interface AdmonitionBlock {
+  body: string[];
+  title: string;
+  type: string;
+}
+
 const OPEN = /^:::(?<type>note|tip|warning|danger)(?:\s+(?<title>.*))?$/u;
 const CLOSE = /^:::$/u;
 
@@ -19,7 +25,10 @@ const escapeAttribute = (value: string): string =>
     .replaceAll('"', "&quot;")
     .replaceAll("<", "&lt;");
 
-export const expandAdmonitions = (source: string): string => {
+const transformAdmonitions = (
+  source: string,
+  render: (block: AdmonitionBlock) => string[]
+): string => {
   const lines = source.split("\n");
   const output: string[] = [];
   let fence: string | null = null;
@@ -39,16 +48,8 @@ export const expandAdmonitions = (source: string): string => {
       body.pop();
     }
 
-    const title =
-      block.title === "" ? "" : ` title="${escapeAttribute(block.title)}"`;
-
     output.push(
-      `<Admonition type="${block.type}"${title}>`,
-      "",
-      ...body,
-      "",
-      "</Admonition>",
-      ""
+      ...render({ body: [...body], title: block.title, type: block.type })
     );
     block = null;
     body = [];
@@ -103,3 +104,39 @@ export const expandAdmonitions = (source: string): string => {
 
   return output.join("\n");
 };
+
+export const expandAdmonitions = (source: string): string =>
+  transformAdmonitions(source, ({ body, title, type }) => {
+    const titleAttribute =
+      title === "" ? "" : ` title="${escapeAttribute(title)}"`;
+
+    return [
+      `<Admonition type="${type}"${titleAttribute}>`,
+      "",
+      ...body,
+      "",
+      "</Admonition>",
+      "",
+    ];
+  });
+
+const BLOCKQUOTE_LABELS = new Map<string, string>([
+  ["danger", "警告"],
+  ["note", "说明"],
+  ["tip", "提示"],
+  ["warning", "注意"],
+]);
+
+/** The same blocks as plain Markdown, for the `llms-full.txt` dump. */
+export const admonitionsAsBlockquotes = (source: string): string =>
+  transformAdmonitions(source, ({ body, title, type }) => {
+    const label = BLOCKQUOTE_LABELS.get(type) ?? type;
+    const heading = title === "" ? `**${label}**` : `**${label}：${title}**`;
+
+    return [
+      `> ${heading}`,
+      ">",
+      ...body.map((line) => (line.trim() === "" ? ">" : `> ${line}`)),
+      "",
+    ];
+  });

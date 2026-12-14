@@ -1,18 +1,26 @@
 import "@hataraku/ui/globals.css";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
+import { GlobalSearchShortcut } from "#src/components/global-search-shortcut.tsx";
 import { Header } from "#src/components/header.tsx";
 import { Providers } from "#src/components/providers.tsx";
 import { SiteAnalyticsMount } from "#src/components/site-analytics-mount.tsx";
-import { loadSiteIdentity } from "#src/components/site-content.ts";
+import {
+  loadSiteIdentity,
+  loadSiteProfile,
+} from "#src/components/site-content.ts";
 import { SiteFooter } from "#src/components/site-footer.tsx";
 import {
-  absoluteUrl,
   SITE_LOCALE,
   SITE_OG_LOCALE,
   siteOrigin,
 } from "#src/components/site.ts";
+import { JsonLd } from "#src/components/structured-data.tsx";
+import { socialCardUrl } from "#src/lib/social-card.ts";
+import { personSchema, websiteSchema } from "#src/lib/structured-data.ts";
+import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 
 /**
  * Site metadata, inherited by every page that does not override a field.
@@ -30,18 +38,18 @@ import {
 export const generateMetadata = async (): Promise<Metadata> => {
   const [origin, site] = await Promise.all([siteOrigin(), loadSiteIdentity()]);
 
-  const card = new URLSearchParams({
+  const image = socialCardUrl(origin, {
     description: site.tagline ?? site.description,
     title: site.title,
   });
-
-  const image = absoluteUrl(origin, `/api/og?${card.toString()}`);
 
   return {
     alternates: {
       canonical: "./",
       types: {
         "application/atom+xml": "/atom.xml",
+        "application/feed+json": "/feed.json",
+        "application/opensearchdescription+xml": "/opensearch.xml",
         "application/rss+xml": "/rss.xml",
       },
     },
@@ -72,28 +80,57 @@ export const generateMetadata = async (): Promise<Metadata> => {
 const skipLinkClass =
   "sr-only rounded-md focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:border focus:bg-background focus:px-3 focus:py-2 focus:text-sm";
 
-const RootLayout = ({ children }: { children: ReactNode }) => (
-  <html lang={SITE_LOCALE} suppressHydrationWarning>
-    <body>
-      <Providers>
-        <div className="flex min-h-svh flex-col">
-          <a className={skipLinkClass} href="#content">
-            跳到正文
-          </a>
-          <Header />
-          <main
-            className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-14"
-            id="content"
-            tabIndex={-1}
-          >
-            {children}
-          </main>
-          <SiteFooter />
-        </div>
-      </Providers>
-      <SiteAnalyticsMount />
-    </body>
-  </html>
-);
+const RootLayout = async ({ children }: { children: ReactNode }) => {
+  const [requestHeaders, origin, site, profile] = await Promise.all([
+    headers(),
+    siteOrigin(),
+    loadSiteIdentity(),
+    loadSiteProfile(),
+  ]);
+
+  const nonce = requestHeaders.get("x-nonce") ?? undefined;
+
+  const sameAs = [
+    ...new Set(
+      Object.values(profile?.social ?? {}).filter((value) =>
+        /^https?:\/\//u.test(value)
+      )
+    ),
+  ];
+
+  const siteGraph: JsonLdDocument = {
+    "@context": "https://schema.org",
+    "@graph": [
+      personSchema({ origin, sameAs, site }),
+      websiteSchema({ locale: SITE_LOCALE, origin, site }),
+    ],
+  };
+
+  return (
+    <html lang={SITE_LOCALE} suppressHydrationWarning>
+      <body>
+        <JsonLd data={siteGraph} />
+        <Providers nonce={nonce}>
+          <GlobalSearchShortcut />
+          <div className="flex min-h-svh flex-col">
+            <a className={skipLinkClass} href="#content">
+              跳到正文
+            </a>
+            <Header />
+            <main
+              className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-14 print:max-w-none print:px-0 print:py-0"
+              id="content"
+              tabIndex={-1}
+            >
+              {children}
+            </main>
+            <SiteFooter />
+          </div>
+        </Providers>
+        <SiteAnalyticsMount nonce={nonce} />
+      </body>
+    </html>
+  );
+};
 
 export default RootLayout;

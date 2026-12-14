@@ -57,7 +57,7 @@ const Loading = () => (
       </div>
     </div>
 
-    <aside className="hidden w-48 shrink-0 xl:block">
+    <div className="hidden w-48 shrink-0 xl:block">
       <div className="flex flex-col gap-3">
         <div className="bg-muted h-3 w-16 rounded-md motion-safe:animate-pulse" />
         {TOC.map((line) => (
@@ -67,7 +67,7 @@ const Loading = () => (
           />
         ))}
       </div>
-    </aside>
+    </div>
   </div>
 );
 

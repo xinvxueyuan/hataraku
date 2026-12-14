@@ -1,12 +1,12 @@
 "use client";
 
-import { ChevronDown, Menu } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { focusRing } from "@hataraku/components/focus-ring";
 import { useDisclosure } from "@hataraku/components/use-disclosure";
+import { ChevronDown, Menu } from "@hataraku/ui/icons";
 
 import { ModeToggle } from "#src/components/mode-toggle.tsx";
 import { UserMenu } from "#src/components/user-menu.tsx";
@@ -16,9 +16,9 @@ import { UserMenu } from "#src/components/user-menu.tsx";
  *
  * Active state is derived from the pathname rather than passed in, so a link and its
  * `aria-current="page"` cannot disagree. Desktop keeps five top-level items and folds the
- * browsing directories (微言 / 更新日志 / 工具箱 / 归档 / 分类) into a "更多" disclosure; the mobile
- * panel lists every destination flat, because a disclosure inside a disclosure is worse than a
- * longer list.
+ * browsing directories (微言 / 日记 / 更新日志 / 工具箱 / 归档 / 分类) into a "更多" disclosure; the
+ * mobile panel lists every destination flat, because a disclosure inside a disclosure is worse than
+ * a longer list.
  *
  * Both disclosures use `useDisclosure`, so outside-click, route change, Escape and a link activation
  * all close through the same state instead of separate patches per panel.
@@ -62,6 +62,12 @@ const NOTES: NavItem = {
   label: "微言",
 };
 
+const DIARY: NavItem = {
+  href: "/diary",
+  isActive: isSection("/diary"),
+  label: "日记",
+};
+
 const PROJECTS: NavItem = {
   href: "/projects",
   isActive: isSection("/projects"),
@@ -95,6 +101,7 @@ const SEARCH: NavItem = {
 /** Directories that are worth their own page but not worth a top-level slot on the bar. */
 const BROWSE: NavItem[] = [
   NOTES,
+  DIARY,
   CHANGELOG,
   { href: "/toolbox", isActive: isSection("/toolbox"), label: "工具箱" },
   {

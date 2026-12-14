@@ -27,7 +27,10 @@ const Home = () => {
       <Card>
         <UserMenu />
         <Link asChild href={session === null ? "/login" : "/todos"}>
-          <Pressable className="flex-row items-center justify-between active:opacity-60">
+          <Pressable
+            accessibilityRole="link"
+            className="flex-row items-center justify-between active:opacity-60"
+          >
             <Text className="text-primary font-semibold">
               {session === null ? "Sign in to keep todos" : "Open your todos"}
             </Text>

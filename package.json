@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "turbo run dev",
-    "build": "turbo run build",
+    "build": "pnpm run cache:prune && turbo run build",
     "build:mobile": "turbo run build:mobile --filter=@hataraku/mobile",
     "dev:mobile": "turbo run start --filter=@hataraku/mobile",
     "typegen": "turbo run typegen",
@@ -17,9 +17,11 @@
     "check": "vp check",
     "check:design": "node scripts/check-design.mjs",
     "check:compat": "node scripts/check-compat.mjs",
+    "cache:prune": "node scripts/prune-turbo-cache.mjs",
+    "audit": "pnpm audit --audit-level low",
     "test": "vp test",
-    "knip": "knip",
-    "ready": "turbo run typegen && vp check && pnpm run check:design && knip && vp test && turbo run test:e2e && turbo run build",
+    "knip": "node scripts/knip.mjs",
+    "ready": "pnpm run cache:prune && pnpm run audit && turbo run typegen && vp check && pnpm run check:design && pnpm run check:compat && pnpm run knip && vp test && turbo run test:e2e && turbo run build && pnpm run build:mobile",
     "prepare": "vp config"
   },
   "devDependencies": {

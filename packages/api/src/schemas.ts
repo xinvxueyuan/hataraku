@@ -295,9 +295,24 @@ const searchSnippetSchema = z.object({
 });
 
 const searchHitSchema = z.object({
+  albumId: z.int().nullable(),
   categorySlug: z.string().nullable(),
   description: z.string().nullable(),
-  id: z.int(),
+  id: z.string(),
+  kind: z.enum([
+    "album",
+    "changelog",
+    "device",
+    "diary",
+    "friend",
+    "note",
+    "post",
+    "project",
+    "skill",
+    "timeline",
+    "tool",
+  ]),
+  postId: z.int().nullable(),
   publishedAt: z.date().nullable(),
   rank: z.number(),
   readingMinutes: z.int().nullable(),
@@ -545,6 +560,7 @@ export const listProjectsInput = z.object({
 });
 
 export const listMicroInput = z.object({
+  tag: z.string().min(1).optional(),
   type: z.string().min(1).optional(),
   ...paginationFields,
 });
@@ -571,6 +587,96 @@ export const listToolsInput = z.object({
 const slugSchema = z.string().trim().max(200);
 
 const tagListSchema = z.array(z.string().trim().min(1).max(40)).max(24);
+
+export const toolIdInput = z.object({ id: z.uuid() });
+
+const toolFields = {
+  category: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(999).nullable(),
+  featured: z.boolean(),
+  link: z.url().nullable(),
+  name: z.string().trim().min(1).max(200),
+  published: z.boolean(),
+  slug: slugSchema,
+  sortOrder: z.int().min(0).max(10_000),
+  tags: tagListSchema,
+};
+
+export const createToolInput = z.object({
+  ...toolFields,
+  category: toolFields.category.default("dev"),
+  description: toolFields.description.default(null),
+  featured: toolFields.featured.default(false),
+  link: toolFields.link.default(null),
+  published: toolFields.published.default(true),
+  slug: toolFields.slug.optional(),
+  sortOrder: toolFields.sortOrder.default(0),
+  tags: toolFields.tags.default([]),
+});
+
+export const updateToolInput = z
+  .object(toolFields)
+  .partial()
+  .extend(toolIdInput.shape);
+
+export const friendIdInput = z.object({ id: z.uuid() });
+
+const friendFields = {
+  avatarKey: z.string().trim().max(300).nullable(),
+  avatarUrl: z.url().nullable(),
+  description: z.string().trim().max(999).nullable(),
+  name: z.string().trim().min(1).max(200),
+  published: z.boolean(),
+  slug: slugSchema,
+  sortOrder: z.int().min(0).max(10_000),
+  tags: tagListSchema,
+  url: z.url(),
+};
+
+export const createFriendInput = z.object({
+  ...friendFields,
+  avatarKey: friendFields.avatarKey.default(null),
+  avatarUrl: friendFields.avatarUrl.default(null),
+  description: friendFields.description.default(null),
+  published: friendFields.published.default(true),
+  slug: friendFields.slug.optional(),
+  sortOrder: friendFields.sortOrder.default(0),
+  tags: friendFields.tags.default([]),
+});
+
+export const updateFriendInput = z
+  .object(friendFields)
+  .partial()
+  .extend(friendIdInput.shape);
+
+export const skillIdInput = z.object({ id: z.uuid() });
+
+const skillFields = {
+  category: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(999).nullable(),
+  iconKey: z.string().trim().max(300).nullable(),
+  level: z.int().min(0).max(100),
+  levelLabel: z.string().trim().max(80).nullable(),
+  name: z.string().trim().min(1).max(200),
+  slug: slugSchema,
+  sortOrder: z.int().min(0).max(10_000),
+};
+
+export const createSkillInput = z.object({
+  ...skillFields,
+  category: skillFields.category.default("general"),
+  description: skillFields.description.default(null),
+  iconKey: skillFields.iconKey.default(null),
+  level: skillFields.level.default(0),
+  levelLabel: skillFields.levelLabel.default(null),
+  slug: skillFields.slug.optional(),
+  sortOrder: skillFields.sortOrder.default(0),
+});
+
+export const updateSkillInput = z
+  .object(skillFields)
+  .partial()
+  .extend(skillIdInput.shape);
 
 const imageKeyListSchema = z.array(z.string().trim().min(1).max(300)).max(12);
 
@@ -761,7 +867,7 @@ export const uploadPolicySchema = z.object({
 /* media                                                                       */
 /* -------------------------------------------------------------------------- */
 
-const albumPhotoSchema = z.object({
+export const albumPhotoSchema = z.object({
   albumId: z.int(),
   createdAt: z.date(),
   description: z.string().nullable(),
@@ -796,6 +902,79 @@ export const albumWithPhotosSchema = albumSchema.extend({
   photos: z.array(albumPhotoSchema),
 });
 
+const albumId = z.int().min(1);
+
+const albumFields = {
+  coverKey: z.string().trim().max(300).nullable(),
+  date: z.iso.date().nullable(),
+  description: z.string().trim().max(999).nullable(),
+  published: z.boolean(),
+  slug: slugSchema,
+  sortOrder: z.int().min(0).max(10_000),
+  tags: tagListSchema,
+  title: z.string().trim().min(1).max(200),
+};
+
+export const albumIdInput = z.object({ id: albumId });
+
+export const createAlbumInput = z.object({
+  ...albumFields,
+  coverKey: albumFields.coverKey.default(null),
+  date: albumFields.date.default(null),
+  description: albumFields.description.default(null),
+  published: albumFields.published.default(true),
+  slug: albumFields.slug.optional(),
+  sortOrder: albumFields.sortOrder.default(0),
+  tags: albumFields.tags.default([]),
+});
+
+export const updateAlbumInput = z
+  .object(albumFields)
+  .partial()
+  .extend(albumIdInput.shape);
+
+export const adminAlbumsListInput = z.object({
+  ...adminPagingFields,
+  published: z.boolean().optional(),
+  query: adminQueryField.optional(),
+  sort: z.enum(["date", "created"]).default("date"),
+});
+
+const albumPhotoFields = {
+  description: z.string().trim().max(999).nullable(),
+  height: z.int().min(1).max(100_000).nullable(),
+  imageKey: z.string().trim().min(1).max(300),
+  sortOrder: z.int().min(0).max(10_000),
+  takenAt: z.iso.date().nullable(),
+  thumbKey: z.string().trim().max(300).nullable(),
+  title: z.string().trim().max(200).nullable(),
+  width: z.int().min(1).max(100_000).nullable(),
+};
+
+export const albumPhotoIdInput = z.object({ id: z.uuid() });
+
+export const createAlbumPhotoInput = z.object({
+  ...albumPhotoFields,
+  albumId,
+  description: albumPhotoFields.description.default(null),
+  height: albumPhotoFields.height.default(null),
+  sortOrder: albumPhotoFields.sortOrder.default(0),
+  takenAt: albumPhotoFields.takenAt.default(null),
+  thumbKey: albumPhotoFields.thumbKey.default(null),
+  title: albumPhotoFields.title.default(null),
+  width: albumPhotoFields.width.default(null),
+});
+
+export const updateAlbumPhotoInput = z
+  .object(albumPhotoFields)
+  .partial()
+  .extend(albumPhotoIdInput.shape);
+
+export const reorderAlbumPhotosInput = z.object({
+  albumId,
+  photoIds: z.array(z.uuid()).min(1).max(500),
+});
+
 export const deviceSchema = z.object({
   brand: z.string().nullable(),
   category: z.string(),
@@ -812,6 +991,50 @@ export const deviceSchema = z.object({
   status: z.string(),
   tags: z.array(z.string()),
 });
+
+const deviceSpecsSchema = z
+  .record(z.string().trim().min(1).max(60), z.string().trim().max(300))
+  .refine((specs) => Object.keys(specs).length <= 30, {
+    message: "A device can carry at most 30 specs.",
+  })
+  .nullable();
+
+export const deviceIdInput = z.object({ id: z.uuid() });
+
+const deviceFields = {
+  brand: z.string().trim().max(120).nullable(),
+  category: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(999).nullable(),
+  imageKey: z.string().trim().max(300).nullable(),
+  link: z.url().nullable(),
+  name: z.string().trim().min(1).max(200),
+  published: z.boolean(),
+  slug: slugSchema,
+  sortOrder: z.int().min(0).max(10_000),
+  specs: deviceSpecsSchema,
+  status: z.string().trim().min(1).max(40),
+  tags: tagListSchema,
+};
+
+export const createDeviceInput = z.object({
+  ...deviceFields,
+  brand: deviceFields.brand.default(null),
+  category: deviceFields.category.default("gear"),
+  description: deviceFields.description.default(null),
+  imageKey: deviceFields.imageKey.default(null),
+  link: deviceFields.link.default(null),
+  published: deviceFields.published.default(true),
+  slug: deviceFields.slug.optional(),
+  sortOrder: deviceFields.sortOrder.default(0),
+  specs: deviceFields.specs.default(null),
+  status: deviceFields.status.default("active"),
+  tags: deviceFields.tags.default([]),
+});
+
+export const updateDeviceInput = z
+  .object(deviceFields)
+  .partial()
+  .extend(deviceIdInput.shape);
 
 export const diaryEntrySchema = z.object({
   content: z.string(),
@@ -830,6 +1053,39 @@ export const diaryEntrySchema = z.object({
   weather: z.string().nullable(),
 });
 
+export const diaryEntryIdInput = z.object({ id: z.uuid() });
+
+const diaryFields = {
+  content: z.string().trim().min(1).max(20_000),
+  date: z.iso.date().nullable(),
+  imageKeys: z.array(z.string().trim().min(1).max(300)).max(12),
+  location: z.string().trim().max(120).nullable(),
+  mood: z.string().trim().max(40).nullable(),
+  published: z.boolean(),
+  slug: slugSchema,
+  tags: tagListSchema,
+  title: z.string().trim().max(200).nullable(),
+  weather: z.string().trim().max(40).nullable(),
+};
+
+export const createDiaryEntryInput = z.object({
+  ...diaryFields,
+  date: diaryFields.date.default(null),
+  imageKeys: diaryFields.imageKeys.default([]),
+  location: diaryFields.location.default(null),
+  mood: diaryFields.mood.default(null),
+  published: diaryFields.published.default(true),
+  slug: diaryFields.slug.optional(),
+  tags: diaryFields.tags.default([]),
+  title: diaryFields.title.default(null),
+  weather: diaryFields.weather.default(null),
+});
+
+export const updateDiaryEntryInput = z
+  .object(diaryFields)
+  .partial()
+  .extend(diaryEntryIdInput.shape);
+
 export const timelineEntrySchema = z.object({
   category: z.string(),
   createdAt: z.date(),
@@ -844,6 +1100,37 @@ export const timelineEntrySchema = z.object({
   sortOrder: z.int(),
   title: z.string(),
 });
+
+export const timelineEntryIdInput = z.object({ id: z.uuid() });
+
+const timelineFields = {
+  category: z.string().trim().min(1).max(80),
+  date: z.iso.date().nullable(),
+  description: z.string().trim().max(999).nullable(),
+  highlight: z.boolean(),
+  link: z.url().nullable(),
+  published: z.boolean(),
+  slug: slugSchema,
+  sortOrder: z.int().min(0).max(10_000),
+  title: z.string().trim().min(1).max(200),
+};
+
+export const createTimelineEntryInput = z.object({
+  ...timelineFields,
+  category: timelineFields.category.default("milestone"),
+  date: timelineFields.date.default(null),
+  description: timelineFields.description.default(null),
+  highlight: timelineFields.highlight.default(false),
+  link: timelineFields.link.default(null),
+  published: timelineFields.published.default(true),
+  slug: timelineFields.slug.optional(),
+  sortOrder: timelineFields.sortOrder.default(0),
+});
+
+export const updateTimelineEntryInput = z
+  .object(timelineFields)
+  .partial()
+  .extend(timelineEntryIdInput.shape);
 
 export const listAlbumsInput = z.object({
   tag: z.string().min(1).optional(),

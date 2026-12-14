@@ -38,20 +38,19 @@ jobs:
       # The server validates this at boot: at least 32 characters. CI has no real secret to use.
       BETTER_AUTH_SECRET: ci-only-secret-that-is-long-enough-to-pass
       BETTER_AUTH_URL: http://localhost:3200
-      SERVER_URL: http://localhost:3201
       E2E_TELEMETRY_DISABLED: "1"
       TURBO_TELEMETRY_DISABLED: "1"
       # Remote cache is optional: with no token Turborepo simply runs without it.
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
       TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # A full history lets `turbo run <task> --affected` compare against the base branch when
           # the repository grows enough for a partial run to pay off.
           fetch-depth: 0
 
-      - uses: pnpm/setup@v3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           cache: true
           install: false
@@ -64,8 +63,15 @@ jobs:
         # stays on locally, where new versions are actually chosen.
         run: pnpm install --frozen-lockfile --config.minimumReleaseAge=0
 
+      - name: Audit dependencies
+        # The lockfile is clean at every severity; any new advisory blocks the pipeline.
+        run: pnpm run audit
+
       - name: Install the end-to-end browser
         run: pnpm --filter @hataraku/web exec e2e-web install chromium
+
+      - name: Check Expo project alignment
+        run: pnpm --filter @hataraku/mobile run doctor
 
       # The same sequence the local gate runs (`pnpm run ready`). `vp check`, `vp test` and `knip`
       # are single repo-wide invocations, so they stay direct rather than becoming package tasks.
@@ -82,7 +88,7 @@ jobs:
         run: pnpm run check:compat
 
       - name: Look for unused code and dependencies
-        run: pnpm exec knip
+        run: pnpm run knip
 
       - name: Unit and integration tests
         run: pnpm exec vp test
@@ -92,3 +98,6 @@ jobs:
 
       - name: Build
         run: pnpm exec turbo run build
+
+      - name: Export the mobile bundles
+        run: pnpm run build:mobile

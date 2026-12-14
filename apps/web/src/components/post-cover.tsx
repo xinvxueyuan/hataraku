@@ -12,6 +12,8 @@ interface PostCoverProps {
   className?: string;
   aspectClassName?: string;
   coverKey: string | null;
+  /** The first cover on a page is usually the LCP image. */
+  preload?: boolean;
   /** Rendered width hint for the browser's image selection. */
   sizes: string;
   title: string;
@@ -24,6 +26,7 @@ export const PostCover = ({
   aspectClassName = "aspect-video",
   className = "",
   coverKey,
+  preload = false,
   sizes,
   title,
 }: PostCoverProps) => {
@@ -33,7 +36,7 @@ export const PostCover = ({
 
   return (
     <div
-      className={`bg-muted relative overflow-hidden rounded-lg border ${aspectClassName} ${className}`}
+      className={`bg-muted relative overflow-hidden rounded-lg border print:hidden ${aspectClassName} ${className}`}
       data-slot="post-cover"
     >
       <MediaImage
@@ -41,6 +44,7 @@ export const PostCover = ({
         assetKey={coverKey}
         className="object-cover"
         fill
+        preload={preload}
         sizes={sizes}
       />
     </div>

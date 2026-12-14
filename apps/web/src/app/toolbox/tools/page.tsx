@@ -1,11 +1,16 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
 
+import { pageMetadata } from "#src/components/page-metadata.ts";
+import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
+import { JsonLd } from "#src/components/structured-data.tsx";
 import { ToolboxSection } from "#src/components/toolbox-section.tsx";
+import { toolCategoryLabel } from "#src/lib/content-labels.ts";
+import { collectionPageSchema } from "#src/lib/structured-data.ts";
+import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -15,19 +20,17 @@ import { serverCall } from "#src/server/query.ts";
  * where to go instead of disappearing from the hub.
  */
 
-export const metadata: Metadata = {
-  description: "日常使用的软件、终端与编辑器。",
-  title: "工具",
+export const generateMetadata = async () => {
+  const metadata = await pageMetadata({
+    description: "日常使用的软件、终端与编辑器。",
+    path: "/toolbox/tools",
+    title: "工具",
+  });
+
+  return metadata;
 };
 
 const PAGE_SIZE = 12;
-
-const CATEGORY_LABELS = new Map([
-  ["design", "设计"],
-  ["devtools", "开发工具"],
-  ["editor", "编辑器"],
-  ["terminal", "终端"],
-]);
 
 type Tool = Awaited<
   ReturnType<typeof serverCall.content.tools.list>
@@ -47,12 +50,13 @@ const hrefFor = (page: number): string =>
   page <= 1 ? "/toolbox/tools" : `/toolbox/tools?page=${page}`;
 
 const ToolCard = ({ tool }: { tool: Tool }) => (
-  <article className="flex h-full flex-col gap-2 rounded-xl border p-4">
+  <article
+    className="flex h-full scroll-mt-24 flex-col gap-2 rounded-xl border p-4"
+    id={`tool-${tool.slug}`}
+  >
     <div className="flex flex-wrap items-start justify-between gap-2">
       <h2 className="font-medium">{tool.name}</h2>
-      <Badge variant="outline">
-        {CATEGORY_LABELS.get(tool.category) ?? tool.category}
-      </Badge>
+      <Badge variant="outline">{toolCategoryLabel(tool.category)}</Badge>
     </div>
     {tool.description === null ? null : (
       <p className="text-muted-foreground text-sm">{tool.description}</p>
@@ -85,43 +89,66 @@ const ToolsPage = async ({ searchParams }: PageProps) => {
   const { page: rawPage } = await searchParams;
   const page = readPage(rawPage);
 
-  const tools = await serverCall.content.tools.list({
-    page,
-    pageSize: PAGE_SIZE,
-  });
+  const [tools, origin] = await Promise.all([
+    serverCall.content.tools.list({ page, pageSize: PAGE_SIZE }),
+    siteOrigin(),
+  ]);
+
+  const url = absoluteUrl(origin, "/toolbox/tools");
+
+  const graph: JsonLdDocument = {
+    "@context": "https://schema.org",
+    "@graph": [
+      collectionPageSchema({
+        description: "日常在用的软件、终端与编辑器。",
+        items: tools.items.map((tool) => ({
+          name: tool.name,
+          url: `${url}#tool-${tool.slug}`,
+        })),
+        locale: SITE_LOCALE,
+        origin,
+        title: "工具",
+        totalItems: tools.total,
+        url,
+      }),
+    ],
+  };
 
   return (
-    <ToolboxSection
-      count={`共 ${tools.total} 个工具`}
-      description="日常在用的软件、终端与编辑器，按用途分组。"
-      empty={
-        <p className="text-muted-foreground rounded-lg border border-dashed p-6">
-          还没有收录工具。把常用的软件与命令整理进来后，它们会出现在这里——先去{" "}
-          <Link className={`${focusRing} underline`} href="/projects">
-            项目
-          </Link>{" "}
-          看看现在在做什么。
-        </p>
-      }
-      footer={
-        <Pager
-          currentPage={tools.page}
-          hrefFor={hrefFor}
-          label="工具分页"
-          totalPages={tools.totalPages}
-        />
-      }
-      hasItems={tools.items.length > 0}
-      title="工具"
-    >
-      <ul className="grid gap-4 sm:grid-cols-2" data-slot="tool-list">
-        {tools.items.map((tool) => (
-          <li key={tool.id}>
-            <ToolCard tool={tool} />
-          </li>
-        ))}
-      </ul>
-    </ToolboxSection>
+    <>
+      <JsonLd data={graph} />
+      <ToolboxSection
+        count={`共 ${tools.total} 个工具`}
+        description="日常在用的软件、终端与编辑器，按排序权重展示。"
+        empty={
+          <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+            还没有收录工具。把常用的软件与命令整理进来后，它们会出现在这里——先去{" "}
+            <Link className={`${focusRing} underline`} href="/projects">
+              项目
+            </Link>{" "}
+            看看现在在做什么。
+          </p>
+        }
+        footer={
+          <Pager
+            currentPage={tools.page}
+            hrefFor={hrefFor}
+            label="工具分页"
+            totalPages={tools.totalPages}
+          />
+        }
+        hasItems={tools.items.length > 0}
+        title="工具"
+      >
+        <ul className="grid gap-4 sm:grid-cols-2" data-slot="tool-list">
+          {tools.items.map((tool) => (
+            <li key={tool.id}>
+              <ToolCard tool={tool} />
+            </li>
+          ))}
+        </ul>
+      </ToolboxSection>
+    </>
   );
 };
 

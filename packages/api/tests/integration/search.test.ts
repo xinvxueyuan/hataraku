@@ -5,7 +5,7 @@ import { posts } from "@hataraku/db/schema/posts";
 
 import { createSearchIndex } from "#src/search/orama.ts";
 
-import { createClient, db } from "../support/api.ts";
+import { createClient, db, signUp } from "../support/api.ts";
 import { seedBlog } from "../support/fixtures.ts";
 
 const client = createClient();
@@ -82,7 +82,8 @@ describe("search.query", () => {
     const result = await client.search.query({ pageSize: 1, q: "React" });
 
     expect(result.items[0]?.rank).toBeGreaterThan(0);
-    expect(result.items[0]?.id).toBeTypeOf("number");
+    expect(result.items[0]?.id).toBeTypeOf("string");
+    expect(result.items[0]?.postId).toBeTypeOf("number");
     expect(result.items[0]).toMatchObject({ slug: "rsc", slugOnly: false });
     expect(result).toMatchObject({ page: 1, pageSize: 1, totalPages: 1 });
   });
@@ -131,7 +132,7 @@ describe("search.query", () => {
       const result = await client.search.query({ q: token });
 
       const hits = result.items.filter((item) =>
-        rows.some((row) => row.id === item.id)
+        rows.some((row) => String(row.id) === item.id)
       );
 
       expect(hits).toHaveLength(2);
@@ -165,6 +166,389 @@ describe("search.query", () => {
 
     expect(result.items).toStrictEqual([]);
     expect(result.total).toBe(1);
+  });
+
+  it("finds a micro note and reports its kind", async () => {
+    const result = await client.search.query({ q: "Nujabes" });
+    const note = result.items.find((item) => item.kind === "note");
+
+    expect(note).toMatchObject({
+      kind: "note",
+      postId: null,
+      slug: "micro-music",
+    });
+  });
+
+  it("finds a micro note by its music metadata", async () => {
+    const result = await client.search.query({ q: "Luv(sic) Part 3" });
+
+    const note = result.items.find(
+      (item) => item.kind === "note" && item.slug === "micro-music"
+    );
+
+    expect(note?.snippet?.text).toContain("Luv(sic) Part 3");
+  });
+
+  it("finds a project and reports its kind", async () => {
+    const result = await client.search.query({ q: "Murmur" });
+    const project = result.items.find((item) => item.kind === "project");
+
+    expect(project).toMatchObject({
+      kind: "project",
+      postId: null,
+      slug: "murmur",
+    });
+  });
+
+  it("finds a tool and reports its kind", async () => {
+    const result = await client.search.query({ q: "Figma" });
+    const tool = result.items.find((item) => item.kind === "tool");
+
+    expect(tool).toMatchObject({
+      kind: "tool",
+      postId: null,
+      slug: "figma",
+    });
+  });
+
+  it("finds a device by a spec line", async () => {
+    const result = await client.search.query({ q: "M4 Pro" });
+    const device = result.items.find((item) => item.kind === "device");
+
+    expect(device).toMatchObject({
+      kind: "device",
+      postId: null,
+      slug: "macbook",
+    });
+  });
+
+  it("finds a skill and reports its kind", async () => {
+    const result = await client.search.query({ q: "TypeScript" });
+    const skill = result.items.find((item) => item.kind === "skill");
+
+    expect(skill).toMatchObject({
+      kind: "skill",
+      postId: null,
+      slug: "typescript",
+    });
+  });
+
+  it("finds a friend and reports its kind", async () => {
+    const result = await client.search.query({ q: "张三" });
+    const friend = result.items.find((item) => item.kind === "friend");
+
+    expect(friend).toMatchObject({
+      kind: "friend",
+      postId: null,
+      slug: "zhangsan",
+    });
+  });
+
+  it("finds an album and carries the numeric id its route needs", async () => {
+    const result = await client.search.query({ q: "日本 2026" });
+    const album = result.items.find((item) => item.kind === "album");
+
+    expect(album?.albumId).toBeTypeOf("number");
+    expect(album).toMatchObject({
+      kind: "album",
+      postId: null,
+      slug: "japan",
+    });
+  });
+
+  it("finds an album by a photo caption", async () => {
+    const result = await client.search.query({ q: "第一天" });
+    const album = result.items.find((item) => item.kind === "album");
+
+    expect(album).toMatchObject({ kind: "album", slug: "japan" });
+  });
+
+  it("finds a changelog release by version and by change text", async () => {
+    const byVersion = await client.search.query({ q: "v3.0" });
+    const byChange = await client.search.query({ q: "斜切 Hero" });
+
+    expect(
+      byVersion.items.find((item) => item.kind === "changelog")
+    ).toMatchObject({ kind: "changelog", slug: "v3" });
+    expect(
+      byChange.items.find((item) => item.kind === "changelog")
+    ).toMatchObject({ kind: "changelog", slug: "v3" });
+  });
+
+  it("finds a timeline entry and reports its kind", async () => {
+    const result = await client.search.query({ q: "搬了新家" });
+    const entry = result.items.find((item) => item.kind === "timeline");
+
+    expect(entry).toMatchObject({
+      kind: "timeline",
+      postId: null,
+      slug: "moved",
+    });
+  });
+
+  it("finds a diary entry and reports its kind", async () => {
+    const result = await client.search.query({ q: "流场调好了" });
+    const entry = result.items.find((item) => item.kind === "diary");
+
+    expect(entry).toMatchObject({
+      kind: "diary",
+      postId: null,
+      slug: "diary-1",
+    });
+  });
+
+  it("rebuilds the index after a micro note is edited", async () => {
+    const owner = await signUp();
+    const oldToken = `old${crypto.randomUUID().slice(0, 8)}`;
+    const newToken = `new${crypto.randomUUID().slice(0, 8)}`;
+
+    const created = await owner.content.micro.create({
+      content: oldToken,
+      published: true,
+    });
+
+    const before = await client.search.query({ q: oldToken });
+    expect(before.items.some((hit) => hit.id === created.id)).toBeTruthy();
+
+    await owner.content.micro.update({ content: newToken, id: created.id });
+
+    const old = await client.search.query({ q: oldToken });
+    expect(old.items.some((hit) => hit.id === created.id)).toBeFalsy();
+
+    const after = await client.search.query({ q: newToken });
+    expect(after.items.some((hit) => hit.id === created.id)).toBeTruthy();
+
+    await owner.content.micro.remove({ id: created.id });
+  });
+
+  it("rebuilds the index after a toolbox row is edited", async () => {
+    const owner = await signUp();
+    const oldToken = `oldt${crypto.randomUUID().slice(0, 8)}`;
+    const newToken = `newt${crypto.randomUUID().slice(0, 8)}`;
+
+    const created = await owner.content.tools.create({
+      category: "dev",
+      description: oldToken,
+      name: `Tool ${oldToken}`,
+      published: true,
+    });
+
+    const before = await client.search.query({ q: oldToken });
+    expect(before.items.some((hit) => hit.id === created.id)).toBeTruthy();
+
+    await owner.content.tools.update({
+      description: newToken,
+      id: created.id,
+      name: `Tool ${newToken}`,
+    });
+
+    const old = await client.search.query({ q: oldToken });
+    expect(old.items.some((hit) => hit.id === created.id)).toBeFalsy();
+
+    const after = await client.search.query({ q: newToken });
+    expect(after.items.some((hit) => hit.id === created.id)).toBeTruthy();
+
+    await owner.content.tools.remove({ id: created.id });
+  });
+
+  it("rebuilds the index after an album is edited", async () => {
+    const owner = await signUp();
+    const oldToken = `olda${crypto.randomUUID().slice(0, 8)}`;
+    const newToken = `newa${crypto.randomUUID().slice(0, 8)}`;
+
+    const created = await owner.media.albums.create({
+      date: "2026-01-01",
+      description: oldToken,
+      published: true,
+      title: `Album ${oldToken}`,
+    });
+
+    const before = await client.search.query({ q: oldToken });
+    expect(
+      before.items.some(
+        (hit) => hit.kind === "album" && hit.albumId === created.id
+      )
+    ).toBeTruthy();
+
+    await owner.media.albums.update({
+      description: newToken,
+      id: created.id,
+      title: `Album ${newToken}`,
+    });
+
+    const old = await client.search.query({ q: oldToken });
+    expect(
+      old.items.some(
+        (hit) => hit.kind === "album" && hit.albumId === created.id
+      )
+    ).toBeFalsy();
+
+    const after = await client.search.query({ q: newToken });
+    expect(
+      after.items.some(
+        (hit) => hit.kind === "album" && hit.albumId === created.id
+      )
+    ).toBeTruthy();
+
+    await owner.media.albums.remove({ id: created.id });
+  });
+
+  it("rebuilds the index after an album photo caption is edited", async () => {
+    const owner = await signUp();
+    const oldToken = `oldp${crypto.randomUUID().slice(0, 8)}`;
+    const newToken = `newp${crypto.randomUUID().slice(0, 8)}`;
+
+    const album = await owner.media.albums.create({
+      date: "2026-01-01",
+      published: true,
+      title: `Photo album ${crypto.randomUUID().slice(0, 8)}`,
+    });
+
+    const photo = await owner.media.albums.photos.create({
+      albumId: album.id,
+      imageKey: "albums/test/caption.webp",
+      title: oldToken,
+    });
+
+    const before = await client.search.query({ q: oldToken });
+    expect(
+      before.items.some(
+        (hit) => hit.kind === "album" && hit.albumId === album.id
+      )
+    ).toBeTruthy();
+
+    await owner.media.albums.photos.update({
+      id: photo.id,
+      title: newToken,
+    });
+
+    const old = await client.search.query({ q: oldToken });
+    expect(
+      old.items.some((hit) => hit.kind === "album" && hit.albumId === album.id)
+    ).toBeFalsy();
+
+    const after = await client.search.query({ q: newToken });
+    expect(
+      after.items.some(
+        (hit) => hit.kind === "album" && hit.albumId === album.id
+      )
+    ).toBeTruthy();
+
+    await owner.media.albums.remove({ id: album.id });
+  });
+
+  it("rebuilds the index after a changelog entry is edited", async () => {
+    const owner = await signUp();
+    const oldToken = `oldc${crypto.randomUUID().slice(0, 8)}`;
+    const newToken = `newc${crypto.randomUUID().slice(0, 8)}`;
+
+    const created = await owner.content.changelog.create({
+      changes: [oldToken],
+      releasedAt: "2026-01-01",
+      version: `chg-${crypto.randomUUID().slice(0, 8)}`,
+    });
+
+    const before = await client.search.query({ q: oldToken });
+    expect(
+      before.items.some(
+        (hit) => hit.kind === "changelog" && hit.slug === created.slug
+      )
+    ).toBeTruthy();
+
+    await owner.content.changelog.update({
+      changes: [newToken],
+      id: created.id,
+    });
+
+    const old = await client.search.query({ q: oldToken });
+    expect(
+      old.items.some(
+        (hit) => hit.kind === "changelog" && hit.slug === created.slug
+      )
+    ).toBeFalsy();
+
+    const after = await client.search.query({ q: newToken });
+    expect(
+      after.items.some(
+        (hit) => hit.kind === "changelog" && hit.slug === created.slug
+      )
+    ).toBeTruthy();
+
+    await owner.content.changelog.remove({ id: created.id });
+  });
+
+  it("rebuilds the index after a timeline entry is edited", async () => {
+    const owner = await signUp();
+    const oldToken = `oldt${crypto.randomUUID().slice(0, 8)}`;
+    const newToken = `newt2${crypto.randomUUID().slice(0, 8)}`;
+
+    const created = await owner.media.timeline.create({
+      date: "2026-01-01",
+      description: oldToken,
+      published: true,
+      title: `Timeline ${crypto.randomUUID().slice(0, 8)}`,
+    });
+
+    const before = await client.search.query({ q: oldToken });
+    expect(
+      before.items.some(
+        (hit) => hit.kind === "timeline" && hit.id === created.id
+      )
+    ).toBeTruthy();
+
+    await owner.media.timeline.update({
+      description: newToken,
+      id: created.id,
+    });
+
+    const old = await client.search.query({ q: oldToken });
+    expect(
+      old.items.some((hit) => hit.kind === "timeline" && hit.id === created.id)
+    ).toBeFalsy();
+
+    const after = await client.search.query({ q: newToken });
+    expect(
+      after.items.some(
+        (hit) => hit.kind === "timeline" && hit.id === created.id
+      )
+    ).toBeTruthy();
+
+    await owner.media.timeline.remove({ id: created.id });
+  });
+
+  it("rebuilds the index after a diary entry is edited", async () => {
+    const owner = await signUp();
+    const oldToken = `oldd${crypto.randomUUID().slice(0, 8)}`;
+    const newToken = `newd${crypto.randomUUID().slice(0, 8)}`;
+
+    const created = await owner.media.diary.create({
+      content: oldToken,
+      date: "2026-01-01",
+      published: true,
+      title: `Diary ${crypto.randomUUID().slice(0, 8)}`,
+    });
+
+    const before = await client.search.query({ q: oldToken });
+    expect(
+      before.items.some((hit) => hit.kind === "diary" && hit.id === created.id)
+    ).toBeTruthy();
+
+    await owner.media.diary.update({
+      content: newToken,
+      id: created.id,
+    });
+
+    const old = await client.search.query({ q: oldToken });
+    expect(
+      old.items.some((hit) => hit.kind === "diary" && hit.id === created.id)
+    ).toBeFalsy();
+
+    const after = await client.search.query({ q: newToken });
+    expect(
+      after.items.some((hit) => hit.kind === "diary" && hit.id === created.id)
+    ).toBeTruthy();
+
+    await owner.media.diary.remove({ id: created.id });
   });
 
   it("rejects a page size above the cap", async () => {
@@ -221,11 +605,13 @@ describe("search.query", () => {
     expect(text).not.toContain("<mark");
   });
 
-  it("indexes published, non-draft posts only", async () => {
+  it("indexes published content from every collection", async () => {
     const { documentCount } = await createSearchIndex(db);
 
-    // rsc, oklch and existence are published; the draft post is not.
-    expect(documentCount).toBe(3);
+    // Three posts, two notes, two diary entries, two projects, two albums, two releases, two
+    // timeline entries and two rows on each of the four toolbox shelves; the draft post is not
+    // indexed.
+    expect(documentCount).toBe(23);
   });
 
   it("strips Markdown from the indexed body before building a snippet", async () => {

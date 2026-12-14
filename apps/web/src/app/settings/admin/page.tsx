@@ -20,27 +20,60 @@ const AdminIndexPage = async () => {
   let forbidden = false;
 
   let counts: {
+    albums: number;
     changelog: number;
+    diary: number;
+    devices: number;
     drafts: number;
+    friends: number;
     micro: number;
     posts: number;
     projects: number;
+    skills: number;
+    timeline: number;
+    tools: number;
   } | null = null;
 
   try {
-    const [postStats, micro, projects, changelog] = await Promise.all([
+    const [
+      postStats,
+      micro,
+      diary,
+      projects,
+      changelog,
+      albums,
+      timeline,
+      tools,
+      devices,
+      skills,
+      friends,
+    ] = await Promise.all([
       serverCall.posts.adminStats(),
       serverCall.content.micro.adminList({ pageSize: 1 }),
+      serverCall.media.diary.adminList(),
       serverCall.content.projects.adminList({ pageSize: 1 }),
       serverCall.content.changelog.adminList({ pageSize: 1 }),
+      serverCall.media.albums.adminList({ pageSize: 1 }),
+      serverCall.media.timeline.adminList(),
+      serverCall.content.tools.adminList(),
+      serverCall.media.devices.adminList(),
+      serverCall.content.skills.adminList(),
+      serverCall.content.friends.adminList(),
     ]);
 
     counts = {
+      albums: albums.total,
       changelog: changelog.total,
+      devices: devices.length,
+      diary: diary.length,
       drafts: postStats.drafts,
+      friends: friends.length,
       micro: micro.total,
       posts: postStats.total,
       projects: projects.total,
+      skills: skills.length,
+      timeline: timeline.length,
+      tools: tools.length,
     };
   } catch (error) {
     if (isForbidden(error)) {
@@ -68,6 +101,12 @@ const AdminIndexPage = async () => {
       label: "微言",
     },
     {
+      count: `${counts.diary} 条`,
+      description: "按日期记录的生活片段，含心情、天气、地点与图片。",
+      href: "/settings/admin/diary",
+      label: "日记",
+    },
+    {
       count: `${counts.projects} 个`,
       description: "项目与实验，含状态、排序和封面。",
       href: "/settings/admin/projects",
@@ -78,6 +117,42 @@ const AdminIndexPage = async () => {
       description: "版本记录，发版时记一条。",
       href: "/settings/admin/changelog",
       label: "更新日志",
+    },
+    {
+      count: `${counts.albums} 本`,
+      description: "影像集与照片，含封面、拍摄日期和画廊顺序。",
+      href: "/settings/admin/albums",
+      label: "相册",
+    },
+    {
+      count: `${counts.timeline} 条`,
+      description: "关于页的时间线，记录里程碑、生活与项目节点。",
+      href: "/settings/admin/timeline",
+      label: "时间线",
+    },
+    {
+      count: `${counts.tools} 个`,
+      description: "日常在用的软件、终端与编辑器。",
+      href: "/settings/admin/tools",
+      label: "工具",
+    },
+    {
+      count: `${counts.devices} 台`,
+      description: "手边的机器，连同照片、规格与状态。",
+      href: "/settings/admin/devices",
+      label: "设备",
+    },
+    {
+      count: `${counts.skills} 项`,
+      description: "按分类整理的技术栈与熟练度。",
+      href: "/settings/admin/skills",
+      label: "技能",
+    },
+    {
+      count: `${counts.friends} 位`,
+      description: "常读的站点与写字的人，含头像和标签。",
+      href: "/settings/admin/friends",
+      label: "友链",
     },
     {
       count: null,

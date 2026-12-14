@@ -1,6 +1,5 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "cn";
 
 import {
   cappedRadius,
@@ -11,6 +10,7 @@ import {
   iconSizes,
   invalidState,
 } from "../lib/recipes.ts";
+import { cn } from "../lib/utils.ts";
 
 const buttonVariants = cva(
   `group/button ${focusRing} ${invalidState} inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform] select-none active:not-aria-[haspopup]:translate-y-px motion-reduce:active:translate-y-0 ${disabledState} ${iconSizing}`,

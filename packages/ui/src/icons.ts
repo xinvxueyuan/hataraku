@@ -29,10 +29,18 @@ export {
 } from "lucide-react";
 
 /* Navigation and disclosure. */
-export { ChevronDown, ChevronRight, Menu } from "lucide-react";
+export {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  Menu,
+} from "lucide-react";
 
 /* Actions and appearance. */
-export { Copy, Moon, Sun, Trash2 } from "lucide-react";
+export { Copy, Moon, Share2, Sun, Trash2, X } from "lucide-react";
 
 /* Entities the site writes about. */
 export { FolderGit2, Images, Smartphone, UserRound } from "lucide-react";

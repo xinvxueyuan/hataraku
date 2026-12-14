@@ -119,7 +119,7 @@ export const loadAllRows = async <T extends { id: string }>(
 };
 
 export const absoluteUrl = (origin: string, path: string): string =>
-  origin + (path.startsWith("/") ? path : "/" + path);
+  origin + (path.startsWith("/") ? path : `/${path}`);
 
 const XML_ENTITIES = new Map([
   ["&", "&amp;"],
@@ -235,7 +235,10 @@ export const dateOnly = (date: Date): string => {
 const stripMarkdown = (markdown: string): string =>
   markdown
     .replaceAll(/```[\s\S]*?```/gu, " ")
-    .replaceAll(/`[^`]*`/gu, " ")
+    // Inline code carries meaning in prose (`assetUrl`, `ImageGallery`); strip the backticks and
+    // keep the text so an excerpt does not lose the noun the sentence depends on.
+    .replaceAll(/`(?<code>[^`]*)`/gu, "$<code>")
+    .replaceAll("`", "")
     .replaceAll(/!\[[^\]]*\]\([^)]*\)/gu, " ")
     .replaceAll(/\[(?<label>[^\]]*)\]\([^)]*\)/gu, "$<label>")
     .replaceAll(/^\s{0,3}(?:#{1,6}|>|[-*+]|\d+\.)\s+/gmu, "")

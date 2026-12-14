@@ -15,6 +15,8 @@
 
 **改外观 = 只改这个文件里的令牌值**（必要时加一条令牌 + 一条桥）。不改组件、不改应用页面。
 
+自定义字号 token（例如 `--text-control`）还要在 `packages/ui/src/lib/utils.ts` 的 `createCn` 字体组里登记。类名合并器不认识的自定义 `text-*` 会被当成文字颜色，从而吞掉同一控件上的 `text-primary-foreground`；登记一次，所有原语就共享同一条规则。
+
 ## 2. 两个包的职责
 
     @hataraku/ui         令牌 + primitive + 行为配方（cva recipes）
@@ -54,7 +56,7 @@ node scripts/check-design.mjs（CI 里是 pnpm run check:design）检查三类�
 
 - packages/ui/src/styles/globals.css：令牌定义文件，原始颜色本来就该在这里；
 - apps/web/src/app/api/og/route.tsx：satori 渲染 1200×630 分享卡，只接受 inline style，没有 Tailwind/CSS 变量管线，因此必须写字面色；
-- 已有但待令牌化的少量值（text-[0.8rem]、rounded-[4px]、min-w-[96px]、ring-[3px] 等）：脚本里以「文件 + 精确类名 + 原因」列在 VALUE_ALLOWLIST，H53 负责替换；**不要**在别处复制这些值；
+- 视觉值（字号、圆角、描边宽度等）一律走令牌或 Tailwind 尺度（如 `min-w-24`、`ring-3`），脚本不再保留「待令牌化」的值例外；**不要**在现场新增原始值；
 - 响应式外壳的宽度/高度（如 w-[min(56rem,calc(100vw-2rem))]、h-[420px]）：布局几何，不属于视觉主题，按文件+类名显式列在 allowlist；
 - 布局几何 utility（grid-cols-[...]、aspect-[...]、min-h/max-h、left、scale 等）全局允许，因为换主题不需要改它们；
 - 令牌表达式（bg-[color-mix(...var(--secondary)...)]、rounded-[min(var(--radius-md),...)]）全局允许，因为最终值仍来自令牌。

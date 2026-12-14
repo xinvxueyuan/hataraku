@@ -12,6 +12,7 @@ import {
   FormActions,
   FormFailure,
   firstFailure,
+  useUnsavedChanges,
 } from "#src/components/admin-form-parts.tsx";
 import type { AnalyticsSettings } from "#src/components/site-analytics-settings.ts";
 import { api } from "#src/lib/api.ts";
@@ -215,6 +216,12 @@ export const SiteProfileForm = ({
         router.refresh();
       },
     })
+  );
+
+  const unsaved = useUnsavedChanges(
+    JSON.stringify(form),
+    update.isPending,
+    update.isSuccess
   );
 
   const save = (event: SubmitEvent<HTMLFormElement>) => {
@@ -499,7 +506,11 @@ export const SiteProfileForm = ({
       {saved ? (
         <output className="text-sm font-medium">站点资料已保存。</output>
       ) : null}
-      <FormActions isSaving={update.isPending} submitLabel="保存站点资料" />
+      <FormActions
+        dirty={unsaved}
+        isSaving={update.isPending}
+        submitLabel="保存站点资料"
+      />
     </form>
   );
 };

@@ -5,12 +5,18 @@ import { secureHeaders } from "hono/secure-headers";
 
 import { auth } from "#src/context.ts";
 import { openApi, rpc } from "#src/orpc.ts";
+import { publicCors } from "#src/public-cors.ts";
 
 const authHandler = async (c: Context) => await auth.handler(c.req.raw);
 
 export const app = new Hono()
   .use(logger())
   .use(secureHeaders())
+  .use(publicCors)
+  .use("/rpc/*", async (c, next) => {
+    await next();
+    c.header("cache-control", "no-store");
+  })
   .on(["GET", "POST"], "/api/auth/*", authHandler)
   .all("/rpc/*", rpc)
   .all("/api/*", openApi);

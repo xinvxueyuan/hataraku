@@ -11,6 +11,7 @@ export interface DocLink {
   section?: string;
   slug: string;
   title: string;
+  updatedAt?: string;
 }
 
 const DEFAULT_SECTION = "入门";

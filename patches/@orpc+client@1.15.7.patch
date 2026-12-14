@@ -1,0 +1,12 @@
+diff --git a/dist/index.mjs b/dist/index.mjs
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -66,6 +66,7 @@ function createORPCClient(link, options = {}) {
+ function createORPCClient(link, options = {}) {
+   const path = options.path ?? [];
+-  const procedureClient = async (...[input, options2 = {}]) => {
++  const procedureClient = async (...args) => {
++    const [input, options2 = {}] = args;
+     return await link.call(path, input, resolveFriendlyClientOptions(options2));
+   };
+   const recursive = new Proxy(procedureClient, {

@@ -7,13 +7,36 @@ permissions:
   contents: read
 
 jobs:
+  preflight:
+    name: require green CI
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Require a successful CI run for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          runs="$(gh api \
+            "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${SHA}" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')"
+          if [ "$runs" -eq 0 ]; then
+            echo "CI has not succeeded for ${SHA}; refusing to deploy."
+            exit 1
+          fi
+
   build:
     name: build standalone
+    needs: preflight
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/setup@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           cache: true
           install: false
@@ -24,7 +47,13 @@ jobs:
         run: pnpm run check
       - name: Build web
         env:
-          NEXT_PUBLIC_SITE_URL: https://blog.hikarilink.org
+          # robots.txt is pre-rendered, so the origin must exist at build time. The runtime auth
+          # and database configuration stays in the VPS environment file.
+          BETTER_AUTH_URL: https://blog.hikarilink.org
+          # Next validates the whole web env while generating static routes. These build-only
+          # values are never connected to a database; the real ones live on the VPS.
+          BETTER_AUTH_SECRET: deploy-build-only-secret-that-is-long-enough
+          DATABASE_URL: postgres://build:build@127.0.0.1:5432/build
           NEXT_PUBLIC_MEDIA_BASE_URL: https://cdn.hikarilink.org
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
         run: pnpm --filter @hataraku/web build
@@ -38,7 +67,7 @@ jobs:
           cp -a apps/web/.next/static release/apps/web/.next/static
           cp -a apps/web/public release/apps/web/public
           tar -czf release.tgz -C release .
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: standalone
           path: release.tgz
@@ -51,7 +80,7 @@ jobs:
     timeout-minutes: 15
     environment: production
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: standalone
       - name: Install deploy key
@@ -74,3 +103,41 @@ jobs:
           ssh "$VPS_USER@$VPS_HOST" "mkdir -p /srv/hataraku/releases/$SHA"
           rsync -az release.tgz "$VPS_USER@$VPS_HOST:/srv/hataraku/releases/$SHA/"
           ssh "$VPS_USER@$VPS_HOST" "sudo /usr/local/bin/hataraku-deploy $SHA"
+
+  smoke:
+    name: smoke test the switch
+    needs: deploy
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    env:
+      SITE_URL: https://blog.hikarilink.org
+    steps:
+      - name: Wait for the public endpoints
+        run: |
+          set -euo pipefail
+          for path in \
+            /api/health \
+            /api/openapi.json \
+            / \
+            /rss.xml \
+            /atom.xml \
+            /feed.json \
+            /notes/feed.xml \
+            /diary/feed.xml \
+            /llms.txt \
+            /manifest.webmanifest \
+            /favicon.ico \
+            /turnstile
+          do
+            curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors \
+              "$SITE_URL$path" > /dev/null
+          done
+          robots="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors "$SITE_URL/robots.txt")"
+          printf '%s\n' "$robots" | grep -F "Sitemap: $SITE_URL/sitemap.xml"
+          sitemap="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors "$SITE_URL/sitemap.xml")"
+          printf '%s\n' "$sitemap" | grep -F "<urlset"
+          headers="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors -D - -o /dev/null "$SITE_URL/")"
+          printf '%s\n' "$headers" | grep -Eiq '^content-security-policy:.*nonce-'
+          printf '%s\n' "$headers" | grep -Eiq '^origin-agent-cluster: ?1'
+          printf '%s\n' "$headers" | grep -Eiq '^cross-origin-opener-policy: same-origin'
+          printf '%s\n' "$headers" | grep -Eiq '^x-content-type-options: nosniff'

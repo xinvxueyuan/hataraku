@@ -41,6 +41,7 @@ export const albums = snakeCase.table(
   (table) => [
     index("albums_date_idx").on(table.date),
     index("albums_sort_order_idx").on(table.sortOrder),
+    index("albums_tags_idx").using("gin", table.tags),
     uniqueIndex("albums_slug_key")
       .on(table.slug)
       .where(sql`${table.slug} is not null`),

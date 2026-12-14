@@ -8,9 +8,8 @@
  * caller sends it directly (that difference is pinned by the integration tests).
  */
 
-const firstValue = (
-  value: string | string[] | undefined
-): string | undefined => (Array.isArray(value) ? value[0] : value);
+const firstValue = (value: string | string[] | undefined): string | undefined =>
+  Array.isArray(value) ? value[0] : value;
 
 /** The search term, trimmed and bounded; an empty box means "no search". */
 export const readAdminQuery = (

@@ -1,10 +1,10 @@
 "use client";
 
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
-import { cn } from "cn";
 
 import { Check } from "../icons.ts";
 import { disabledState, focusRing, invalidState } from "../lib/recipes.ts";
+import { cn } from "../lib/utils.ts";
 
 function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
   return (

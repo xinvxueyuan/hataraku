@@ -186,6 +186,7 @@ export const seedBlog = async (db: Database) => {
       published: true,
       publishedAt: new Date("2026-07-18T00:00:00Z"),
       slug: "micro-text",
+      tags: ["release"],
       type: "text",
     },
     {
@@ -194,6 +195,7 @@ export const seedBlog = async (db: Database) => {
       published: true,
       publishedAt: new Date("2026-07-08T00:00:00Z"),
       slug: "micro-music",
+      tags: ["music"],
       type: "music",
     },
   ]);
@@ -307,11 +309,15 @@ export const seedBlog = async (db: Database) => {
 
   await db.insert(devices).values([
     {
+      brand: "Apple",
       category: "laptop",
+      description: "日常开发主力",
       name: "MacBook Pro",
       published: true,
       slug: "macbook",
       sortOrder: 0,
+      specs: { CPU: "M4 Pro" },
+      tags: ["laptop"],
     },
     {
       category: "phone",

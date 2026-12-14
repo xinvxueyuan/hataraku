@@ -1,10 +1,10 @@
 "use client";
 
-import { ChevronDown, Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useDisclosure } from "@hataraku/components/use-disclosure";
+import { ChevronDown, Menu } from "@hataraku/ui/icons";
 
 import { docsBySection } from "#src/components/docs-nav.ts";
 import type { DocLink } from "#src/components/docs-nav.ts";

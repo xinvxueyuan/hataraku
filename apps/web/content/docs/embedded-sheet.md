@@ -10,11 +10,11 @@ updatedAt: 2026-10-22
 
 正文里的表格就是普通的 GFM（GitHub Flavored Markdown）表格，没有额外组件，也不需要写 props。第一行是表头，第二行是分隔行，之后每行是一条记录：
 
-| 阶段 | 归属          | 产物         |
-| ---- | ------------- | ------------ |
-| 采集 | Velite        | content/docs |
-| 守卫 | assertSafeMdx | 拒绝模块语法 |
-| 渲染 | renderMdx     | React 元素   |
+| 阶段 | 归属             | 产物         |
+| ---- | ---------------- | ------------ |
+| 采集 | Velite           | content/docs |
+| 守卫 | assertSafeMdx    | 拒绝模块语法 |
+| 渲染 | renderMdxWithToc | React 元素   |
 
 单元格里可以放普通行内语法：**加粗**、`代码`、[链接](/docs)、删除线等。表格不会执行公式，也没有编辑或回写能力；它和正文一样是只读内容。
 

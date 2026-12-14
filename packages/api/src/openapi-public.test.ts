@@ -46,6 +46,9 @@ const PUBLIC_PATHS = [
   ["/posts/hello/related", true],
   ["/posts/hello/other", false],
   ["/albums/hello", true],
+  ["/diary", true],
+  ["/diary/hello", true],
+  ["/diary/hello/other", false],
   ["/todos", false],
   ["/posts/adminList/extra", false],
   ["/auth/sign-in/email", false],
@@ -64,9 +67,9 @@ const GET_CORS = [
 
 describe("public API contract", () => {
   it("curates exactly the public read procedures", () => {
-    expect(PUBLIC_API_ROUTES).toHaveLength(22);
-    expect(new Set(PUBLIC_API_ROUTES.map((route) => route.key)).size).toBe(22);
-    expect(new Set(PUBLIC_API_ROUTES.map((route) => route.path)).size).toBe(22);
+    expect(PUBLIC_API_ROUTES).toHaveLength(24);
+    expect(new Set(PUBLIC_API_ROUTES.map((route) => route.key)).size).toBe(24);
+    expect(new Set(PUBLIC_API_ROUTES.map((route) => route.path)).size).toBe(24);
   });
 
   it("keeps every admin and per-user procedure out", () => {

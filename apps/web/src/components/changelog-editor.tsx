@@ -13,6 +13,7 @@ import {
   FormActions,
   FormFailure,
   firstFailure,
+  useUnsavedChanges,
 } from "#src/components/admin-form-parts.tsx";
 import { api } from "#src/lib/api.ts";
 
@@ -118,6 +119,12 @@ export const ChangelogEditor = ({
         router.push("/settings/admin/changelog");
       },
     })
+  );
+
+  const unsaved = useUnsavedChanges(
+    JSON.stringify(form),
+    create.isPending || update.isPending,
+    update.isSuccess || create.isSuccess
   );
 
   const save = (event: SubmitEvent<HTMLFormElement>) => {
@@ -231,6 +238,7 @@ export const ChangelogEditor = ({
       />
 
       <FormActions
+        dirty={unsaved}
         deleteLabel={entry === null ? undefined : "删除"}
         isCreating={create.isPending}
         isDeleting={remove.isPending}

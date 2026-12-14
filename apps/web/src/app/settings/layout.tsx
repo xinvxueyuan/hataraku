@@ -1,8 +1,33 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { SettingsSidebar } from "#src/components/admin-nav.tsx";
+import { loadSiteIdentity } from "#src/components/site-content.ts";
+import { settingsTitleFor } from "#src/lib/settings-title.ts";
 import { requireSession } from "#src/server/admin.ts";
+
+/**
+ * Every settings page keeps the noindex rule and gets a section title from its path. The proxy
+ * already stamps `x-pathname` for this section, and the layout body reads the same header.
+ */
+export const generateMetadata = async (): Promise<Metadata> => {
+  const [requestHeaders, site] = await Promise.all([
+    headers(),
+    loadSiteIdentity(),
+  ]);
+
+  const pathname = requestHeaders.get("x-pathname") ?? "/settings/admin";
+  const suffix = `· ${site.name}`;
+
+  return {
+    robots: { follow: false, index: false },
+    title: {
+      default: settingsTitleFor(pathname),
+      template: `%s ${suffix}`,
+    },
+  };
+};
 
 /**
  * The settings frame is rendered once for every settings route. Only the page content changes, so
@@ -21,12 +46,12 @@ const SettingsLayout = async ({ children }: { children: ReactNode }) => {
   return (
     <section className="mx-auto w-full max-w-5xl" data-slot="admin-shell">
       <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
-        <aside
+        <div
           className="lg:sticky lg:top-20 lg:self-start"
           data-slot="admin-sidebar"
         >
           <SettingsSidebar />
-        </aside>
+        </div>
 
         <div
           className="grid min-w-0 gap-6 [&_[data-slot=settings-page]]:min-w-0 [&_[data-slot=settings-page]>*]:min-w-0 [&>*]:min-w-0"

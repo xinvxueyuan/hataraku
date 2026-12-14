@@ -11,8 +11,9 @@ describe(slugify, () => {
     ["Hello, World!", "hello-world"],
     ["Café Notes", "cafe-notes"],
     ["v2.0 release", "v2-0-release"],
+    ["2026", "post-2026"],
   ])("turns %j into %j", (input, expected) => {
-    expect(slugify(input, "item", at)).toBe(expected);
+    expect(slugify(input, "post", at)).toBe(expected);
   });
 
   it("falls back to a dated suffix when the text has no ASCII to keep", () => {
@@ -29,6 +30,7 @@ describe(slugify, () => {
 describe(resolveSlug, () => {
   it("uses the explicit slug and collapses it like any other", () => {
     expect(resolveSlug(" My Post ", "ignored", "projects")).toBe("my-post");
+    expect(resolveSlug("123", "ignored", "album")).toBe("album-123");
   });
 
   it("falls back to the source field when the explicit slug is blank", () => {

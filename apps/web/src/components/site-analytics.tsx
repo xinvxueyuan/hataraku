@@ -44,8 +44,10 @@ const assumeDoNotTrackOnServer = () => true;
  * wants anyway.
  */
 export const SiteAnalytics = ({
+  nonce,
   settings,
 }: {
+  nonce?: string;
   settings: AnalyticsSettings | null;
 }) => {
   const script = INJECT_IN_THIS_BUILD ? resolveAnalyticsScript(settings) : null;
@@ -76,17 +78,38 @@ export const SiteAnalytics = ({
   }
 
   if (script.provider === "umami") {
-    return <script async data-website-id={script.siteId} src={script.src} />;
+    return (
+      <script
+        async
+        data-website-id={script.siteId}
+        nonce={nonce}
+        src={script.src}
+      />
+    );
   }
 
   if (script.provider === "plausible") {
-    return <script async data-domain={script.siteId} src={script.src} />;
+    return (
+      <script
+        async
+        data-domain={script.siteId}
+        nonce={nonce}
+        src={script.src}
+      />
+    );
   }
 
   if (script.provider === "custom") {
-    return <script async data-site-id={script.siteId} src={script.src} />;
+    return (
+      <script
+        async
+        data-site-id={script.siteId}
+        nonce={nonce}
+        src={script.src}
+      />
+    );
   }
 
   // Google's tag reads its configuration from the dataLayer; the effect above feeds it.
-  return <script async src={script.src} />;
+  return <script async nonce={nonce} src={script.src} />;
 };

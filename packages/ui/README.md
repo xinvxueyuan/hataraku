@@ -106,8 +106,8 @@ The current set:
 | Group                  | Icons                                                                                               |
 | ---------------------- | --------------------------------------------------------------------------------------------------- |
 | Feedback and status    | `Check`, `CircleCheck`, `Info`, `Lightbulb`, `Loader2`, `OctagonAlert`, `OctagonX`, `TriangleAlert` |
-| Navigation             | `ChevronDown`, `ChevronRight`, `Menu`                                                               |
-| Actions and appearance | `Copy`, `Moon`, `Sun`, `Trash2`                                                                     |
+| Navigation             | `ArrowDown`, `ArrowLeft`, `ArrowRight`, `ArrowUp`, `ChevronDown`, `ChevronRight`, `Menu`            |
+| Actions and appearance | `Copy`, `Moon`, `Share2`, `Sun`, `Trash2`, `X`                                                      |
 | Entities               | `FolderGit2`, `Images`, `Smartphone`, `UserRound`                                                   |
 
 Rules:
@@ -120,34 +120,29 @@ Rules:
   is a bug.
 - **Colour through tokens**: icons inherit `currentColor`; set it with a text token utility on the
   parent (`text-muted-foreground`), never with a fill/stroke literal.
-- The current applications still import `lucide-react` directly in a handful of places; migrating
-  them to `@hataraku/ui/icons` is the components task, not this package's. The alias map for that
-  migration: `MoonIcon`→`Moon`, `SunIcon`→`Sun`, `Trash2Icon`→`Trash2`, `CheckIcon`→`Check`,
-  `ChevronRightIcon`→`ChevronRight`, `CircleCheckIcon`→`CircleCheck`, `InfoIcon`→`Info`,
-  `TriangleAlertIcon`/`AlertTriangle`→`TriangleAlert`, `OctagonXIcon`→`OctagonX`,
-  `Loader2Icon`→`Loader2`.
+- The web application imports every icon through `@hataraku/ui/icons`. The mobile application uses
+  `lucide-react-native` because React Native cannot render the web package's icon components.
 
 ## Decoupling from Next
 
-`grep -r "next/" packages/ui` returns nothing: the package imports no Next module. The one
-Next-adjacent dependency is `next-themes` in `sonner.tsx`, used only to read the current theme for
-the toaster. It is not `next/*` and it works with any React renderer, but it is the one place where
-the package knows how the application stores its theme. A future step is to lift that hook into the
-application and pass `theme` to `<Toaster theme={…} />`; the Toaster's contract already accepts it,
-so the change is on the application side and is deliberately not done here.
+`grep -r "next/" packages/ui` returns nothing: the package imports no Next module. The application
+reads its own theme and passes `theme` to `<Toaster />`, so the package does not know how the
+application stores it.
 
-## Guardrail (proposal, not implemented)
+## Guardrail
 
-The rule this package relies on — no hardcoded design values in application code — is only a
-convention today. The proposal, for the task that owns the check:
+`scripts/check-design.mjs`, run by `pnpm run ready`, enforces the package boundary and the token
+contract:
 
-- `scripts/check-tokens.mjs` (repo root, run in `vp run ready`): scan `apps/**/*.{ts,tsx,css}` and
-  `packages/**/*.{ts,tsx}` for colour literals (`#rgb`, `rgb(`, `hsl(`, `oklch(`) and for
-  `style={{ color: … }}` / `background: …` outside the allowlist. Allowlist: this stylesheet, and
-  `apps/web/src/app/api/og/route.tsx` (satori renders to an image and cannot use CSS classes).
-- An oxlint custom rule is the alternative if we want editor-time feedback; it needs the same
-  allowlist and a narrower matcher (class strings only), otherwise it fires on data URLs and on the
-  `:root` token block.
-- False positives to design around: inline `style` that only maps a token
-  (`style={{ "--x": "var(--radius)" }}`), SVG `fill="#fff"` inside a component that must render an
-  icon, and third-party class names that happen to contain a colour word.
+- Raw colours are rejected outside the token stylesheet and the OG renderer, which cannot consume
+  CSS variables.
+- Arbitrary value utilities are rejected unless an exact file-and-literal allowlist entry names why
+  the value is layout geometry rather than a theme value.
+- `@hataraku/ui` and `@hataraku/components` cannot import Next, server packages, or application
+  source.
+- Only `packages/ui/src/icons.ts` may import `lucide-react`; application and component code import
+  from `@hataraku/ui/icons`.
+- A package has one stylesheet entry; application code imports it through the package export.
+
+The allowlist matches one literal at a time, so approving a responsive width does not also approve
+a second hardcoded value on the same line.

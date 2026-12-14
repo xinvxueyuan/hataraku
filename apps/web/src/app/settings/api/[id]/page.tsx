@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
 import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
 import { ApiTokenDetail } from "#src/components/api-token-detail.tsx";
+import { siteOrigin } from "#src/components/site.ts";
 import { isForbidden, requireSession } from "#src/server/admin.ts";
 import { serverCall } from "#src/server/query.ts";
 
@@ -46,13 +47,15 @@ const ApiTokenDetailPage = async ({
     notFound();
   }
 
+  const origin = await siteOrigin();
+
   return (
     <div className="grid gap-6" data-slot="settings-page">
       <SettingsPageHeader
         description={`${token.name} · ${token.prefix}`}
         title="令牌详情"
       />
-      <ApiTokenDetail token={token} />
+      <ApiTokenDetail origin={origin} token={token} />
     </div>
   );
 };
