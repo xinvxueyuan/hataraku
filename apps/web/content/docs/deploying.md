@@ -32,8 +32,9 @@ pnpm run ready
 3. **deploy**：deploy 用户上传并解压到 `/srv/hataraku/releases/<sha>`，再调用 VPS 上由 root
    一次性安装的 `/usr/local/bin/hataraku-deploy <sha>`。它以 `hataraku` 用户应用数据库迁移，
    再切换 `current` 并重启服务；release 内的代码不会以 root 执行。
-4. **smoke**：以公开域名重试健康检查、首页、三套内容 feed、`llms.txt`、manifest、图标与
-   Turnstile 文档，并核对 `robots.txt` 中的 sitemap。
+4. **smoke**：从 VPS 以公开域名重试健康检查、首页、三套内容 feed、`llms.txt`、manifest、图标与
+   Turnstile 文档，并核对 `robots.txt` 中的 sitemap。托管 runner 的出口会被 Cloudflare 的
+   机器人策略拦截，因此这一步走 VPS 的出口，但仍经过公开域名与 Cloudflare。
 
 启动器的源码是仓库里的 `scripts/hataraku-deploy`，用 root 安装到 `/usr/local/bin`。没有迁移
 运行器的旧 release 会跳过迁移直接切换，因此回滚不受影响。更新启动器需要 root，不随 release 自动生效。

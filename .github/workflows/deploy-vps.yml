@@ -135,12 +135,26 @@ jobs:
     needs: deploy
     runs-on: ubuntu-26.04
     timeout-minutes: 10
-    env:
-      SITE_URL: https://blog.hikarilink.org
     steps:
-      - name: Wait for the public endpoints
+      - name: Install deploy key
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
         run: |
           set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+      - name: Wait for the public endpoints
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          set -euo pipefail
+          ssh "$VPS_USER@$VPS_HOST" 'bash -s' <<'SMOKE'
+          set -euo pipefail
+          SITE_URL=https://blog.hikarilink.org
           for path in \
             /api/health \
             /api/openapi.json \
@@ -167,3 +181,4 @@ jobs:
           printf '%s\n' "$headers" | grep -Eiq '^origin-agent-cluster: ?1'
           printf '%s\n' "$headers" | grep -Eiq '^cross-origin-opener-policy: same-origin'
           printf '%s\n' "$headers" | grep -Eiq '^x-content-type-options: nosniff'
+          SMOKE
