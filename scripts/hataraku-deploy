@@ -25,6 +25,25 @@ rollback_check() {
   curl -fsS -o /dev/null http://127.0.0.1:3000/
 }
 
+rollback() {
+  echo "rolling back to ${PREVIOUS:-none}" >&2
+
+  if [[ -n "$PREVIOUS" && "$PREVIOUS" != "$REL" && -d "$PREVIOUS" ]]; then
+    ln -sfn "$PREVIOUS" "$BASE/current"
+    systemctl restart hataraku || true
+
+    for _ in $(seq 1 20); do
+      if rollback_check; then
+        echo "rolled back to $PREVIOUS" >&2
+        return 0
+      fi
+      sleep 1
+    done
+  fi
+
+  return 1
+}
+
 if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
   echo "invalid release id: $SHA" >&2
   exit 1
@@ -53,7 +72,14 @@ else
 fi
 
 ln -sfn "$REL" "$BASE/current"
-systemctl restart hataraku
+
+if ! systemctl restart hataraku; then
+  echo "restart failed" >&2
+  rollback || true
+  echo "last 50 journal lines" >&2
+  journalctl -u hataraku -n 50 --no-pager >&2
+  exit 1
+fi
 
 for _ in $(seq 1 20); do
   if health_check; then
@@ -64,20 +90,8 @@ for _ in $(seq 1 20); do
 done
 
 # Migrations are additive and already applied; this restores the previous code, not the schema.
-echo "health check failed; rolling back to ${PREVIOUS:-none}" >&2
-if [[ -n "$PREVIOUS" && "$PREVIOUS" != "$REL" && -d "$PREVIOUS" ]]; then
-  ln -sfn "$PREVIOUS" "$BASE/current"
-  systemctl restart hataraku
-
-  for _ in $(seq 1 20); do
-    if rollback_check; then
-      echo "rolled back to $PREVIOUS" >&2
-      break
-    fi
-    sleep 1
-  done
-fi
-
+echo "health check failed" >&2
+rollback || true
 echo "last 50 journal lines" >&2
 journalctl -u hataraku -n 50 --no-pager >&2
 exit 1
