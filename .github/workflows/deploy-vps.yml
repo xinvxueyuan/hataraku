@@ -94,7 +94,6 @@ jobs:
     timeout-minutes: 15
     environment: production
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: standalone
@@ -128,8 +127,7 @@ jobs:
           set -euo pipefail
           ssh "$VPS_USER@$VPS_HOST" "mkdir -p /srv/hataraku/releases/$SHA"
           rsync -az release.tgz "$VPS_USER@$VPS_HOST:/srv/hataraku/releases/$SHA/"
-          rsync -az scripts/hataraku-deploy "$VPS_USER@$VPS_HOST:/tmp/hataraku-deploy-$SHA"
-          ssh "$VPS_USER@$VPS_HOST" "sudo install -m 755 /tmp/hataraku-deploy-$SHA /usr/local/bin/hataraku-deploy && rm -f /tmp/hataraku-deploy-$SHA"
+          ssh "$VPS_USER@$VPS_HOST" "cd /srv/hataraku/releases/$SHA && tar -xzf release.tgz"
           ssh "$VPS_USER@$VPS_HOST" "sudo /usr/local/bin/hataraku-deploy $SHA"
 
   smoke:
