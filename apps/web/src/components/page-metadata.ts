@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 
 import { loadSiteIdentity } from "#src/components/site-content.ts";
-import { SITE_OG_LOCALE, siteOrigin } from "#src/components/site.ts";
+import {
+  SITE_FEED_TYPES,
+  SITE_OG_LOCALE,
+  siteOrigin,
+} from "#src/components/site.ts";
 import { socialCardUrl } from "#src/lib/social-card.ts";
 
 interface PageMetadataInput {
@@ -30,7 +34,7 @@ export const pageMetadata = async ({
   const image = socialCardUrl(origin, { description, title });
 
   const metadata: Metadata = {
-    alternates: { canonical: path },
+    alternates: { canonical: path, types: SITE_FEED_TYPES },
     authors: [{ name: site.author }],
     description,
     keywords,

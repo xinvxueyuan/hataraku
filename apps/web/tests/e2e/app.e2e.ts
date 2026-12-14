@@ -512,6 +512,58 @@ test("the OpenSearch descriptor advertises the site search", async () => {
   expect(home).toContain("opensearchdescription+xml");
 });
 
+test("pages that set a canonical still advertise the site feeds", async () => {
+  const { client } = await signUp();
+
+  const post = await client.posts.create({
+    bodyMd: "这篇文章用来验证文章页仍能发现站点的订阅源。",
+    publishedAt: "2020-01-01",
+    status: "published",
+    title: "订阅源发现用例",
+  });
+
+  const pages = [
+    { canonical: "/about", path: "/about" },
+    {
+      canonical: `/blog/${post.slug ?? String(post.id)}`,
+      path: `/blog/${post.slug ?? String(post.id)}`,
+    },
+  ];
+
+  const feeds = [
+    ["application/atom+xml", "/atom.xml"],
+    ["application/feed+json", "/feed.json"],
+    ["application/opensearchdescription+xml", "/opensearch.xml"],
+    ["application/rss+xml", "/rss.xml"],
+  ] as const;
+
+  const fetched = await Promise.all(
+    pages.map(async (page) => {
+      const response = await fetch(`${e2eBaseURL}${page.path}`);
+
+      return { ...page, html: await response.text() };
+    })
+  );
+
+  const results = fetched.map(({ canonical, html, path }) => ({
+    missing: [
+      ...feeds.flatMap(([type, href]) =>
+        html.includes(
+          `rel="alternate" type="${type}" href="${e2eBaseURL}${href}"`
+        )
+          ? []
+          : [`${type} ${href}`]
+      ),
+      ...(html.includes(`rel="canonical" href="${e2eBaseURL}${canonical}"`)
+        ? []
+        : ["canonical"]),
+    ],
+    path,
+  }));
+
+  expect(results).toEqual(pages.map(({ path }) => ({ missing: [], path })));
+});
+
 test("OpenSearch suggestions return matching titles", async () => {
   const { client } = await signUp();
   const token = `suggest${Date.now()}`;

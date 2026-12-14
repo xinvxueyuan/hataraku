@@ -12,6 +12,7 @@ import type { SiteIdentity } from "#src/components/site-content.ts";
 import {
   absoluteUrl,
   dateOnly,
+  SITE_FEED_TYPES,
   SITE_LOCALE,
   siteOrigin,
 } from "#src/components/site.ts";
@@ -256,7 +257,10 @@ export const generateMetadata = async ({
   const modified = post.updatedAt ?? post.publishedAt;
 
   return {
-    alternates: { canonical: contentPath("/blog", post) },
+    alternates: {
+      canonical: contentPath("/blog", post),
+      types: SITE_FEED_TYPES,
+    },
     authors: [{ name: site.author }],
     description: post.description ?? undefined,
     keywords: post.tags.length === 0 ? undefined : post.tags,

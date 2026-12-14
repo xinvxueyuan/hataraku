@@ -21,6 +21,14 @@ export const SITE_LANGUAGE = "zh-CN";
 /** `openGraph.locale` wants the underscore form; `<html lang>` wants the hyphenated one. */
 export const SITE_OG_LOCALE = "zh_CN";
 
+/** Feed and search discovery links every content page advertises. */
+export const SITE_FEED_TYPES = {
+  "application/atom+xml": "/atom.xml",
+  "application/feed+json": "/feed.json",
+  "application/opensearchdescription+xml": "/opensearch.xml",
+  "application/rss+xml": "/rss.xml",
+} as const;
+
 /** Fallbacks used only when the site profile row is missing. */
 export const SITE_AUTHOR = "xinvStar";
 export const SITE_EMAIL = "xinvxueyuan@yeah.net";

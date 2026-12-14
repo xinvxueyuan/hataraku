@@ -10,6 +10,7 @@ import { pageMetadata } from "#src/components/page-metadata.ts";
 import {
   absoluteUrl,
   excerptOf,
+  SITE_FEED_TYPES,
   SITE_LOCALE,
   siteOrigin,
 } from "#src/components/site.ts";
@@ -36,7 +37,10 @@ export const generateMetadata = async () => {
     ...metadata,
     alternates: {
       ...metadata.alternates,
-      types: { "application/rss+xml": "/notes/feed.xml" },
+      types: {
+        ...SITE_FEED_TYPES,
+        "application/rss+xml": "/notes/feed.xml",
+      },
     },
   };
 };
