@@ -18,13 +18,8 @@ pnpm run ready
 门禁失败时先修代码，不要用跳过测试的方式换取一次「看起来成功」的发布。
 :::
 
-如果本次发布包含数据库迁移，先备份生产库，再对生产数据库执行：
-
-```bash
-pnpm run db:migrate
-```
-
-迁移应在切换流量前完成。代码与迁移都必须来自同一个提交。
+如果本次发布包含数据库迁移，先备份生产库。发布脚本会在切换流量前自动应用迁移，不要再手动执行。
+代码与迁移都必须来自同一个提交。
 
 ## 发布流水线
 
@@ -33,9 +28,10 @@ pnpm run db:migrate
 
 1. **preflight**：查询 `ci.yml` 是否存在同一 commit SHA 的成功运行；没有就拒绝发布。
 2. **build**：安装锁定依赖，生成路由类型，执行 `pnpm run check`，构建 Web，并把
-   standalone 产物、静态资源与 `public/` 打包成 `release.tgz`。
-3. **deploy**：上传到 `/srv/hataraku/releases/<sha>`，再调用 VPS 上的
-   `/usr/local/bin/hataraku-deploy <sha>` 完成切换。
+   standalone 产物、静态资源、`public/` 与 `scripts/hataraku-deploy` 打包成 `release.tgz`。
+3. **deploy**：上传到 `/srv/hataraku/releases/<sha>`，再调用 VPS 上稳定的
+   `/usr/local/bin/hataraku-deploy <sha>`。该启动器执行 release 内的 `scripts/hataraku-deploy`，
+   先应用数据库迁移，再切换 `current` 并重启服务。
 4. **smoke**：以公开域名重试健康检查、首页、三套内容 feed、`llms.txt`、manifest、图标与
    Turnstile 文档，并核对 `robots.txt` 中的 sitemap。
 

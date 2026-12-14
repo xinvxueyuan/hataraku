@@ -197,8 +197,10 @@ vp run db:migrate    # applies it
 
 Production is a standalone Next.js build served from the VPS through Caddy. The
 `.github/workflows/deploy-vps.yml` workflow is manual (`workflow_dispatch`): it builds and checks the
-release, uploads it, calls `/usr/local/bin/hataraku-deploy <sha>`, then smoke-tests the public
-endpoints. A preflight refuses to build unless a successful `CI` run exists for the same commit.
+release, uploads it, calls the stable `/usr/local/bin/hataraku-deploy <sha>` launcher, then
+smoke-tests the public endpoints. The launcher runs `scripts/hataraku-deploy` from the uploaded
+release, which applies pending database migrations before switching `current`. A preflight refuses
+to build unless a successful `CI` run exists for the same commit.
 
 Repository secrets required by the workflow:
 
@@ -208,8 +210,7 @@ Repository secrets required by the workflow:
 The public origin and media host in the workflow build environment (`BETTER_AUTH_URL`,
 `NEXT_PUBLIC_MEDIA_BASE_URL`) are build inputs because Next pre-renders origin-bearing routes.
 Runtime database, auth and mail settings live in the VPS service environment file. When a release
-includes a database migration, run `vp run db:migrate` against that deployment database before
-switching traffic.
+includes a database migration, the deploy script applies it before switching traffic.
 
 ## Security
 
