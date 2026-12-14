@@ -36,7 +36,8 @@ pnpm run ready
    旧版本）。改动启动器后需要用 root 重新安装；工作流会拒绝不认识 `/REVISION` 的旧启动器。
    `/REVISION` 是公开的，SHA 本身已在仓库和部署日志中公开。切换成功后保留 current、上一个
    release 和最新 5 个目录，更旧的会被清理。应用迁移前会先写 gzip `pg_dump` 到
-   `/srv/hataraku/backups`，并恢复进临时库验证，保留最新 7 份；备份或恢复失败则不迁移、不切换。
+   `/srv/hataraku/backups`，并以 `hataraku` 角色恢复进临时库验证，保留最新 7 份；备份、恢复
+   失败或无法验证时则不迁移、不切换。
 4. **smoke**：从 VPS 上由无特权的 `smoke` 用户执行固定命令 `/usr/local/bin/hataraku-smoke`，
    以公开域名重试健康检查、首页、三套内容 feed、`llms.txt`、manifest、图标与 Turnstile 文档，
    并核对 `robots.txt` 中的 sitemap。托管 runner 的出口会被 Cloudflare 的机器人策略拦截，

@@ -209,8 +209,10 @@ repository and deploy logs already publish. Releases packaged before the migrati
 marker are switched with the available checks, so rollback keeps working. After a successful switch
 the launcher keeps the current and previous releases plus the five newest, pruning older directories.
 Before migrations it writes a gzip `pg_dump` to `/srv/hataraku/backups`, verifies it by restoring it
-into a temporary database, keeps the newest seven, and aborts the deploy if the dump or restore
-fails. A preflight refuses to build unless a successful `CI` run exists for the same commit.
+into a temporary database as the `hataraku` role, keeps the newest seven, and aborts the deploy if
+the dump or restore fails. Verification fails closed when the PostgreSQL tools or the `postgres`
+helper are unavailable. A preflight refuses to build unless a successful `CI` run exists for the same
+commit.
 
 Repository secrets required by the workflow:
 

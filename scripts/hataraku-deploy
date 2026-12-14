@@ -110,40 +110,54 @@ prune_releases() {
 }
 
 verify_backup() {
-  local backup="$1" createdb dropdb psql verify_db tables
+  local backup="$1" createdb dropdb psql verify_db tables cleanup_failed=0
   createdb="$(command -v createdb 2>/dev/null || true)"
   dropdb="$(command -v dropdb 2>/dev/null || true)"
   psql="$(command -v psql 2>/dev/null || true)"
 
   if [[ ! -x "$createdb" || ! -x "$dropdb" || ! -x "$psql" ]]; then
-    echo "warning: PostgreSQL client tools unavailable; skipping backup verification" >&2
-    return 0
+    echo "backup verification: PostgreSQL client tools are unavailable" >&2
+    return 1
   fi
 
   if ! sudo -n -u postgres true >/dev/null 2>&1; then
-    echo "warning: cannot use the postgres superuser; skipping backup verification" >&2
-    return 0
+    echo "backup verification: cannot use the postgres superuser" >&2
+    return 1
   fi
 
   verify_db="hataraku_verify_$$_$(date -u +%Y%m%d%H%M%S)"
+  trap "sudo -u postgres '$dropdb' --if-exists '$verify_db' >/dev/null 2>&1 || true" EXIT
   sudo -u postgres "$dropdb" --if-exists "$verify_db" >/dev/null 2>&1 || true
 
-  if ! sudo -u postgres "$createdb" "$verify_db"; then
+  if ! sudo -u postgres "$createdb" -O "$SERVICE_USER" "$verify_db"; then
     echo "backup verification: could not create a temporary database" >&2
     return 1
   fi
 
-  if ! gzip -dc "$backup" | sudo -u postgres "$psql" -q -v ON_ERROR_STOP=1 -d "$verify_db" >/dev/null; then
+  if ! { printf 'SET ROLE %s;\n' "$SERVICE_USER"; gzip -dc "$backup"; } |
+    timeout 120 sudo -u postgres "$psql" -q -v ON_ERROR_STOP=1 -d "$verify_db" >/dev/null; then
     echo "backup verification: restore failed" >&2
-    sudo -u postgres "$dropdb" --if-exists "$verify_db" >/dev/null 2>&1 || true
     return 1
   fi
 
-  tables="$(sudo -u postgres "$psql" -At -d "$verify_db" -c "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema')")" || tables=""
-  sudo -u postgres "$dropdb" --if-exists "$verify_db" >/dev/null 2>&1 || true
+  tables="$(sudo -u postgres "$psql" -At -d "$verify_db" -c "select count(*) from information_schema.tables where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog','information_schema')")" || tables=""
+  if ! sudo -u postgres "$dropdb" --if-exists "$verify_db" >/dev/null 2>&1; then
+    echo "backup verification: could not drop $verify_db" >&2
+    cleanup_failed=1
+  fi
+  trap - EXIT
 
-  if [[ ! "$tables" =~ ^[0-9]+$ ]] || (( tables < 1 )); then
-    echo "backup verification: no tables found" >&2
+  if [[ ! "$tables" =~ ^[0-9]+$ ]]; then
+    echo "backup verification: could not count restored tables" >&2
+    return 1
+  fi
+
+  if (( tables < 1 )) && grep -q '^CREATE TABLE' <(gzip -dc "$backup"); then
+    echo "backup verification: no base tables restored" >&2
+    return 1
+  fi
+
+  if (( cleanup_failed == 1 )); then
     return 1
   fi
 
@@ -267,7 +281,6 @@ NODE
 
   if ! verify_backup "$backup"; then
     echo "database backup verification failed; refusing to migrate" >&2
-    rm -f -- "$backup"
     return 1
   fi
 
