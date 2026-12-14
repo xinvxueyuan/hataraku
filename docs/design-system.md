@@ -13,6 +13,8 @@
 3. 语义令牌 · 暗色：.dark 用同一组名字换值；下游不知道当前主题。
 4. base 层：只放元素默认值，不放应用结构选择器；components 层故意留空（原语用 cva 写 utility，应用才能用 utility 覆盖而不用打特异性战争）。
 
+文件还提供通用 `motion-*` 工具类与 `--ease-spring` 曲线：只做 transform，`prefers-reduced-motion` 下全部关闭。它们属于 utilities 层，不改变上面的令牌契约。
+
 **改外观 = 只改这个文件里的令牌值**（必要时加一条令牌 + 一条桥）。不改组件、不改应用页面。
 
 自定义字号 token（例如 `--text-control`）还要在 `packages/ui/src/lib/utils.ts` 的 `createCn` 字体组里登记。类名合并器不认识的自定义 `text-*` 会被当成文字颜色，从而吞掉同一控件上的 `text-primary-foreground`；登记一次，所有原语就共享同一条规则。
