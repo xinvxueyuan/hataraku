@@ -111,10 +111,12 @@ prune_releases() {
 }
 
 verify_backup() {
-  local backup="$1" service_file="$2" createdb dropdb psql verify_db tables live_tables db_size avail_kb cleanup_failed=0
+  local backup="$1" service_file="$2" createdb dropdb psql verify_db tables live_tables db_size avail_kb data_dir service_dir cleanup_failed=0
   createdb="$(command -v createdb 2>/dev/null || true)"
   dropdb="$(command -v dropdb 2>/dev/null || true)"
   psql="$(command -v psql 2>/dev/null || true)"
+  service_dir="$(dirname "$service_file")"
+  trap "rm -rf -- '$service_dir'" EXIT
 
   if [[ ! -x "$createdb" || ! -x "$dropdb" || ! -x "$psql" ]]; then
     echo "backup verification: PostgreSQL client tools are unavailable" >&2
@@ -128,9 +130,10 @@ verify_backup() {
 
   live_tables="$(sudo -u "$SERVICE_USER" env PGSERVICEFILE="$service_file" PGSERVICE=hataraku "$psql" -At -c "select count(*) from information_schema.tables where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog','information_schema')")" || live_tables=""
   db_size="$(sudo -u "$SERVICE_USER" env PGSERVICEFILE="$service_file" PGSERVICE=hataraku "$psql" -At -c "select pg_database_size(current_database())")" || db_size=""
-  avail_kb="$(df -Pk "$BACKUP_DIR" | awk 'NR==2 {print $4}')" || avail_kb=""
+  data_dir="$(sudo -u postgres "$psql" -At -c 'show data_directory')" || data_dir=""
+  avail_kb="$(df -Pk "$data_dir" | awk 'NR==2 {print $4}')" || avail_kb=""
 
-  if [[ ! "$live_tables" =~ ^[0-9]+$ || ! "$db_size" =~ ^[0-9]+$ || ! "$avail_kb" =~ ^[0-9]+$ ]]; then
+  if [[ -z "$data_dir" || ! "$live_tables" =~ ^[0-9]+$ || ! "$db_size" =~ ^[0-9]+$ || ! "$avail_kb" =~ ^[0-9]+$ ]]; then
     echo "backup verification: could not inspect the live database" >&2
     return 1
   fi
@@ -141,7 +144,7 @@ verify_backup() {
   fi
 
   verify_db="hataraku_verify_$$_$(date -u +%Y%m%d%H%M%S)"
-  trap "sudo -u postgres '$dropdb' --if-exists '$verify_db' >/dev/null 2>&1 || true" EXIT
+  trap "sudo -u postgres '$dropdb' --if-exists '$verify_db' >/dev/null 2>&1 || echo 'backup verification: trap cleanup failed for $verify_db' >&2; rm -rf -- '$service_dir'" EXIT
   sudo -u postgres "$dropdb" --if-exists "$verify_db" >/dev/null 2>&1 || true
 
   if ! sudo -u postgres "$createdb" -O "$SERVICE_USER" "$verify_db"; then
