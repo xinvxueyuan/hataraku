@@ -670,6 +670,55 @@ test("the toolbox hub exposes a collection graph", async () => {
   expect(shelfHtml).toContain('"name":"工具"');
 });
 
+test("the sitemap dates the blog list from its newest post", async ({
+  browser,
+}) => {
+  const { client } = await signUp();
+
+  await client.posts.create({
+    bodyMd: "这篇文章把博客列表的 sitemap 日期固定在一个已知值。",
+    publishedAt: "2020-01-01",
+    status: "published",
+    title: "sitemap 日期用例",
+  });
+
+  await browser.goto("/");
+
+  const dates = await browser.evaluate(async () => {
+    const response = await fetch("/sitemap.xml");
+
+    const xml = new DOMParser().parseFromString(
+      await response.text(),
+      "application/xml"
+    );
+
+    const urls = [...xml.querySelectorAll("url")].map((node) => ({
+      lastmod: node.querySelector("lastmod")?.textContent ?? null,
+      path: new URL(node.querySelector("loc")?.textContent ?? location.origin)
+        .pathname,
+    }));
+
+    const postDates = urls
+      .filter(
+        ({ path }) =>
+          path.startsWith("/blog/") &&
+          !path.startsWith("/blog/archive") &&
+          !path.startsWith("/blog/taxonomy")
+      )
+      .flatMap(({ lastmod }) => (lastmod === null ? [] : [lastmod]));
+
+    postDates.sort((left, right) => Date.parse(right) - Date.parse(left));
+
+    return {
+      blog: urls.find(({ path }) => path === "/blog")?.lastmod ?? null,
+      newest: postDates[0] ?? null,
+    };
+  });
+
+  expect(dates.newest).toBeTruthy();
+  expect(dates.blog).toBe(dates.newest);
+});
+
 test("every sitemap URL resolves", async () => {
   const sitemapResponse = await fetch(`${e2eBaseURL}/sitemap.xml`);
   const xml = await sitemapResponse.text();
