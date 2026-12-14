@@ -43,8 +43,9 @@ it goes there and is named `ui-*` so it is greppable.
   the control on the same baseline the inherited value had. The button's size variants own their
   font size (the base no longer sets one), because two `text-*` utilities on one element are
   resolved by stylesheet order, not by the class list.
-- _Motion_ — `--ease-spring` and the generic `motion-*` utilities. They move only transform and
-  turn off under `prefers-reduced-motion`; they are not part of the colour or shape contract.
+- _Motion_ — `--ease-spring`, the generic `motion-*` utilities, and `magnetic-link` for the hero
+  CTA. They move only transform and turn off under `prefers-reduced-motion`; they are not part of
+  the colour or shape contract.
 
 **No reserved slots.** A token exists because something renders with it today. A chart palette or a
 sidebar palette is introduced by the component that needs it, in the same change: the component
