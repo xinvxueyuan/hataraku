@@ -36,6 +36,9 @@ const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai",
 });
 
+// Docs are files known at build time; an unknown slug is a 404, not a streamed shell.
+export const dynamicParams = false;
+
 export const generateStaticParams = () =>
   docs.map((doc) => ({ slug: doc.slug }));
 

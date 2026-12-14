@@ -398,10 +398,14 @@ test("the native captcha bridge has a least-privilege policy", async () => {
   expect(response.headers.get("x-content-type-options")).toBe("nosniff");
 });
 
-test("missing content is not indexable", async () => {
+test("missing content is not indexable and missing docs are 404", async () => {
   const unmatched = await fetch(`${e2eBaseURL}/this-page-does-not-exist`);
 
   expect(unmatched.status).toBe(404);
+
+  const missingDoc = await fetch(`${e2eBaseURL}/docs/does-not-exist`);
+
+  expect(missingDoc.status).toBe(404);
 
   const pages = await Promise.all(
     [
