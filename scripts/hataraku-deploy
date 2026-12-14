@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# /usr/local/bin/hataraku-deploy <sha>
+# Unpack release.tgz, apply database migrations, switch current, restart and health-check.
+set -euo pipefail
+
+SHA="${1:?usage: hataraku-deploy <sha>}"
+BASE=/srv/hataraku
+REL="$BASE/releases/$SHA"
+ENV_FILE=/etc/hataraku/hataraku.env
+NODE=/opt/fnm/current/bin/node
+
+if [[ ! -f "$REL/release.tgz" ]]; then
+  echo "missing $REL/release.tgz" >&2
+  exit 1
+fi
+
+cd "$REL"
+tar -xzf release.tgz
+chgrp -R hataraku "$REL"
+chmod -R g+rX "$REL"
+
+if [[ ! -f "$REL/apps/server/dist/migrate.mjs" ]]; then
+  echo "missing migration runner in $REL/apps/server/dist" >&2
+  exit 1
+fi
+
+# Migrate before switching current: a failed migration leaves the old release serving traffic.
+sudo -u hataraku bash -c "set -a; source '$ENV_FILE'; set +a; exec '$NODE' '$REL/apps/server/dist/migrate.mjs'"
+
+ln -sfn "$REL" "$BASE/current"
+systemctl restart hataraku
+
+for _ in $(seq 1 15); do
+  if curl -fsS -o /dev/null http://127.0.0.1:3000/; then
+    echo "deployed $SHA"
+    exit 0
+  fi
+  sleep 1
+done
+
+echo "health check failed: last 50 journal lines" >&2
+journalctl -u hataraku -n 50 --no-pager >&2
+exit 1

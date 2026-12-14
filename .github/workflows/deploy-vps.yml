@@ -57,6 +57,12 @@ jobs:
           NEXT_PUBLIC_MEDIA_BASE_URL: https://cdn.hikarilink.org
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
         run: pnpm --filter @hataraku/web build
+      - name: Build migration runner
+        env:
+          BETTER_AUTH_URL: https://blog.hikarilink.org
+          BETTER_AUTH_SECRET: deploy-build-only-secret-that-is-long-enough
+          DATABASE_URL: postgres://build:build@127.0.0.1:5432/build
+        run: pnpm --filter @hataraku/server build
       - name: Assemble standalone
         run: |
           set -euo pipefail
@@ -66,6 +72,10 @@ jobs:
           mkdir -p release/apps/web/.next
           cp -a apps/web/.next/static release/apps/web/.next/static
           cp -a apps/web/public release/apps/web/public
+          mkdir -p release/apps/server/dist
+          cp -a apps/server/dist/. release/apps/server/dist/
+          mkdir -p release/apps/server/dist/migrations
+          cp -a packages/db/src/migrations/. release/apps/server/dist/migrations/
           tar -czf release.tgz -C release .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -102,6 +112,8 @@ jobs:
           set -euo pipefail
           ssh "$VPS_USER@$VPS_HOST" "mkdir -p /srv/hataraku/releases/$SHA"
           rsync -az release.tgz "$VPS_USER@$VPS_HOST:/srv/hataraku/releases/$SHA/"
+          rsync -az scripts/hataraku-deploy "$VPS_USER@$VPS_HOST:/tmp/hataraku-deploy-$SHA"
+          ssh "$VPS_USER@$VPS_HOST" "sudo install -m 755 /tmp/hataraku-deploy-$SHA /usr/local/bin/hataraku-deploy && rm -f /tmp/hataraku-deploy-$SHA"
           ssh "$VPS_USER@$VPS_HOST" "sudo /usr/local/bin/hataraku-deploy $SHA"
 
   smoke:
