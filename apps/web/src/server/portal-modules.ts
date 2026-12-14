@@ -8,6 +8,7 @@ type PortalKey =
   | "projects"
   | "albums"
   | "notes"
+  | "diary"
   | "changelog"
   | "toolbox";
 
@@ -34,6 +35,7 @@ const MODULE_ORDER: readonly PortalKey[] = [
   "projects",
   "albums",
   "notes",
+  "diary",
   "changelog",
   "toolbox",
 ];

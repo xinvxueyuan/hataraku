@@ -10,6 +10,11 @@ import Link from "next/link";
 import { Button } from "@hataraku/ui/components/button";
 import { Card } from "@hataraku/ui/components/card";
 
+import {
+  ConfirmDeleteButton,
+  firstFailure,
+  FormFailure,
+} from "#src/components/admin-form-parts.tsx";
 import { api } from "#src/lib/api.ts";
 
 type ProjectsListInput = NonNullable<
@@ -47,6 +52,8 @@ export const ProjectList = ({
     api.content.projects.remove.mutationOptions(invalidate)
   );
 
+  const failure = firstFailure([update.error, remove.error]);
+
   if (data.items.length === 0) {
     return (
       <Card>
@@ -61,6 +68,7 @@ export const ProjectList = ({
 
   return (
     <Card>
+      <FormFailure className="mx-4" message={failure} />
       <ul className="divide-y" data-slot="admin-project-list">
         {data.items.map((project) => (
           <li
@@ -97,6 +105,7 @@ export const ProjectList = ({
             </span>
 
             <Button
+              aria-label={`${project.published ? "撤下" : "发布"}项目：${project.title}`}
               onClick={() => {
                 update.mutate({
                   id: project.id,
@@ -110,16 +119,14 @@ export const ProjectList = ({
               {project.published ? "撤下" : "发布"}
             </Button>
 
-            <Button
-              onClick={() => {
+            <ConfirmDeleteButton
+              ariaLabel={`删除项目：${project.title}`}
+              disabled={remove.isPending}
+              onConfirm={() => {
                 remove.mutate({ id: project.id });
               }}
               size="sm"
-              type="button"
-              variant="ghost"
-            >
-              删除
-            </Button>
+            />
           </li>
         ))}
       </ul>

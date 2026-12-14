@@ -1,0 +1,26 @@
+import { ContentFrame } from "#src/components/content-frame.tsx";
+
+const DiaryLoading = () => (
+  <ContentFrame>
+    <div
+      className="flex animate-pulse flex-col gap-8"
+      data-slot="diary-loading"
+    >
+      <div className="grid gap-3">
+        <div className="bg-muted h-12 w-40 rounded-md" />
+        <div className="bg-muted h-4 w-72 max-w-full rounded" />
+      </div>
+      <div className="flex flex-col gap-6 border-l pl-6">
+        {[0, 1, 2].map((index) => (
+          <div className="grid gap-2" key={index}>
+            <div className="bg-muted h-3 w-24 rounded" />
+            <div className="bg-muted h-5 w-48 rounded" />
+            <div className="bg-muted h-4 w-full max-w-2xl rounded" />
+          </div>
+        ))}
+      </div>
+    </div>
+  </ContentFrame>
+);
+
+export default DiaryLoading;

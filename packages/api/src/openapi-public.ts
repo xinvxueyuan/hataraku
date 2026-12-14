@@ -8,9 +8,10 @@ import type { ApiScope } from "#src/tokens.ts";
  * requests. This module is the single allowlist both rules read, so a procedure becomes public in
  * one edit instead of three places drifting apart.
  *
- * Every route here is a GET over public read data. Nothing in this list needs a session, a body or
- * a write; a procedure that fails those tests belongs in the RPC-only set. The OpenAPI document
- * filters by router key, and the web server only emits CORS headers for the paths listed here.
+ * Every route in `PUBLIC_API_ROUTES` is a GET over public read data. Nothing in that list needs a
+ * session, a body or a write. `WRITE_API_ROUTES` is the separate token-write surface, deliberately
+ * excluded from wildcard CORS. The OpenAPI document filters by router key, and the web server only
+ * emits CORS headers for the read paths.
  */
 interface PublicApiRouteDefinition {
   /** Router key path, dot separated: the OpenAPI filter and the docs are keyed by it. */
@@ -73,7 +74,7 @@ export const PUBLIC_API_ROUTES = [
   {
     key: "search.query",
     path: "/search",
-    summary: "全文搜索文章",
+    summary: "全文搜索文章、微言与项目",
     tag: "搜索",
   },
   {
@@ -86,6 +87,12 @@ export const PUBLIC_API_ROUTES = [
     key: "content.micro.list",
     path: "/micro",
     summary: "分页列出微言",
+    tag: "微言",
+  },
+  {
+    key: "content.micro.bySlug",
+    path: "/micro/{slug}",
+    summary: "按 slug 读取一条微言",
     tag: "微言",
   },
   {
@@ -146,6 +153,12 @@ export const PUBLIC_API_ROUTES = [
     key: "media.diary.list",
     path: "/diary",
     summary: "分页列出日记",
+    tag: "日记",
+  },
+  {
+    key: "media.diary.bySlug",
+    path: "/diary/{slug}",
+    summary: "按 slug 读取日记",
     tag: "日记",
   },
   {

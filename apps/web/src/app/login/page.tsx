@@ -1,10 +1,17 @@
-import type { Route } from "next";
+import type { Metadata, Route } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { PASSWORD_MIN_LENGTH } from "@hataraku/auth";
 
 import { AuthForm } from "#src/components/auth-form.tsx";
 import { getSession } from "#src/server/session.ts";
+
+export const metadata: Metadata = {
+  description: "登录夜行栈，继续写作与管理。",
+  robots: { follow: false, index: false },
+  title: "登录",
+};
 
 const FALLBACK_REDIRECT = "/todos";
 const ALLOWED_PREFIXES = ["/todos", "/settings"] as const;
@@ -74,13 +81,19 @@ const safeRedirect = (value: string | string[] | undefined): Route => {
 const LoginPage = async ({ searchParams }: PageProps<"/login">) => {
   const { redirect: target } = await searchParams;
   const redirectTo = safeRedirect(target);
+  const requestHeaders = await headers();
+  const nonce = requestHeaders.get("x-nonce") ?? undefined;
 
   if (await getSession()) {
     redirect(redirectTo);
   }
 
   return (
-    <AuthForm minPasswordLength={PASSWORD_MIN_LENGTH} redirectTo={redirectTo} />
+    <AuthForm
+      minPasswordLength={PASSWORD_MIN_LENGTH}
+      nonce={nonce}
+      redirectTo={redirectTo}
+    />
   );
 };
 

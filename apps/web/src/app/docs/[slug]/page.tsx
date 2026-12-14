@@ -4,7 +4,17 @@ import { notFound } from "next/navigation";
 
 import { TableOfContents } from "@hataraku/components/table-of-contents";
 
+import { ArticleTocMobile } from "#src/components/article-toc.tsx";
 import { orderedDocs } from "#src/components/docs-nav.ts";
+import { pageMetadata } from "#src/components/page-metadata.ts";
+import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
+import { JsonLd } from "#src/components/structured-data.tsx";
+import { prepareBody } from "#src/lib/prepare-body.ts";
+import {
+  breadcrumbSchema,
+  techArticleSchema,
+} from "#src/lib/structured-data.ts";
+import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { findDoc, docs } from "#src/server/docs.ts";
 import { renderMdxWithToc } from "#src/server/mdx.ts";
 
@@ -21,6 +31,11 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
+const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
+  dateStyle: "medium",
+  timeZone: "Asia/Shanghai",
+});
+
 export const generateStaticParams = () =>
   docs.map((doc) => ({ slug: doc.slug }));
 
@@ -31,8 +46,16 @@ export const generateMetadata = async ({
   const doc = findDoc(slug);
 
   return doc === undefined
-    ? { title: "文档不存在" }
-    : { description: doc.description, title: doc.title };
+    ? {
+        robots: { follow: false, index: false },
+        title: "文档不存在",
+      }
+    : await pageMetadata({
+        description: doc.description ?? `夜行栈文档：${doc.title}`,
+        keywords: doc.section === undefined ? undefined : [doc.section],
+        path: `/docs/${doc.slug}`,
+        title: doc.title,
+      });
 };
 
 const DocPage = async ({ params }: PageProps) => {
@@ -43,7 +66,10 @@ const DocPage = async ({ params }: PageProps) => {
     notFound();
   }
 
-  const { content, headings } = await renderMdxWithToc(doc.body);
+  const { content, headings } = await renderMdxWithToc(
+    prepareBody(doc.body, doc.title)
+  );
+
   const ordered = orderedDocs(docs);
   const index = ordered.findIndex((entry) => entry.slug === doc.slug);
   const previous = index > 0 ? ordered[index - 1] : undefined;
@@ -51,10 +77,41 @@ const DocPage = async ({ params }: PageProps) => {
   const next =
     index !== -1 && index < ordered.length - 1 ? ordered[index + 1] : undefined;
 
+  const origin = await siteOrigin();
+  const docUrl = absoluteUrl(origin, `/docs/${doc.slug}`);
+
+  const docGraph: JsonLdDocument = {
+    "@context": "https://schema.org",
+    "@graph": [
+      techArticleSchema({
+        description: doc.description,
+        locale: SITE_LOCALE,
+        origin,
+        title: doc.title,
+        updatedAt: doc.updatedAt,
+        url: docUrl,
+      }),
+      breadcrumbSchema({
+        items: [
+          { name: "首页", url: `${origin}/` },
+          { name: "文档", url: `${origin}/docs` },
+          { name: doc.title, url: docUrl },
+        ],
+      }),
+    ],
+  };
+
   return (
-    <div className="flex gap-10">
+    <div className="flex gap-10 print:block">
+      <JsonLd data={docGraph} />
       <div className="flex min-w-0 flex-1 flex-col gap-8">
-        <nav aria-label="面包屑" className="text-muted-foreground text-sm">
+        {headings.length === 0 ? null : (
+          <ArticleTocMobile headings={headings} />
+        )}
+        <nav
+          aria-label="面包屑"
+          className="text-muted-foreground text-sm print:hidden"
+        >
           <ol className="flex flex-wrap items-center gap-2">
             <li>
               <Link
@@ -87,10 +144,18 @@ const DocPage = async ({ params }: PageProps) => {
             {doc.description === undefined ? null : (
               <p className="text-muted-foreground">{doc.description}</p>
             )}
+            {doc.updatedAt === undefined ? null : (
+              <p className="text-muted-foreground text-sm">
+                最后更新于{" "}
+                <time dateTime={doc.updatedAt}>
+                  {dateFormatter.format(new Date(doc.updatedAt))}
+                </time>
+              </p>
+            )}
           </header>
 
           <div
-            className="prose prose-neutral dark:prose-invert max-w-none [&_h2]:scroll-mt-20 [&_h3]:scroll-mt-20 [&_h4]:scroll-mt-20"
+            className="prose prose-neutral dark:prose-invert max-w-none print:max-w-none [&_h2]:scroll-mt-20 [&_h3]:scroll-mt-20 [&_h4]:scroll-mt-20"
             data-slot="doc-body"
           >
             {content}
@@ -100,7 +165,7 @@ const DocPage = async ({ params }: PageProps) => {
         {previous === undefined && next === undefined ? null : (
           <nav
             aria-label="上一篇与下一篇"
-            className="grid gap-3 border-t pt-6 text-sm sm:grid-cols-2"
+            className="grid gap-3 border-t pt-6 text-sm sm:grid-cols-2 print:hidden"
           >
             {previous === undefined ? (
               <span />
@@ -128,11 +193,11 @@ const DocPage = async ({ params }: PageProps) => {
         )}
       </div>
 
-      <aside className="hidden w-48 shrink-0 xl:block">
+      <div className="hidden w-48 shrink-0 xl:block print:hidden">
         <div className="sticky top-24">
           <TableOfContents headings={headings} />
         </div>
-      </aside>
+      </div>
     </div>
   );
 };

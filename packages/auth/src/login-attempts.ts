@@ -5,6 +5,8 @@ import { z } from "zod";
 import type { Database } from "@hataraku/db";
 import { loginAttempts } from "@hataraku/db/schema/audit";
 
+import { readClientAddress } from "./client-address.ts";
+
 /**
  * Sign-in auditing for `login_attempts`.
  *
@@ -71,31 +73,6 @@ const readEmail = async (request: Request): Promise<string | null> => {
     // rejects it on its own.
     return null;
   }
-};
-
-/**
- * The client address the platform forwarded. Vercel and the dev server both set
- * `x-forwarded-for`; the header is hashed, never stored, so trusting it costs no privacy.
- */
-const readClientAddress = (headers: Headers): string | null => {
-  const forwarded = headers.get("x-forwarded-for");
-
-  if (forwarded !== null) {
-    const [first] = forwarded.split(",");
-    const address = first?.trim();
-
-    if (address !== undefined && address !== "") {
-      return address;
-    }
-  }
-
-  const realIp = headers.get("x-real-ip");
-
-  if (realIp !== null && realIp.trim() !== "") {
-    return realIp.trim();
-  }
-
-  return null;
 };
 
 interface AuditContext {

@@ -41,6 +41,7 @@ export const microPosts = snakeCase.table(
   },
   (table) => [
     index("micro_posts_published_at_idx").on(table.publishedAt),
+    index("micro_posts_tags_idx").using("gin", table.tags),
     uniqueIndex("micro_posts_slug_key").on(table.slug),
   ]
 );

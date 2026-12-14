@@ -2,8 +2,11 @@ import { test } from "@e2e-dev/web";
 import type { Browser } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type { Screen } from "e2e";
+import { z } from "zod";
 
 import { createTodo, password, signUp, uniqueEmail } from "../support/api.ts";
+import { e2eBaseURL } from "../support/server.ts";
+import { freshTotp } from "../support/totp.ts";
 
 const visit = async (browser: Browser, path: string) => {
   await browser.goto(path, { waitUntil: "networkidle" });
@@ -24,6 +27,43 @@ const signUpThroughUi = async (browser: Browser, screen: Screen) => {
   await expect(browser).toHaveURL("/todos");
 };
 
+type SignedUp = Awaited<ReturnType<typeof signUp>>;
+
+type UpdateProfileInput = Parameters<
+  SignedUp["client"]["site"]["updateProfile"]
+>[0];
+
+const EMPTY_HERO: UpdateProfileInput["hero"] = {
+  badge: "",
+  cta: "",
+  ctaHref: "",
+  description: "",
+  meta: "",
+  title: "",
+};
+
+const PROFILE_BASE: Omit<UpdateProfileInput, "hero"> = {
+  analytics: {
+    enabled: false,
+    provider: "none",
+    respectDnt: true,
+    scriptSrc: "",
+    siteId: "",
+  },
+  author: "",
+  avatarUrl: "",
+  description: "",
+  email: "",
+  name: "E2E 站点",
+  nameEn: "",
+  social: {},
+  tagline: "",
+};
+
+const profileInput = (
+  hero: UpdateProfileInput["hero"]
+): UpdateProfileInput => ({ ...PROFILE_BASE, hero });
+
 test("the home page reports the API as connected", async ({
   browser,
   screen,
@@ -31,6 +71,585 @@ test("the home page reports the API as connected", async ({
   await visit(browser, "/");
 
   await expect(screen.getByText("已连接")).toBeVisible();
+});
+
+test("public pages carry the baseline security headers", async () => {
+  const response = await fetch(`${e2eBaseURL}/`);
+  const html = await response.text();
+  const policy = response.headers.get("content-security-policy") ?? "";
+  const nonce = /'nonce-(?<nonce>[^']+)'/u.exec(policy)?.groups?.nonce;
+
+  expect(response.headers.get("cross-origin-opener-policy")).toBe(
+    "same-origin"
+  );
+  expect(response.headers.get("cross-origin-resource-policy")).toBe(
+    "same-origin"
+  );
+  expect(response.headers.get("origin-agent-cluster")).toBe("?1");
+  expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+  expect(response.headers.get("x-frame-options")).toBe("DENY");
+  expect(response.headers.get("x-permitted-cross-domain-policies")).toBe(
+    "none"
+  );
+  expect(response.headers.get("referrer-policy")).toBe(
+    "strict-origin-when-cross-origin"
+  );
+  expect(response.headers.get("permissions-policy")).toContain(
+    "browsing-topics=()"
+  );
+  expect(policy).toContain("object-src 'none'");
+  expect(policy).toContain("script-src 'self' 'nonce-");
+  expect(policy).not.toContain("upgrade-insecure-requests");
+
+  const scriptSources =
+    policy
+      .split("; ")
+      .find((directive) => directive.startsWith("script-src ")) ?? "";
+
+  const externalScriptSources = scriptSources
+    .split(" ")
+    .filter((token) => token.startsWith("https:"));
+
+  expect(scriptSources.split(" ")).not.toContain("https:");
+  expect(externalScriptSources).toEqual(
+    externalScriptSources.filter(
+      (source) => source === "https://challenges.cloudflare.com"
+    )
+  );
+  expect(nonce).toBeDefined();
+  expect(response.headers.get("x-powered-by")).toBeNull();
+
+  const second = await fetch(`${e2eBaseURL}/`);
+  await second.arrayBuffer();
+
+  expect(second.headers.get("content-security-policy")).not.toBe(policy);
+
+  const documents = await Promise.all(
+    ["/", "/docs"].map(async (path) => {
+      const page = await fetch(`${e2eBaseURL}${path}`);
+      const pagePolicy = page.headers.get("content-security-policy") ?? "";
+
+      return {
+        html: await page.text(),
+        nonce: /'nonce-(?<nonce>[^']+)'/u.exec(pagePolicy)?.groups?.nonce,
+        path,
+      };
+    })
+  );
+
+  for (const { html: document, nonce: documentNonce, path } of documents) {
+    expect({ nonce: documentNonce, path }).toEqual({
+      nonce: expect.any(String),
+      path,
+    });
+
+    const tags = [...document.matchAll(/<script\b[^>]*>/gu)].map(
+      (match) => match[0]
+    );
+
+    const scripts = tags.map((tag) => ({
+      inline: !/\bsrc=/u.test(tag),
+      nonce: /\bnonce="(?<nonce>[^"]+)"/u.exec(tag)?.groups?.nonce,
+    }));
+
+    expect({
+      inlineWithoutNonce: scripts.filter(
+        (script) => script.inline && script.nonce !== documentNonce
+      ).length,
+      path,
+    }).toEqual({ inlineWithoutNonce: 0, path });
+    expect({
+      mismatchedNonce: scripts.filter(
+        (script) => script.nonce !== undefined && script.nonce !== documentNonce
+      ).length,
+      path,
+    }).toEqual({ mismatchedNonce: 0, path });
+  }
+
+  expect(html).toContain(`nonce="${nonce ?? ""}"`);
+});
+
+test("key templates do not overflow at responsive breakpoints", async ({
+  browser,
+}) => {
+  const failures: {
+    clientWidth: number;
+    path: string;
+    scrollWidth: number;
+    width: number;
+  }[] = [];
+
+  /* oxlint-disable no-await-in-loop -- each viewport and page pair needs the previous load to settle */
+  for (const width of [320, 375, 768, 1024, 1280]) {
+    await browser.setViewport({ height: 900, width });
+
+    for (const path of ["/", "/docs", "/login"]) {
+      await browser.goto(path, { waitUntil: "networkidle" });
+
+      const metrics = await browser.evaluate(() => ({
+        clientWidth: document.documentElement.clientWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+      }));
+
+      if (metrics.scrollWidth > metrics.clientWidth) {
+        failures.push({ ...metrics, path, width });
+      }
+    }
+  }
+  /* oxlint-enable no-await-in-loop */
+
+  expect(failures).toEqual([]);
+});
+
+test("the legacy favicon request serves the site icon", async () => {
+  const response = await fetch(`${e2eBaseURL}/favicon.ico`);
+
+  await response.arrayBuffer();
+
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-type")).toContain("image/svg+xml");
+  expect(response.headers.get("cache-control")).toContain("max-age=604800");
+});
+
+test("discovery assets carry explicit cache policy", async () => {
+  const iconPaths = [
+    "/icon.svg",
+    "/icons/icon-192.png",
+    "/icons/icon-512.png",
+    "/apple-icon.png",
+  ];
+
+  const discoveryPaths = [
+    "/manifest.webmanifest",
+    "/sitemap.xml",
+    "/robots.txt",
+  ];
+
+  const results = await Promise.all(
+    [...iconPaths, ...discoveryPaths].map(async (path) => {
+      const response = await fetch(`${e2eBaseURL}${path}`);
+
+      await response.arrayBuffer();
+
+      return {
+        cache: response.headers.get("cache-control") ?? "",
+        path,
+        status: response.status,
+      };
+    })
+  );
+
+  for (const { cache, path, status } of results) {
+    expect(status).toBe(200);
+
+    expect(cache).toContain(
+      iconPaths.includes(path) ? "max-age=604800" : "s-maxage=3600"
+    );
+  }
+});
+
+test("the API reference pins and verifies its browser bundle", async () => {
+  const response = await fetch(`${e2eBaseURL}/api`);
+  const html = await response.text();
+
+  expect(response.status).toBe(200);
+  expect(html).toContain(
+    "@scalar/api-reference@1.88.0/dist/browser/standalone.js"
+  );
+  expect(html).toMatch(/integrity="sha384-[A-Za-z0-9+/=]+"/u);
+  expect(html).toContain('crossorigin="anonymous"');
+  expect(html).not.toContain('cdn.jsdelivr.net/npm/@scalar/api-reference"></');
+});
+
+test("the OpenAPI document publishes the token-write contract", async () => {
+  const response = await fetch(`${e2eBaseURL}/api/openapi.json`);
+  const payload: unknown = await response.json();
+
+  const operationSchema = z.object({
+    security: z.array(z.record(z.string(), z.array(z.string()))).optional(),
+  });
+
+  const document = z
+    .object({
+      components: z.object({
+        securitySchemes: z.record(z.string(), z.unknown()),
+      }),
+      paths: z.record(z.string(), z.record(z.string(), operationSchema)),
+    })
+    .parse(payload);
+
+  const writes = [
+    ["/posts", "post"],
+    ["/posts/{id}", "patch"],
+    ["/posts/{id}/publish", "post"],
+    ["/posts/{id}/unpublish", "post"],
+    ["/notes", "post"],
+    ["/notes/{id}", "patch"],
+    ["/projects", "post"],
+    ["/projects/{id}", "patch"],
+    ["/changelog", "post"],
+  ] as const;
+
+  expect(response.status).toBe(200);
+  expect(document.components.securitySchemes.bearerToken).toBeDefined();
+  expect(
+    writes.flatMap(([path, method]) => {
+      const operation = document.paths[path]?.[method];
+
+      const secured =
+        operation?.security?.some(
+          (requirement) => requirement.bearerToken !== undefined
+        ) ?? false;
+
+      return secured ? [] : [{ method, path }];
+    })
+  ).toEqual([]);
+});
+
+test("the standalone API mirrors the public CORS contract", async () => {
+  const apiOrigin = new URL(e2eBaseURL);
+
+  apiOrigin.port = String(Number(apiOrigin.port) + 1);
+
+  const read = await fetch(`${apiOrigin.origin}/api/posts?page=1&pageSize=1`, {
+    headers: { origin: "https://example.com" },
+  });
+
+  await read.arrayBuffer();
+
+  expect(read.status).toBe(200);
+  expect(read.headers.get("access-control-allow-origin")).toBe("*");
+
+  const preflight = await fetch(`${apiOrigin.origin}/api/posts`, {
+    headers: {
+      "access-control-request-method": "GET",
+      origin: "https://example.com",
+    },
+    method: "OPTIONS",
+  });
+
+  await preflight.arrayBuffer();
+
+  expect(preflight.status).toBe(204);
+  expect(preflight.headers.get("access-control-allow-origin")).toBe("*");
+
+  const writePreflight = await fetch(`${apiOrigin.origin}/api/posts`, {
+    headers: {
+      "access-control-request-method": "POST",
+      origin: "https://example.com",
+    },
+    method: "OPTIONS",
+  });
+
+  await writePreflight.arrayBuffer();
+
+  expect(writePreflight.headers.get("access-control-allow-origin")).toBeNull();
+});
+
+test("non-public API and RPC responses are not cacheable", async () => {
+  const api = await fetch(`${e2eBaseURL}/api/does-not-exist`);
+  const rpc = await fetch(`${e2eBaseURL}/rpc/does-not-exist`);
+
+  await Promise.all([api.arrayBuffer(), rpc.arrayBuffer()]);
+
+  expect(api.status).toBe(404);
+  expect(api.headers.get("cache-control")).toBe("no-store");
+  expect(rpc.status).toBe(404);
+  expect(rpc.headers.get("cache-control")).toBe("no-store");
+});
+
+test("auth pages are not indexable", async () => {
+  const response = await fetch(`${e2eBaseURL}/login`);
+  const html = await response.text();
+
+  expect(html).toMatch(/name="robots" content="[^"]*noindex/u);
+});
+
+test("the native captcha bridge is not indexable", async () => {
+  const response = await fetch(`${e2eBaseURL}/turnstile`);
+  const html = await response.text();
+
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toContain("no-store");
+  expect(response.headers.get("x-robots-tag")).toContain("noindex");
+  expect(html).toMatch(/name="robots" content="[^"]*noindex/u);
+  expect(html).toContain("完成验证后返回应用");
+  expect(html).toContain("ReactNativeWebView");
+  // The bridge is an 80px WebView: loading the site shell or its JavaScript would defeat it.
+  expect(html).not.toContain("主导航");
+  expect(html).not.toContain("/_next/static/");
+
+  const robotsResponse = await fetch(`${e2eBaseURL}/robots.txt`);
+  const robots = await robotsResponse.text();
+
+  expect(robots).toContain("Disallow: /turnstile");
+});
+
+test("the native captcha bridge has a least-privilege policy", async () => {
+  const response = await fetch(`${e2eBaseURL}/turnstile`);
+  const policy = response.headers.get("content-security-policy") ?? "";
+
+  await response.arrayBuffer();
+
+  expect(policy).toContain("default-src 'none'");
+  expect(policy).toContain("script-src 'unsafe-inline'");
+  expect(policy).toContain("script-src-attr 'none'");
+  expect(policy).not.toContain("unsafe-eval");
+  expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+});
+
+test("missing content is not indexable", async () => {
+  const unmatched = await fetch(`${e2eBaseURL}/this-page-does-not-exist`);
+
+  expect(unmatched.status).toBe(404);
+
+  const pages = await Promise.all(
+    [
+      "/blog/does-not-exist",
+      "/docs/does-not-exist",
+      "/projects/does-not-exist",
+      "/albums/does-not-exist",
+      "/blog/taxonomy/tag/does-not-exist",
+    ].map(async (path) => {
+      const response = await fetch(`${e2eBaseURL}${path}`);
+
+      return await response.text();
+    })
+  );
+
+  for (const html of pages) {
+    expect(html).toMatch(/name="robots" content="[^"]*noindex/u);
+  }
+});
+
+test("an empty taxonomy page is not indexable", async () => {
+  const { client } = await signUp();
+  const tag = `empty-${Date.now()}`;
+
+  await client.posts.create({
+    bodyMd: "这是一篇草稿，公开标签页应当为空。",
+    status: "draft",
+    tagSlugs: [tag],
+    title: "草稿文章",
+  });
+
+  const response = await fetch(`${e2eBaseURL}/blog/taxonomy/tag/${tag}`);
+  const html = await response.text();
+
+  expect(response.status).toBe(200);
+  expect(html).toMatch(/name="robots" content="[^"]*noindex/u);
+});
+
+test("security.txt names a contact and the well-known change-password route redirects", async () => {
+  const security = await fetch(`${e2eBaseURL}/.well-known/security.txt`);
+  const text = await security.text();
+
+  expect(security.status).toBe(200);
+  expect(text).toContain("Contact: mailto:");
+  expect(text).toContain(`Canonical: ${e2eBaseURL}/.well-known/security.txt`);
+
+  const changePassword = await fetch(
+    `${e2eBaseURL}/.well-known/change-password`,
+    { redirect: "manual" }
+  );
+
+  expect(changePassword.status).toBe(308);
+  expect(changePassword.headers.get("location")).toBe(
+    `${e2eBaseURL}/settings/password`
+  );
+});
+
+test("the JSON feed is discoverable and well formed", async () => {
+  const response = await fetch(`${e2eBaseURL}/feed.json`);
+  const payload: unknown = await response.json();
+
+  const feed = z
+    .object({
+      feed_url: z.string(),
+      icon: z.string(),
+      items: z.array(z.object({ title: z.string(), url: z.string() })),
+      version: z.literal("https://jsonfeed.org/version/1.1"),
+    })
+    .parse(payload);
+
+  expect(response.headers.get("content-type")).toContain(
+    "application/feed+json"
+  );
+  expect(feed.version).toBe("https://jsonfeed.org/version/1.1");
+  expect(feed.feed_url).toBe(`${e2eBaseURL}/feed.json`);
+  expect(feed.icon).toBe(`${e2eBaseURL}/icons/icon-512.png`);
+  expect(Array.isArray(feed.items)).toBeTruthy();
+});
+
+test("robots.txt names the host and sitemap", async () => {
+  const response = await fetch(`${e2eBaseURL}/robots.txt`);
+  const text = await response.text();
+  const { host } = new URL(e2eBaseURL);
+
+  expect(response.headers.get("content-type")).toContain("text/plain");
+  expect(text).toContain(`Host: ${host}`);
+  expect(text).toContain(`Sitemap: ${e2eBaseURL}/sitemap.xml`);
+  expect(text).toContain("Disallow: /forgot-password");
+  expect(text).toContain("Disallow: /reset-password");
+});
+
+test("the OpenSearch descriptor advertises the site search", async () => {
+  const response = await fetch(`${e2eBaseURL}/opensearch.xml`);
+  const xml = await response.text();
+  const homeResponse = await fetch(`${e2eBaseURL}/`);
+  const home = await homeResponse.text();
+
+  expect(response.headers.get("content-type")).toContain(
+    "application/opensearchdescription+xml"
+  );
+  expect(xml).toContain("<ShortName>");
+  expect(xml).toContain("/search?q={searchTerms}");
+  expect(xml).toContain("/opensearch/suggestions?q={searchTerms}");
+  expect(home).toContain("opensearchdescription+xml");
+});
+
+test("OpenSearch suggestions return matching titles", async () => {
+  const { client } = await signUp();
+  const token = `suggest${Date.now()}`;
+
+  await client.content.micro.create({
+    content: `可建议的微言 ${token}`,
+    published: true,
+  });
+
+  const response = await fetch(
+    `${e2eBaseURL}/opensearch/suggestions?q=${encodeURIComponent(token)}`
+  );
+
+  const payload: unknown = await response.json();
+
+  const [query, suggestions] = z
+    .tuple([z.string(), z.array(z.string())])
+    .parse(payload);
+
+  expect(response.headers.get("content-type")).toContain(
+    "application/x-suggestions+json"
+  );
+  expect(response.headers.get("access-control-allow-origin")).toBe("*");
+  expect(query).toBe(token);
+  expect(
+    suggestions.some((suggestion) => suggestion.includes(token))
+  ).toBeTruthy();
+
+  const empty = await fetch(`${e2eBaseURL}/opensearch/suggestions?q=`);
+
+  expect(empty.headers.get("content-type")).toContain(
+    "application/x-suggestions+json"
+  );
+});
+
+test("OpenSearch suggestions include repository docs", async () => {
+  const response = await fetch(
+    `${e2eBaseURL}/opensearch/suggestions?q=${encodeURIComponent("部署")}`
+  );
+
+  const payload: unknown = await response.json();
+
+  const [, suggestions] = z
+    .tuple([z.string(), z.array(z.string())])
+    .parse(payload);
+
+  expect(suggestions).toContain("发布与部署");
+});
+
+test("the web app manifest names the site and its icon", async () => {
+  const response = await fetch(`${e2eBaseURL}/manifest.webmanifest`);
+  const payload: unknown = await response.json();
+
+  const manifest = z
+    .object({
+      display: z.string(),
+      icons: z.array(z.object({ src: z.string(), type: z.string() })),
+      id: z.string(),
+      name: z.string(),
+      shortcuts: z.array(z.object({ url: z.string() })),
+      start_url: z.string(),
+    })
+    .parse(payload);
+
+  expect(response.headers.get("content-type")).toContain(
+    "application/manifest+json"
+  );
+  expect({ display: manifest.display, id: manifest.id }).toEqual({
+    display: "standalone",
+    id: "/",
+  });
+  expect(manifest.start_url).toBe("/");
+  expect(
+    manifest.icons.some((icon) => icon.src === "/icons/icon-512.png")
+  ).toBeTruthy();
+  expect(manifest.shortcuts.map((shortcut) => shortcut.url)).toEqual([
+    "/blog",
+    "/notes",
+    "/diary",
+    "/search",
+  ]);
+});
+
+test("the social card route bounds untrusted text", async () => {
+  const hostile = `${"a".repeat(400)}<>\\u0000`;
+
+  const response = await fetch(
+    `${e2eBaseURL}/api/og?title=${encodeURIComponent(hostile)}&description=${encodeURIComponent(hostile)}&category=${encodeURIComponent(hostile)}&date=not-a-date`
+  );
+
+  const bytes = new Uint8Array(await response.arrayBuffer());
+
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-type")).toContain("image/png");
+  expect(response.headers.get("cache-control")).toContain("s-maxage=86400");
+  expect(bytes.byteLength).toBeGreaterThan(1000);
+  expect(bytes.byteLength).toBeLessThan(4_000_000);
+});
+
+test("the toolbox hub exposes a collection graph", async () => {
+  const response = await fetch(`${e2eBaseURL}/toolbox`);
+  const html = await response.text();
+  const shelf = await fetch(`${e2eBaseURL}/toolbox/tools`);
+  const shelfHtml = await shelf.text();
+
+  expect(html).toContain('"@type":"CollectionPage"');
+  expect(html).toContain('"name":"工具箱"');
+  expect(html).toContain('"numberOfItems":4');
+  expect(shelfHtml).toContain('"@type":"CollectionPage"');
+  expect(shelfHtml).toContain('"name":"工具"');
+});
+
+test("every sitemap URL resolves", async () => {
+  const sitemapResponse = await fetch(`${e2eBaseURL}/sitemap.xml`);
+  const xml = await sitemapResponse.text();
+
+  const urls = [...xml.matchAll(/<loc>(?<url>.*?)<\/loc>/gu)].flatMap((match) =>
+    match.groups?.url === undefined ? [] : [match.groups.url]
+  );
+
+  const imageUrls = [
+    ...xml.matchAll(/<image:loc>(?<url>.*?)<\/image:loc>/gu),
+  ].flatMap((match) =>
+    match.groups?.url === undefined ? [] : [match.groups.url]
+  );
+
+  expect(urls.length).toBeGreaterThan(0);
+  expect(imageUrls.every((url) => /^https?:\/\//u.test(url))).toBeTruthy();
+
+  const results = await Promise.all(
+    urls.map(async (url) => {
+      const pageResponse = await fetch(url, { redirect: "manual" });
+
+      await pageResponse.arrayBuffer();
+
+      return { status: pageResponse.status, url };
+    })
+  );
+
+  const failures = results.filter((result) => result.status !== 200);
+
+  expect(failures).toEqual([]);
 });
 
 test("visitors are sent to sign in before seeing todos", async ({
@@ -130,6 +749,128 @@ test("signing out ends the session", async ({ browser, screen }) => {
   await expect(screen.getByRole("heading", { name: "登录" })).toBeVisible();
 });
 
+test("revoking other sessions ends them", async ({ browser, screen }) => {
+  const { email } = await signUp();
+
+  const other = await fetch(`${e2eBaseURL}/api/auth/sign-in/email`, {
+    body: JSON.stringify({ email, password }),
+    headers: { "content-type": "application/json", origin: e2eBaseURL },
+    method: "POST",
+  });
+
+  expect(other.status).toBe(200);
+
+  const otherCookie = other.headers
+    .getSetCookie()
+    .map((header) => header.split(";")[0])
+    .join("; ");
+
+  await visit(browser, "/login");
+  await screen.getByLabel("邮箱").fill(email);
+  await screen.getByLabel("密码").fill(password);
+  await screen.getByRole("main").getByRole("button", { name: "登录" }).tap();
+  await expect(browser).toHaveURL("/todos");
+
+  await visit(browser, "/settings/security");
+
+  const revoke = screen.getByRole("button", { name: "退出其他会话" });
+
+  await expect(revoke).toBeVisible();
+  await revoke.tap();
+  await screen.getByRole("button", { name: "确认退出" }).tap();
+  await expect(screen.getByText(/共 1 个未过期的会话/u)).toBeVisible();
+
+  const revoked = await fetch(`${e2eBaseURL}/todos`, {
+    headers: { cookie: otherCookie },
+    redirect: "manual",
+  });
+
+  expect(revoked.status).toBe(307);
+  expect(revoked.headers.get("location")).toContain("/login");
+});
+
+test("two-factor sign-in accepts an authenticator code and a backup code", async ({
+  browser,
+  screen,
+}) => {
+  const { email } = await signUp();
+
+  await visit(browser, "/login");
+  await screen.getByLabel("邮箱").fill(email);
+  await screen.getByLabel("密码").fill(password);
+  await screen.getByRole("main").getByRole("button", { name: "登录" }).tap();
+  await expect(browser).toHaveURL("/todos");
+
+  await visit(browser, "/settings/two-factor");
+  await screen.getByLabel("密码").fill(password);
+  await screen.getByRole("button", { name: "绑定验证器应用" }).tap();
+
+  const secret = (
+    (await browser.locator("[data-testid=totp-secret]").textContent()) ?? ""
+  ).trim();
+
+  expect(secret).toMatch(/^[A-Z2-7]{16,}$/u);
+
+  const backupCode = (
+    (await browser
+      .locator("[data-testid=backup-codes] li")
+      .first()
+      .textContent()) ?? ""
+  ).trim();
+
+  expect(backupCode).not.toBe("");
+
+  await screen.getByRole("checkbox", { name: "我已保存备用验证码" }).check();
+  await screen.getByLabel("验证码").fill(await freshTotp(secret));
+  await screen.getByRole("button", { name: "开启两步验证" }).tap();
+  await expect(screen.getByText("两步验证已开启。")).toBeVisible();
+
+  await screen.getByRole("button", { name: "重新生成备用验证码" }).tap();
+  await screen.getByLabel("密码").fill(password);
+  await screen.getByRole("button", { name: "确认重新生成" }).tap();
+
+  const newBackupCode = (
+    (await browser
+      .locator("[data-testid=regenerated-backup-codes] li")
+      .first()
+      .textContent()) ?? ""
+  ).trim();
+
+  expect(newBackupCode).not.toBe("");
+  expect(newBackupCode).not.toBe(backupCode);
+
+  await screen.getByRole("button", { name: "我已保存" }).tap();
+
+  await screen.getByRole("button", { name: "Test User" }).tap();
+  await screen.getByRole("menuitem", { name: "退出登录" }).tap();
+  await expect(browser).toHaveURL("/");
+
+  await visit(browser, "/login?redirect=/todos");
+  await screen.getByLabel("邮箱").fill(email);
+  await screen.getByLabel("密码").fill(password);
+  await screen.getByRole("main").getByRole("button", { name: "登录" }).tap();
+  await expect(screen.getByRole("heading", { name: "两步验证" })).toBeVisible();
+
+  await screen.getByLabel("验证码").fill(await freshTotp(secret));
+  await screen.getByRole("main").getByRole("button", { name: "验证" }).tap();
+  await expect(browser).toHaveURL("/todos");
+
+  await screen.getByRole("button", { name: "Test User" }).tap();
+  await screen.getByRole("menuitem", { name: "退出登录" }).tap();
+  await expect(browser).toHaveURL("/");
+
+  await visit(browser, "/login?redirect=/todos");
+  await screen.getByLabel("邮箱").fill(email);
+  await screen.getByLabel("密码").fill(password);
+  await screen.getByRole("main").getByRole("button", { name: "登录" }).tap();
+  await expect(screen.getByRole("heading", { name: "两步验证" })).toBeVisible();
+
+  await screen.getByRole("button", { name: "使用备用验证码" }).tap();
+  await screen.getByLabel("备用验证码").fill(newBackupCode);
+  await screen.getByRole("main").getByRole("button", { name: "验证" }).tap();
+  await expect(browser).toHaveURL("/todos");
+});
+
 test("changing a password clears stale validation before saving", async ({
   browser,
   screen,
@@ -225,6 +966,14 @@ test("an API token can be created, shown once, and revoked safely", async ({
 
   expect(detailHref).toMatch(/^\/settings\/api\/[^/]+$/u);
   await visit(browser, detailHref ?? "/settings/api");
+
+  const tokenUsage = await browser
+    .locator("[data-slot=api-token-detail]")
+    .textContent();
+
+  expect(tokenUsage).toContain(`${e2eBaseURL}/api/posts`);
+  expect(tokenUsage).not.toContain("blog.hikarilink.org");
+
   const revoke = screen.getByRole("button", { name: "吊销令牌" });
   await revoke.tap();
 
@@ -307,6 +1056,981 @@ test("search updates the URL without replacing the user's query", async ({
   await expect(input).toBeFocused();
 });
 
+test("pressing slash focuses the home search field", async ({
+  browser,
+  screen,
+}) => {
+  await visit(browser, "/");
+  await browser.keyboard.press("/");
+
+  await expect(screen.getByLabel("搜索关键词")).toBeFocused();
+});
+
+test("pressing slash opens search from any page", async ({
+  browser,
+  screen,
+}) => {
+  await visit(browser, "/docs/authoring");
+  await browser.keyboard.press("/");
+
+  await expect(browser).toHaveURL("/search?focus=1");
+  await expect(screen.getByLabel("搜索关键词")).toBeFocused();
+});
+
+test("search includes the repository docs", async ({ browser, screen }) => {
+  await visit(browser, "/search?q=%E9%83%A8%E7%BD%B2");
+
+  await expect(screen.getByRole("heading", { name: "文档" })).toBeVisible();
+  await expect(screen.getByRole("link", { name: "发布与部署" })).toBeVisible();
+});
+
+test("search includes micro notes and projects", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+
+  const note = await client.content.micro.create({
+    content: "可搜索的微言 Nujabes",
+    published: true,
+    tags: ["music"],
+  });
+
+  await client.content.projects.create({
+    description: "可搜索的项目摘要",
+    published: true,
+    title: "可搜索项目",
+  });
+
+  await visit(browser, "/search?q=Nujabes");
+  await expect(screen.getByRole("heading", { name: "微言" })).toBeVisible();
+
+  const noteLink = screen.getByRole("link", { name: /可搜索的微言/u });
+  const noteHref = await noteLink.getAttribute("href");
+
+  expect(noteHref).toBe(`/notes/${note.slug}`);
+  await visit(browser, noteHref ?? "/notes");
+  await expect(
+    screen.getByRole("heading", { name: /可搜索的微言/u })
+  ).toBeVisible();
+
+  const sitemapResponse = await fetch(`${e2eBaseURL}/sitemap.xml`);
+  const sitemap = await sitemapResponse.text();
+
+  expect(sitemap).toContain(`/notes/${note.slug}`);
+
+  await visit(
+    browser,
+    "/search?q=%E5%8F%AF%E6%90%9C%E7%B4%A2%E9%A1%B9%E7%9B%AE"
+  );
+  await expect(screen.getByRole("heading", { name: "项目" })).toBeVisible();
+  await expect(screen.getByRole("link", { name: "可搜索项目" })).toBeVisible();
+});
+
+test("search includes every toolbox shelf", async ({ browser, screen }) => {
+  const { client } = await signUp();
+  const token = `toolboxprobe${Date.now()}`;
+
+  await Promise.all([
+    client.content.tools.create({
+      category: "dev",
+      name: `搜索工具 ${token}`,
+      published: true,
+    }),
+    client.media.devices.create({
+      category: "laptop",
+      name: `搜索设备 ${token}`,
+      published: true,
+      specs: { CPU: token },
+    }),
+    client.content.skills.create({
+      category: "frontend",
+      name: `搜索技能 ${token}`,
+    }),
+    client.content.friends.create({
+      name: `搜索友链 ${token}`,
+      published: true,
+      url: "https://example.com",
+    }),
+  ]);
+
+  await visit(browser, `/search?q=${encodeURIComponent(token)}`);
+
+  await expect(screen.getByRole("heading", { name: "工具箱" })).toBeVisible();
+  await expect(
+    screen.getByRole("link", { name: `搜索工具 ${token}` })
+  ).toBeVisible();
+  await expect(
+    screen.getByRole("link", { name: `搜索设备 ${token}` })
+  ).toBeVisible();
+  await expect(
+    screen.getByRole("link", { name: `搜索技能 ${token}` })
+  ).toBeVisible();
+  await expect(
+    screen.getByRole("link", { name: `搜索友链 ${token}` })
+  ).toBeVisible();
+});
+
+test("search includes albums and changelog releases", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const stamp = Date.now();
+  const token = `editionprobe${stamp}`;
+  const albumTitle = `搜索相册 ${token}`;
+  const version = `edition-${stamp}`;
+
+  const album = await client.media.albums.create({
+    date: "2026-01-01",
+    published: true,
+    title: albumTitle,
+  });
+
+  const release = await client.content.changelog.create({
+    changes: [`搜索发布 ${token}`],
+    releasedAt: "2026-01-01",
+    version,
+  });
+
+  await visit(browser, `/search?q=${encodeURIComponent(token)}`);
+
+  await expect(screen.getByRole("heading", { name: "相册" })).toBeVisible();
+  await expect(screen.getByRole("heading", { name: "更新日志" })).toBeVisible();
+  await expect(screen.getByRole("link", { name: albumTitle })).toBeVisible();
+
+  const albumHref = await screen
+    .getByRole("link", { name: albumTitle })
+    .getAttribute("href");
+
+  const releaseHref = await screen
+    .getByRole("link", { name: version })
+    .getAttribute("href");
+
+  expect({ albumHref, releaseHref }).toEqual({
+    albumHref: `/albums/${album.slug ?? String(album.id)}`,
+    releaseHref: `/changelog#${release.slug}`,
+  });
+
+  await visit(browser, `/changelog#${release.slug}`);
+
+  const releaseAnchor = await browser.evaluate(
+    (id) => document.querySelector(`#${id}`) !== null,
+    release.slug
+  );
+
+  expect(releaseAnchor).toBeTruthy();
+});
+
+test("search includes timeline entries", async ({ browser, screen }) => {
+  const { client } = await signUp();
+  const token = `timelineprobe${Date.now()}`;
+  const title = `搜索时间线 ${token}`;
+
+  const entry = await client.media.timeline.create({
+    date: "2026-01-01",
+    description: `时间线说明 ${token}`,
+    published: true,
+    title,
+  });
+
+  await visit(browser, `/search?q=${encodeURIComponent(token)}`);
+
+  await expect(screen.getByRole("heading", { name: "时间线" })).toBeVisible();
+  const link = screen.getByRole("link", { name: title });
+
+  await expect(link).toBeVisible();
+  expect(await link.getAttribute("href")).toBe(`/about#timeline-${entry.slug}`);
+
+  await visit(browser, `/about#timeline-${entry.slug}`);
+
+  const timelineAnchor = await browser.evaluate(
+    (id) => document.querySelector(`#${id}`) !== null,
+    `timeline-${entry.slug}`
+  );
+
+  expect(timelineAnchor).toBeTruthy();
+});
+
+test("search includes diary entries", async ({ browser, screen }) => {
+  const { client } = await signUp();
+  const token = `diaryprobe${Date.now()}`;
+  const title = `搜索日记 ${token}`;
+  const tag = `日记标签${Date.now().toString().slice(-5)}`;
+
+  const entry = await client.media.diary.create({
+    content: `日记正文 ${token}`,
+    date: "2026-01-01",
+    published: true,
+    tags: [tag],
+    title,
+  });
+
+  await visit(browser, `/search?q=${encodeURIComponent(token)}`);
+
+  const link = screen.getByRole("link", { name: title });
+
+  await expect(link).toBeVisible();
+  expect(await link.getAttribute("href")).toBe(`/diary/${entry.slug}`);
+
+  await visit(browser, `/diary/${entry.slug}`);
+  await expect(screen.getByRole("heading", { name: title })).toBeVisible();
+
+  await visit(browser, `/diary?tag=${encodeURIComponent(tag)}`);
+  await expect(screen.getByRole("heading", { name: title })).toBeVisible();
+
+  const sitemapResponse = await fetch(`${e2eBaseURL}/sitemap.xml`);
+  const sitemap = await sitemapResponse.text();
+
+  expect(sitemap).toContain(`/diary/${entry.slug}`);
+});
+
+test("an untitled diary entry reads its text once", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const token = `diaryonce${Date.now()}`;
+  const content = `今天只记一句 ${token}`;
+
+  const entry = await client.media.diary.create({
+    content,
+    date: "2026-01-02",
+    published: true,
+    tags: [],
+  });
+
+  await visit(browser, `/diary/${entry.slug}`);
+
+  await expect(screen.getByRole("heading", { name: content })).toBeVisible();
+  expect(
+    await browser.locator("article[data-slot=diary-entry] p").count()
+  ).toBe(0);
+});
+
+test("a doc exposes its mobile table of contents", async ({
+  browser,
+  screen,
+}) => {
+  await browser.setViewport({ height: 844, width: 390 });
+  await visit(browser, "/docs/authoring");
+
+  await browser.locator("main details summary").last().tap();
+  await expect(
+    screen.getByRole("navigation", { name: "本页目录（移动）" })
+  ).toBeVisible();
+});
+
+test("docs expose callouts as notes and name their task checkboxes", async ({
+  browser,
+  screen,
+}) => {
+  await visit(browser, "/docs/authoring");
+
+  await expect(browser.locator('[role="note"]').first()).toBeVisible();
+  await expect(
+    screen.getByRole("checkbox", { name: "任务状态" }).first()
+  ).toBeVisible();
+});
+
+test("a micro tag opens the notes filed under it", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const tag = `中文标签${Date.now().toString().slice(-5)}`;
+
+  await client.content.micro.create({
+    content: "这条微言用来验证标签页。",
+    published: true,
+    tags: [tag],
+    type: "text",
+  });
+
+  await visit(browser, "/notes");
+
+  const href = await screen
+    .getByRole("link", { name: `#${tag}` })
+    .getAttribute("href");
+
+  expect(href).toMatch(/^\/notes\/tag\//u);
+  await visit(browser, href ?? "/notes");
+
+  await expect(
+    screen.getByRole("heading", { name: `标签：${tag}` })
+  ).toBeVisible();
+  await expect(screen.getByText("这条微言用来验证标签页。")).toBeVisible();
+
+  const sitemapResponse = await fetch(`${e2eBaseURL}/sitemap.xml`);
+  const sitemap = await sitemapResponse.text();
+
+  expect(sitemap).toContain(`/notes/tag/${encodeURIComponent(tag)}`);
+
+  const emptyTag = await fetch(
+    `${e2eBaseURL}/notes/tag/${encodeURIComponent("空标签")}`
+  );
+
+  const emptyHtml = await emptyTag.text();
+
+  expect(emptyHtml).toMatch(/name="robots" content="[^"]*noindex/u);
+});
+
+test("a release renders its changes, its markdown body and a permalink", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const version = `v9.${Date.now().toString().slice(-4)}`;
+
+  const created = await client.content.changelog.create({
+    bodyMd: "### 详情\n\n这是发布说明。",
+    changes: ["修复了相册封面"],
+    releasedAt: "2026-01-01",
+    version,
+  });
+
+  await visit(browser, "/changelog");
+
+  await expect(screen.getByText("修复了相册封面")).toBeVisible();
+  await expect(screen.getByText("这是发布说明。")).toBeVisible();
+
+  const permalink = await screen
+    .getByRole("link", { name: version })
+    .getAttribute("href");
+
+  expect(permalink).toBe(`#${created.slug}`);
+});
+
+test("the archive labels a category with its name and links to it", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+
+  await client.posts.create({
+    categoryName: "工程",
+    categorySlug: "engineering",
+    publishedAt: "2026-01-01",
+    status: "published",
+    title: "E2E 归档文章",
+  });
+
+  await visit(browser, "/blog/archive");
+
+  const category = screen.getByRole("link", { name: "工程" }).first();
+
+  await expect(category).toBeVisible();
+  expect(await category.getAttribute("href")).toBe(
+    "/blog/taxonomy/category/engineering"
+  );
+
+  await visit(browser, "/blog/taxonomy/category/engineering");
+  await expect(
+    screen.getByRole("link", { name: "工程" }).first()
+  ).toBeVisible();
+});
+
+test("a filtered article list keeps its category when a tag is opened", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const tag = `filter-${Date.now()}`;
+
+  await client.posts.create({
+    categoryName: "工程",
+    categorySlug: "engineering",
+    publishedAt: "2026-01-01",
+    status: "published",
+    tagSlugs: [tag],
+    title: `筛选文章 ${Date.now()}`,
+  });
+
+  await visit(browser, "/blog?category=engineering");
+
+  const tagLink = screen.getByRole("link", { name: `#${tag}` });
+
+  await expect(tagLink).toBeVisible();
+  expect(await tagLink.getAttribute("href")).toBe(
+    `/blog?category=engineering&tag=${tag}`
+  );
+
+  await tagLink.tap();
+  await expect(browser).toHaveURL(`/blog?category=engineering&tag=${tag}`);
+});
+
+test("an owner adds a timeline entry that appears on the about page", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const title = `E2E 时间线 ${Date.now()}`;
+
+  await client.media.timeline.create({
+    date: "2026-01-01",
+    description: "时间线说明",
+    published: true,
+    title,
+  });
+
+  await visit(browser, "/about");
+  await expect(screen.getByText(title)).toBeVisible();
+  await expect(screen.getByText("时间线说明")).toBeVisible();
+});
+
+test("an owner adds a tool that appears on the toolbox shelf", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const name = `E2E 工具 ${Date.now()}`;
+
+  await client.content.tools.create({
+    category: "editor",
+    description: "工具说明",
+    name,
+    published: true,
+  });
+
+  await visit(browser, "/toolbox/tools");
+  await expect(screen.getByText(name)).toBeVisible();
+  await expect(screen.getByText("工具说明")).toBeVisible();
+});
+
+test("an owner adds a device that appears on the device shelf", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const name = `E2E 设备 ${Date.now()}`;
+
+  await client.media.devices.create({
+    brand: "Apple",
+    category: "gear",
+    description: "设备说明",
+    name,
+    published: true,
+    specs: { CPU: "M4 Pro" },
+    status: "active",
+  });
+
+  await visit(browser, "/toolbox/devices");
+  await expect(screen.getByText(name)).toBeVisible();
+  await expect(screen.getByText("设备说明")).toBeVisible();
+  await expect(screen.getByText("M4 Pro")).toBeVisible();
+});
+
+test("an owner adds a skill that appears on the skills shelf", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const name = `E2E 技能 ${Date.now()}`;
+
+  await client.content.skills.create({
+    category: "backend",
+    level: 80,
+    levelLabel: "熟练",
+    name,
+  });
+
+  await visit(browser, "/toolbox/skills");
+  await expect(screen.getByText(name)).toBeVisible();
+  await expect(screen.getByText("熟练")).toBeVisible();
+});
+
+test("an owner adds a friend that appears on the friends shelf", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const name = `E2E 友链 ${Date.now()}`;
+
+  await client.content.friends.create({
+    description: "友链说明",
+    name,
+    published: true,
+    url: "https://example.com",
+  });
+
+  await visit(browser, "/toolbox/friends");
+  await expect(screen.getByText(name)).toBeVisible();
+  await expect(screen.getByText("友链说明")).toBeVisible();
+});
+
+test("an owner creates a device from the writing desk", async ({
+  browser,
+  screen,
+}) => {
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/admin/devices/new");
+
+  const name = `E2E 后台设备 ${Date.now()}`;
+
+  await screen.getByLabel("名称").fill(name);
+  await screen.getByLabel("分类").fill("phone");
+  await screen.getByLabel("规格").fill("CPU: M4 Pro\n内存: 36 GB");
+  await screen.getByRole("button", { name: "创建" }).tap();
+
+  await expect(screen.getByRole("heading", { name: "编辑设备" })).toBeVisible();
+  expect(await browser.url()).toMatch(
+    /\/settings\/admin\/devices\/[0-9a-f-]+$/u
+  );
+
+  await visit(browser, "/toolbox/devices");
+  await expect(screen.getByText(name)).toBeVisible();
+  await expect(screen.getByText("36 GB")).toBeVisible();
+});
+
+test("an owner creates a diary entry from the writing desk", async ({
+  browser,
+  screen,
+}) => {
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/admin/diary/new");
+
+  const title = `E2E 日记 ${Date.now()}`;
+
+  await screen.getByLabel("标题").fill(title);
+  await screen.getByLabel("心情").fill("平静");
+  await screen.getByLabel("正文").fill("今天从后台写下这一条日记。");
+  await screen.getByRole("button", { name: "创建" }).tap();
+
+  await expect(screen.getByRole("heading", { name: "编辑日记" })).toBeVisible();
+  expect(await browser.url()).toMatch(/\/settings\/admin\/diary\/[0-9a-f-]+$/u);
+
+  await visit(browser, "/diary");
+  await expect(screen.getByRole("heading", { name: title })).toBeVisible();
+  await expect(screen.getByText("今天从后台写下这一条日记。")).toBeVisible();
+});
+
+test("deleting an admin entry requires confirmation", async ({
+  browser,
+  screen,
+}) => {
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/admin/diary/new");
+
+  const title = `E2E 删除日记 ${Date.now()}`;
+
+  await screen.getByLabel("标题").fill(title);
+  await screen.getByLabel("正文").fill("这条日记稍后会被删除。");
+  await screen.getByRole("button", { name: "创建" }).tap();
+  await expect(screen.getByRole("heading", { name: "编辑日记" })).toBeVisible();
+
+  await screen.getByRole("button", { name: "删除" }).tap();
+  await expect(screen.getByRole("button", { name: "确认删除" })).toBeVisible();
+  await screen.getByRole("button", { name: "确认删除" }).tap();
+
+  await expect(browser).toHaveURL("/settings/admin/diary");
+
+  await visit(browser, "/diary");
+  await expect(screen.getByText(title)).toBeHidden();
+});
+
+test("deleting from an admin list requires confirmation", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const content = `列表删除确认 ${Date.now()}`;
+
+  await client.content.micro.create({ content, published: true });
+
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/admin/micro");
+
+  const row = browser.locator("li").filter({ hasText: content });
+
+  await row.getByRole("button", { name: /^删除/u }).tap();
+  await expect(screen.getByRole("button", { name: "确认删除" })).toBeVisible();
+  await screen.getByRole("button", { name: "确认删除" }).tap();
+
+  await expect(screen.getByText(content)).toBeHidden();
+});
+
+test("an editor flags changes until they are saved", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+
+  const entry = await client.media.diary.create({
+    content: "这条日记用来验证未保存提示。",
+    published: false,
+    title: `未保存提示 ${Date.now()}`,
+  });
+
+  await signUpThroughUi(browser, screen);
+  await visit(browser, `/settings/admin/diary/${entry.id}`);
+
+  await screen.getByLabel("标题").fill(`未保存标题 ${Date.now()}`);
+  await expect(screen.getByText("有未保存的更改")).toBeVisible();
+
+  await screen.getByRole("button", { name: "保存" }).tap();
+  await expect(screen.getByText("有未保存的更改")).toBeHidden();
+});
+
+test("an owner previews a saved draft in the article pipeline", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const title = `E2E 预览 ${Date.now()}`;
+
+  const post = await client.posts.create({
+    bodyMd: "## 预览小标题\n\n这是预览正文。",
+    status: "draft",
+    title,
+  });
+
+  await signUpThroughUi(browser, screen);
+  await visit(browser, `/settings/admin/posts/${post.id}`);
+
+  const preview = screen.getByRole("button", { name: "预览" });
+
+  expect(await preview.getAttribute("href")).toBe(
+    `/settings/admin/posts/${post.id}/preview`
+  );
+
+  await visit(browser, `/settings/admin/posts/${post.id}/preview`);
+  expect(await browser.locator("title").textContent()).toBe("预览 · 夜行栈");
+  await expect(
+    screen.getByRole("heading", { level: 2, name: title })
+  ).toBeVisible();
+  await expect(screen.getByText("预览小标题")).toBeVisible();
+  await expect(screen.getByText("这是预览正文。")).toBeVisible();
+  await expect(screen.getByText("草稿", { exact: true })).toBeVisible();
+});
+
+test("an owner previews a saved project in the article pipeline", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const title = `E2E 项目预览 ${Date.now()}`;
+
+  const project = await client.content.projects.create({
+    bodyMd: "## 项目预览\n\n项目正文。",
+    published: false,
+    title,
+  });
+
+  await signUpThroughUi(browser, screen);
+  await visit(browser, `/settings/admin/projects/${project.id}`);
+
+  const preview = screen.getByRole("button", { name: "预览" });
+
+  expect(await preview.getAttribute("href")).toBe(
+    `/settings/admin/projects/${project.id}/preview`
+  );
+
+  await visit(browser, `/settings/admin/projects/${project.id}/preview`);
+  expect(await browser.locator("title").textContent()).toBe("预览 · 夜行栈");
+  await expect(
+    screen.getByRole("heading", { level: 2, name: title })
+  ).toBeVisible();
+  await expect(screen.getByText("项目预览")).toBeVisible();
+  await expect(screen.getByText("项目正文。")).toBeVisible();
+  await expect(screen.getByText("草稿", { exact: true })).toBeVisible();
+});
+
+test("the micro editor keeps every image key", async ({ browser, screen }) => {
+  const { client } = await signUp();
+  const imageKeys = ["/icons/icon-192.png", "/icons/icon-512.png"];
+
+  const note = await client.content.micro.create({
+    content: `多图微言 ${Date.now()}`,
+    imageKeys,
+    published: true,
+  });
+
+  await signUpThroughUi(browser, screen);
+  await visit(browser, `/settings/admin/micro/${note.id}`);
+
+  const value = await browser.locator("#micro-images").inputValue();
+
+  expect(value.split("\n")).toEqual(imageKeys);
+});
+
+test("the first note images preload without lazy loading", async () => {
+  const { client } = await signUp();
+
+  await client.content.micro.create({
+    content: `预加载测试 ${Date.now()}`,
+    imageKeys: ["/icons/icon-192.png", "/icons/icon-512.png"],
+    published: true,
+  });
+
+  const response = await fetch(`${e2eBaseURL}/notes`);
+  const html = await response.text();
+
+  for (const src of ["/icons/icon-192.png", "/icons/icon-512.png"]) {
+    const preload = new RegExp(
+      `<link[^>]+rel="preload"[^>]+href="${src}"[^>]*>`,
+      "u"
+    );
+
+    const tag = html.match(preload)?.[0] ?? "";
+
+    expect(tag).not.toBe("");
+    expect(tag).toMatch(/fetchpriority="high"/iu);
+  }
+
+  const listStart = html.indexOf('data-slot="micro-list"');
+
+  expect(listStart).toBeGreaterThan(-1);
+
+  const listHtml = html.slice(listStart);
+  const firstImage = listHtml.search(/icon-(?:192|512)\.png/u);
+
+  expect(firstImage).toBeGreaterThan(-1);
+
+  const articleStart = listHtml.lastIndexOf("<article", firstImage);
+  const articleEnd = listHtml.indexOf("</article>", articleStart);
+
+  const images = [
+    ...listHtml.slice(articleStart, articleEnd).matchAll(/<img[^>]+>/gu),
+  ].map((match) => match[0]);
+
+  expect(images.length).toBeGreaterThanOrEqual(2);
+  expect(images.every((tag) => !tag.includes('loading="lazy"'))).toBeTruthy();
+  expect(
+    images.every((tag) => /fetchpriority="high"/iu.test(tag))
+  ).toBeTruthy();
+});
+
+test("the timeline editor preserves a custom category", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+
+  const entry = await client.media.timeline.create({
+    category: "travel",
+    date: "2026-01-01",
+    published: true,
+    title: `自定义分类 ${Date.now()}`,
+  });
+
+  await signUpThroughUi(browser, screen);
+  await visit(browser, `/settings/admin/timeline/${entry.id}`);
+
+  const value = await browser.locator("#timeline-category").inputValue();
+
+  expect(value).toBe("travel");
+});
+
+test("the machine-readable indices list every content kind", async () => {
+  const { client } = await signUp();
+  const stamp = Date.now();
+  const toolName = `E2E 索引工具 ${stamp}`;
+  const skillName = `E2E 索引技能 ${stamp}`;
+  const friendName = `E2E 索引友链 ${stamp}`;
+  const diaryTitle = `E2E 索引日记 ${stamp}`;
+  const timelineTitle = `E2E 索引时间线 ${stamp}`;
+
+  await Promise.all([
+    client.content.tools.create({
+      category: "dev",
+      name: toolName,
+      published: true,
+    }),
+    client.content.skills.create({
+      category: "backend",
+      level: 80,
+      name: skillName,
+    }),
+    client.content.friends.create({
+      name: friendName,
+      published: true,
+      url: "https://example.com",
+    }),
+    client.media.diary.create({
+      content: diaryTitle,
+      date: "2026-01-01",
+      published: true,
+      title: diaryTitle,
+    }),
+    client.media.timeline.create({
+      category: "life",
+      date: "2026-01-01",
+      description: timelineTitle,
+      published: true,
+      title: timelineTitle,
+    }),
+  ]);
+
+  const [shortResponse, fullResponse] = await Promise.all([
+    fetch(`${e2eBaseURL}/llms.txt`),
+    fetch(`${e2eBaseURL}/llms-full.txt`),
+  ]);
+
+  const [shortIndex, fullIndex] = await Promise.all([
+    shortResponse.text(),
+    fullResponse.text(),
+  ]);
+
+  expect(shortIndex).toContain("## 工具箱");
+  expect(fullIndex).toContain("## 工具箱");
+  expect(shortIndex).toContain("E2E 相册");
+  expect(fullIndex).toContain("E2E 相册");
+
+  const missing = [
+    toolName,
+    skillName,
+    friendName,
+    diaryTitle,
+    timelineTitle,
+  ].filter((name) => !shortIndex.includes(name) || !fullIndex.includes(name));
+
+  expect(missing).toEqual([]);
+});
+
+test("a project opens its detail page with its body", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+
+  const created = await client.content.projects.create({
+    bodyMd: "## 细节\n\n这是项目正文。",
+    description: "项目摘要",
+    published: true,
+    slug: "project-e2e",
+    title: "E2E 项目",
+  });
+
+  await visit(browser, "/projects");
+  await screen.getByRole("link", { name: "E2E 项目" }).tap();
+
+  await expect(browser).toHaveURL(`/projects/${created.slug}`);
+  await expect(screen.getByRole("heading", { name: "E2E 项目" })).toBeVisible();
+  await expect(screen.getByText("这是项目正文。")).toBeVisible();
+});
+
+test("an article lets a reader copy its link", async ({ browser, screen }) => {
+  const { client } = await signUp();
+
+  const post = await client.posts.create({
+    bodyMd: "这篇文章用来验证分享操作。",
+    publishedAt: "2026-01-01",
+    status: "published",
+    title: `分享测试 ${Date.now()}`,
+  });
+
+  await visit(browser, `/blog/${post.slug ?? String(post.id)}`);
+
+  await browser.evaluate(() => {
+    Object.defineProperty(navigator.clipboard, "writeText", {
+      configurable: true,
+      value: (text: string) => {
+        document.body.dataset.copiedLink = text;
+      },
+    });
+
+    return true;
+  });
+
+  const copy = screen.getByRole("button", { name: "复制链接" });
+  await expect(copy).toBeVisible();
+  await copy.tap();
+
+  await expect(screen.getByText("链接已复制")).toBeVisible();
+
+  const copied = await browser.evaluate(
+    () => document.body.dataset.copiedLink ?? ""
+  );
+
+  expect(copied).toBe(`${e2eBaseURL}/blog/${post.slug ?? String(post.id)}`);
+});
+
+test("album photos open a keyboard-friendly viewer", async ({
+  browser,
+  screen,
+}) => {
+  await visit(browser, "/albums/e2e-album");
+
+  const trigger = screen.getByRole("button", { name: "查看照片：第一张" });
+  await trigger.tap();
+
+  const dialog = screen.getByRole("dialog", { name: "E2E 相册" });
+  await expect(dialog).toBeVisible();
+  await expect(screen.getByText(/第 1 \/ 2 张/u)).toBeVisible();
+
+  await browser.keyboard.press("ArrowRight");
+  await expect(screen.getByText(/第 2 \/ 2 张/u)).toBeVisible();
+
+  await browser.evaluate(() => {
+    const stage = document.querySelector('[data-slot="album-viewer-stage"]');
+
+    if (!(stage instanceof HTMLElement)) {
+      throw new TypeError("album viewer stage is missing");
+    }
+
+    const touch = (clientX: number) =>
+      new Touch({ clientX, clientY: 400, identifier: 1, target: stage });
+
+    const fire = (type: string, touches: Touch[]) => {
+      stage.dispatchEvent(
+        new TouchEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          changedTouches: touches,
+          targetTouches: touches,
+          touches,
+        })
+      );
+    };
+
+    fire("touchstart", [touch(100)]);
+    fire("touchend", [touch(300)]);
+
+    return true;
+  });
+  await expect(screen.getByText(/第 1 \/ 2 张/u)).toBeVisible();
+
+  await browser.keyboard.press("/");
+  await expect(dialog).toBeVisible();
+  await expect(browser).toHaveURL("/albums/e2e-album");
+
+  await browser.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test("an owner creates an album and adds a photo from the writing desk", async ({
+  browser,
+  screen,
+}) => {
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/admin/albums/new");
+
+  const title = `E2E 相册 ${Date.now()}`;
+
+  await screen.getByLabel("名称").fill(title);
+  await screen.getByRole("button", { name: "创建" }).tap();
+
+  await expect(screen.getByRole("heading", { name: "编辑相册" })).toBeVisible();
+  expect(await browser.url()).toMatch(/\/settings\/admin\/albums\/\d+$/u);
+
+  await screen.getByLabel("添加照片 key").fill("/icons/icon-192.png");
+  await screen.getByRole("button", { name: "加入相册" }).tap();
+  await expect(screen.getByText("1 / 1")).toBeVisible();
+
+  await visit(browser, "/albums");
+
+  const href = await screen
+    .getByRole("link", { name: new RegExp(title, "u") })
+    .getAttribute("href");
+
+  expect(href).toMatch(/^\/albums\/[^/]+$/u);
+  await visit(browser, href ?? "/albums");
+
+  await expect(screen.getByRole("heading", { name: title })).toBeVisible();
+  await expect(screen.getByRole("button", { name: /查看照片/u })).toBeVisible();
+});
+
 test("an unusable password reset link explains the next step", async ({
   browser,
   screen,
@@ -317,4 +2041,156 @@ test("an unusable password reset link explains the next step", async ({
     screen.getByRole("heading", { name: "链接无法使用" })
   ).toBeVisible();
   await expect(screen.getByRole("link", { name: "忘记密码" })).toBeVisible();
+});
+
+test("the about page links internal social entries", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+
+  await client.site.updateProfile({
+    analytics: {
+      enabled: false,
+      provider: "none",
+      respectDnt: true,
+      scriptSrc: "",
+      siteId: "",
+    },
+    author: "",
+    avatarUrl: "",
+    description: "",
+    email: "",
+    hero: {
+      badge: "",
+      cta: "",
+      ctaHref: "",
+      description: "",
+      meta: "",
+      title: "",
+    },
+    name: "E2E 站点",
+    nameEn: "",
+    social: {
+      github: "https://github.com/example",
+      rss: "/rss.xml",
+    },
+    tagline: "",
+  });
+
+  await visit(browser, "/about");
+
+  const rss = screen.getByRole("link", { name: "RSS 订阅" });
+
+  await expect(rss).toBeVisible();
+  expect(await rss.getAttribute("href")).toBe("/rss.xml");
+  await expect(screen.getByRole("link", { name: "GitHub" })).toBeVisible();
+});
+
+test("notes and diary publish their own RSS feeds", async () => {
+  const { client } = await signUp();
+  const token = `feed${Date.now()}`;
+
+  await Promise.all([
+    client.content.micro.create({
+      content: `微言 ${token}`,
+      published: true,
+      tags: ["micro-feed"],
+    }),
+    client.media.diary.create({
+      content: `日记 ${token}`,
+      date: "2026-01-01",
+      published: true,
+      tags: ["diary-feed"],
+      title: `日记 ${token}`,
+    }),
+  ]);
+
+  const [noteFeed, diaryFeed, notesPage, diaryPage] = await Promise.all([
+    fetch(`${e2eBaseURL}/notes/feed.xml`),
+    fetch(`${e2eBaseURL}/diary/feed.xml`),
+    fetch(`${e2eBaseURL}/notes`),
+    fetch(`${e2eBaseURL}/diary`),
+  ]);
+
+  const [noteXml, diaryXml, notesHtml, diaryHtml] = await Promise.all([
+    noteFeed.text(),
+    diaryFeed.text(),
+    notesPage.text(),
+    diaryPage.text(),
+  ]);
+
+  expect(noteFeed.headers.get("content-type")).toContain("application/rss+xml");
+  expect({
+    category: noteXml.includes("<category>micro-feed</category>"),
+    token: noteXml.includes(token),
+  }).toEqual({ category: true, token: true });
+  expect(diaryFeed.headers.get("content-type")).toContain(
+    "application/rss+xml"
+  );
+  expect({
+    category: diaryXml.includes("<category>diary-feed</category>"),
+    token: diaryXml.includes(token),
+  }).toEqual({ category: true, token: true });
+  expect({
+    diary: diaryHtml.includes("/diary/feed.xml"),
+    notes: notesHtml.includes("/notes/feed.xml"),
+  }).toEqual({ diary: true, notes: true });
+});
+
+test("RSS links open the feed documents", async ({ browser, screen }) => {
+  await visit(browser, "/blog");
+  await screen.getByRole("link", { name: "RSS 订阅" }).tap();
+
+  await expect(browser).toHaveURL("/rss.xml");
+
+  await visit(browser, "/notes");
+  await screen.getByRole("link", { name: "RSS 订阅" }).tap();
+
+  await expect(browser).toHaveURL("/notes/feed.xml");
+
+  await visit(browser, "/diary");
+  await screen.getByRole("link", { name: "RSS 订阅" }).tap();
+
+  await expect(browser).toHaveURL("/diary/feed.xml");
+});
+
+test("the home hero renders the owner's headline, CTA, and footnote", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const token = `hero${Date.now()}`;
+  const heading = `主标题 ${token}`;
+  const description = `主视觉描述 ${token}`;
+  const meta = `脚注 ${token}`;
+
+  await client.site.updateProfile(
+    profileInput({
+      badge: `徽标 ${token}`,
+      cta: "浏览归档",
+      ctaHref: "/blog/archive",
+      description,
+      meta,
+      title: heading,
+    })
+  );
+
+  try {
+    await visit(browser, "/");
+
+    await expect(
+      screen.getByRole("heading", { level: 1, name: heading })
+    ).toBeVisible();
+    await expect(screen.getByText(`徽标 ${token}`)).toBeVisible();
+    await expect(screen.getByText(description)).toBeVisible();
+    await expect(screen.getByText(meta)).toBeVisible();
+
+    const cta = screen.getByRole("link", { name: "浏览归档" });
+
+    await expect(cta).toBeVisible();
+    expect(await cta.getAttribute("href")).toBe("/blog/archive");
+  } finally {
+    await client.site.updateProfile(profileInput(EMPTY_HERO));
+  }
 });

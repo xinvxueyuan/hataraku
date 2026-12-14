@@ -5,7 +5,6 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import type { SubmitEvent } from "react";
 
@@ -13,6 +12,7 @@ import { Button } from "@hataraku/ui/components/button";
 import { Card, CardContent } from "@hataraku/ui/components/card";
 import { Checkbox } from "@hataraku/ui/components/checkbox";
 import { Input } from "@hataraku/ui/components/input";
+import { Trash2 } from "@hataraku/ui/icons";
 
 import { api } from "#src/lib/api.ts";
 
@@ -122,7 +122,7 @@ export const TodoList = () => {
                   size="icon-sm"
                   variant="ghost"
                 >
-                  <Trash2Icon className="text-muted-foreground" />
+                  <Trash2 className="text-muted-foreground" />
                 </Button>
               </li>
             ))}

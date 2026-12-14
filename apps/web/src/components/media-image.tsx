@@ -1,15 +1,15 @@
 import Image from "next/image";
 
-import { assetUrl } from "#src/components/asset-url.ts";
+import { assetUrl, isMediaUrl } from "#src/components/asset-url.ts";
 
 /**
  * A media thumbnail, resolved from a stored key or an absolute URL.
  *
- * `unoptimized` is deliberate: the objects sit behind a CDN host this app does not list under
- * `images.remotePatterns`, and Next's optimizer refuses a remote host it was not told about. The
- * CDN already serves the object at its uploaded size, so the browser fetches it as-is; `fill`
- * keeps the frame from collapsing while it loads. When a row carries dimensions the image keeps
- * its own aspect ratio instead of being cropped to the frame.
+ * The configured media host is listed under `images.remotePatterns`, so its objects go through
+ * Next's optimizer. Any other absolute URL (a remote avatar, a hand-entered link) stays
+ * unoptimized because the app cannot pre-authorize an arbitrary host. `fill` keeps the frame from
+ * collapsing while the image loads; when a row carries dimensions the image keeps its own aspect
+ * ratio instead of being cropped to the frame.
  */
 interface MediaImageProps {
   alt: string;
@@ -21,6 +21,8 @@ interface MediaImageProps {
   height?: number | null;
   /** Responsive width hint for the `fill` branch; pass the real rendered width from the caller. */
   sizes?: string;
+  /** The image is likely the largest thing above the fold; let the document preload it. */
+  preload?: boolean;
   src?: string | null;
   width?: number | null;
 }
@@ -31,6 +33,7 @@ export const MediaImage = ({
   className,
   fill = false,
   height,
+  preload = false,
   sizes = "(min-width: 1024px) 50vw, 100vw",
   src,
   width,
@@ -40,6 +43,8 @@ export const MediaImage = ({
   if (url === null) {
     return null;
   }
+
+  const optimized = isMediaUrl(url);
 
   if (
     !fill &&
@@ -54,9 +59,11 @@ export const MediaImage = ({
       <Image
         alt={alt}
         className={className}
+        fetchPriority={preload ? "high" : undefined}
         height={height}
+        preload={preload}
         src={url}
-        unoptimized
+        unoptimized={!optimized}
         width={width}
       />
     );
@@ -66,10 +73,12 @@ export const MediaImage = ({
     <Image
       alt={alt}
       className={className}
+      fetchPriority={preload ? "high" : undefined}
       fill
+      preload={preload}
       sizes={sizes}
       src={url}
-      unoptimized
+      unoptimized={!optimized}
     />
   );
 };

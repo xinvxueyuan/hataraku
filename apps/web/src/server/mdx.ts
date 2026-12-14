@@ -51,13 +51,32 @@ const ProseTable = (props: ComponentPropsWithoutRef<"table">) =>
     {
       "aria-label": "表格，可横向滚动",
       className: "my-8 overflow-x-auto focus-visible:outline-ring",
-      role: "region",
+      // A group, not a region: several tables in one article would otherwise repeat the same
+      // landmark name, which makes the document outline ambiguous.
+      role: "group",
       tabIndex: 0,
     },
     createElement("table", { ...props, className: "my-0" })
   );
 
-const ALLOWED_COMPONENTS = { Admonition, pre: CodeBlock, table: ProseTable };
+/**
+ * Task-list checkboxes are rendered by GFM as bare disabled inputs, so they have no accessible
+ * name of their own. The state is the content; give every one the same stable label.
+ */
+const ProseInput = (props: ComponentPropsWithoutRef<"input">) =>
+  props.type === "checkbox"
+    ? createElement("input", {
+        ...props,
+        "aria-label": props["aria-label"] ?? "任务状态",
+      })
+    : createElement("input", props);
+
+const ALLOWED_COMPONENTS = {
+  Admonition,
+  input: ProseInput,
+  pre: CodeBlock,
+  table: ProseTable,
+};
 
 /** Shiki themes that follow the light and dark token sets in the UI package. */
 const SHIKI_THEMES = {

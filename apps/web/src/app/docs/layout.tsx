@@ -14,12 +14,12 @@ import { docs } from "#src/server/docs.ts";
 const DocsLayout = ({ children }: { children: ReactNode }) => (
   <div className="w-full" data-slot="docs">
     <div className="flex w-full flex-col gap-8 lg:flex-row lg:gap-12">
-      <aside className="hidden w-56 shrink-0 lg:block">
+      <div className="hidden w-56 shrink-0 lg:block print:hidden">
         <div className="sticky top-24">
           <DocsSidebar docs={docs} />
         </div>
-      </aside>
-      <div className="lg:hidden">
+      </div>
+      <div className="lg:hidden print:hidden">
         <DocsMobileNav docs={docs} />
       </div>
       <div className="min-w-0 flex-1">{children}</div>

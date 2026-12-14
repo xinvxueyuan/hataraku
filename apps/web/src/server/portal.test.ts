@@ -43,6 +43,20 @@ describe(buildPortalModules, () => {
     expect(modules.map((module) => module.key)).toStrictEqual(["docs"]);
   });
 
+  it("places diary after notes and before the changelog", () => {
+    const modules = buildPortalModules([
+      moduleOf("changelog", 1),
+      moduleOf("diary", 1),
+      moduleOf("notes", 1),
+    ]);
+
+    expect(modules.map((module) => module.key)).toStrictEqual([
+      "notes",
+      "diary",
+      "changelog",
+    ]);
+  });
+
   it("keeps a visible module with no latest item", () => {
     const modules = buildPortalModules([moduleOf("albums", 1, null)]);
 

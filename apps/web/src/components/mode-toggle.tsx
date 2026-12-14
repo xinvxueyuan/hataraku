@@ -1,6 +1,5 @@
 "use client";
 
-import { MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { Button } from "@hataraku/ui/components/button";
@@ -11,6 +10,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@hataraku/ui/components/dropdown-menu";
+import { Moon, Sun } from "@hataraku/ui/icons";
 
 export const ModeToggle = () => {
   const { theme, setTheme } = useTheme();
@@ -27,8 +27,8 @@ export const ModeToggle = () => {
           />
         }
       >
-        <SunIcon className="dark:hidden" />
-        <MoonIcon className="hidden dark:block" />
+        <Sun className="dark:hidden" />
+        <Moon className="hidden dark:block" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuRadioGroup onValueChange={setTheme} value={theme}>

@@ -1,0 +1,13 @@
+version: 2
+
+updates:
+  # Action pins only: Dependabot's pnpm catalog handling has had lockfile bugs, so dependency
+  # updates stay manual. Keeping `uses:` current is independent of the lockfile.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns:
+          - "*"

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { microPosts } from "@hataraku/db/schema/content";
+
 import { createClient, db } from "../support/api.ts";
 import { seedBlog } from "../support/fixtures.ts";
 
@@ -81,6 +83,33 @@ describe("content.micro", () => {
     expect(page.items.map((entry) => entry.slug)).toStrictEqual([
       "micro-music",
     ]);
+  });
+
+  it("filters by tag", async () => {
+    const page = await client.content.micro.list({ tag: "music" });
+
+    expect(page.items.map((entry) => entry.slug)).toStrictEqual([
+      "micro-music",
+    ]);
+  });
+
+  it("returns a published note by slug and hides a draft", async () => {
+    await expect(
+      client.content.micro.bySlug({ slug: "micro-music" })
+    ).resolves.toMatchObject({
+      content: "正在听：Nujabes",
+      slug: "micro-music",
+    });
+
+    await db.insert(microPosts).values({
+      content: "draft note",
+      published: false,
+      slug: "micro-hidden-draft",
+    });
+
+    await expect(
+      client.content.micro.bySlug({ slug: "micro-hidden-draft" })
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
 

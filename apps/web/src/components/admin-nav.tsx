@@ -1,19 +1,26 @@
 "use client";
 
-import { ChevronDown, Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useDisclosure } from "@hataraku/components/use-disclosure";
+import { ChevronDown, Menu } from "@hataraku/ui/icons";
 
 /** The settings surfaces. Naming them as literals is what keeps `<Link href>` type-checked. */
 export type AdminPath =
   | "/settings/admin"
+  | "/settings/admin/albums"
   | "/settings/admin/changelog"
+  | "/settings/admin/diary"
+  | "/settings/admin/devices"
+  | "/settings/admin/friends"
   | "/settings/admin/micro"
   | "/settings/admin/posts"
   | "/settings/admin/profile"
   | "/settings/admin/projects"
+  | "/settings/admin/skills"
+  | "/settings/admin/timeline"
+  | "/settings/admin/tools"
   | "/settings/api"
   | "/settings/password"
   | "/settings/security"
@@ -36,10 +43,22 @@ const GROUPS: readonly { items: readonly AdminSection[]; label: string }[] = [
       { href: "/settings/admin", label: "总览" },
       { href: "/settings/admin/posts", label: "文章" },
       { href: "/settings/admin/micro", label: "微言" },
+      { href: "/settings/admin/diary", label: "日记" },
       { href: "/settings/admin/projects", label: "项目" },
+      { href: "/settings/admin/albums", label: "相册" },
       { href: "/settings/admin/changelog", label: "更新日志" },
+      { href: "/settings/admin/timeline", label: "时间线" },
     ],
     label: "内容",
+  },
+  {
+    items: [
+      { href: "/settings/admin/tools", label: "工具" },
+      { href: "/settings/admin/devices", label: "设备" },
+      { href: "/settings/admin/skills", label: "技能" },
+      { href: "/settings/admin/friends", label: "友链" },
+    ],
+    label: "工具箱",
   },
   {
     items: [

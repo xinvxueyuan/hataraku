@@ -1,11 +1,15 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Badge } from "@hataraku/ui/components/badge";
 
 import { MediaImage } from "#src/components/media-image.tsx";
+import { pageMetadata } from "#src/components/page-metadata.ts";
+import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
+import { JsonLd } from "#src/components/structured-data.tsx";
 import { ToolboxSection } from "#src/components/toolbox-section.tsx";
+import { collectionPageSchema } from "#src/lib/structured-data.ts";
+import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -15,9 +19,14 @@ import { serverCall } from "#src/server/query.ts";
  * falls back to the first character of the name instead of rendering a broken image.
  */
 
-export const metadata: Metadata = {
-  description: "常读的站点与写字的人。",
-  title: "友链",
+export const generateMetadata = async () => {
+  const metadata = await pageMetadata({
+    description: "常读的站点与写字的人。",
+    path: "/toolbox/friends",
+    title: "友链",
+  });
+
+  return metadata;
 };
 
 type Friend = Awaited<
@@ -28,7 +37,10 @@ const FriendCard = ({ friend }: { friend: Friend }) => {
   const avatarSource = friend.avatarUrl ?? friend.avatarKey;
 
   return (
-    <article className="flex h-full flex-col gap-2 rounded-xl border p-4">
+    <article
+      className="flex h-full scroll-mt-24 flex-col gap-2 rounded-xl border p-4"
+      id={`friend-${friend.slug}`}
+    >
       <div className="flex items-center gap-3">
         <span className="bg-muted relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full">
           {avatarSource === null ? (
@@ -44,6 +56,7 @@ const FriendCard = ({ friend }: { friend: Friend }) => {
               assetKey={friend.avatarKey}
               className="object-cover"
               fill
+              sizes="40px"
               src={friend.avatarUrl}
             />
           )}
@@ -78,36 +91,62 @@ const FriendCard = ({ friend }: { friend: Friend }) => {
 };
 
 const FriendsPage = async () => {
-  const friends = await serverCall.content.friends.list();
+  const [friends, origin] = await Promise.all([
+    serverCall.content.friends.list(),
+    siteOrigin(),
+  ]);
+
+  const url = absoluteUrl(origin, "/toolbox/friends");
+
+  const graph: JsonLdDocument = {
+    "@context": "https://schema.org",
+    "@graph": [
+      collectionPageSchema({
+        description: "常读的站点与写字的人。",
+        items: friends.map((friend) => ({
+          name: friend.name,
+          url: `${url}#friend-${friend.slug}`,
+        })),
+        locale: SITE_LOCALE,
+        origin,
+        title: "友链",
+        totalItems: friends.length,
+        url,
+      }),
+    ],
+  };
 
   return (
-    <ToolboxSection
-      count={`共 ${friends.length} 位朋友`}
-      description="常读的站点与写字的人。"
-      empty={
-        <p className="text-muted-foreground rounded-lg border border-dashed p-6">
-          还没有友链。等和更多写作者建立来往后再补上——先去{" "}
-          <Link className={`${focusRing} underline`} href="/projects">
-            项目
-          </Link>{" "}
-          或{" "}
-          <Link className={`${focusRing} underline`} href="/notes">
-            微言
-          </Link>{" "}
-          看看这个站点最近在做什么。
-        </p>
-      }
-      hasItems={friends.length > 0}
-      title="友链"
-    >
-      <ul className="grid gap-4 sm:grid-cols-2" data-slot="friend-list">
-        {friends.map((friend) => (
-          <li key={friend.id}>
-            <FriendCard friend={friend} />
-          </li>
-        ))}
-      </ul>
-    </ToolboxSection>
+    <>
+      <JsonLd data={graph} />
+      <ToolboxSection
+        count={`共 ${friends.length} 位朋友`}
+        description="常读的站点与写字的人。"
+        empty={
+          <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+            还没有友链。等和更多写作者建立来往后再补上——先去{" "}
+            <Link className={`${focusRing} underline`} href="/projects">
+              项目
+            </Link>{" "}
+            或{" "}
+            <Link className={`${focusRing} underline`} href="/notes">
+              微言
+            </Link>{" "}
+            看看这个站点最近在做什么。
+          </p>
+        }
+        hasItems={friends.length > 0}
+        title="友链"
+      >
+        <ul className="grid gap-4 sm:grid-cols-2" data-slot="friend-list">
+          {friends.map((friend) => (
+            <li key={friend.id}>
+              <FriendCard friend={friend} />
+            </li>
+          ))}
+        </ul>
+      </ToolboxSection>
+    </>
   );
 };
 

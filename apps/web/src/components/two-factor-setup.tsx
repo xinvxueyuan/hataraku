@@ -47,6 +47,119 @@ const readTotpSecret = (totpUri: string) => {
   }
 };
 
+/**
+ * The enabled card's backup-code rotation: ask for the password, then show the new codes once.
+ */
+const BackupCodeRotation = ({
+  codes,
+  error,
+  onCancel,
+  onCopy,
+  onPassword,
+  onSaved,
+  onStart,
+  onSubmit,
+  password,
+  pending,
+  regenerating,
+}: {
+  codes: string[] | null;
+  error: string | null;
+  onCancel: () => void;
+  onCopy: (codes: string[]) => void;
+  onPassword: (password: string) => void;
+  onSaved: () => void;
+  onStart: () => void;
+  onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
+  password: string;
+  pending: boolean;
+  regenerating: boolean;
+}) => {
+  if (codes !== null) {
+    return (
+      <div className="grid gap-2 rounded-lg border p-4">
+        <p className="text-sm font-medium">新的备用验证码</p>
+        <p className="text-muted-foreground text-sm">
+          旧验证码已失效。每个新验证码只能使用一次，且只显示这一次。
+        </p>
+        <ul
+          className="grid grid-cols-2 gap-1 font-mono text-sm"
+          data-testid="regenerated-backup-codes"
+        >
+          {codes.map((backupCode) => (
+            <li className="bg-muted rounded-md px-2 py-1" key={backupCode}>
+              {backupCode}
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            onClick={() => {
+              onCopy(codes);
+            }}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            复制备用验证码
+          </Button>
+          <Button onClick={onSaved} size="sm" type="button">
+            我已保存
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (regenerating) {
+    return (
+      <form
+        className="border-destructive/40 grid gap-4 rounded-lg border p-4"
+        onSubmit={onSubmit}
+      >
+        <div className="grid gap-1">
+          <p className="text-sm font-medium">重新生成备用验证码？</p>
+          <p className="text-muted-foreground text-sm">
+            现有备用验证码会立即失效。请保存好新的一组，它们只显示这一次。
+          </p>
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="regenerate-password">密码</Label>
+          <Input
+            autoComplete="current-password"
+            id="regenerate-password"
+            onChange={(event) => {
+              onPassword(event.target.value);
+            }}
+            required
+            type="password"
+            value={password}
+          />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={onCancel} type="button" variant="outline">
+            取消
+          </Button>
+          <Button disabled={pending} type="submit" variant="destructive">
+            确认重新生成
+          </Button>
+        </div>
+        {error === null ? null : (
+          <p className="text-destructive text-sm" role="alert">
+            {error}
+          </p>
+        )}
+      </form>
+    );
+  }
+
+  return (
+    <Button onClick={onStart} type="button" variant="outline">
+      重新生成备用验证码
+    </Button>
+  );
+};
+
 export const TwoFactorSetup = ({
   enabled: initialEnabled,
 }: {
@@ -58,6 +171,12 @@ export const TwoFactorSetup = ({
   const [code, setCode] = useState("");
   const [savedBackupCodes, setSavedBackupCodes] = useState(false);
   const [disabling, setDisabling] = useState(false);
+  const [regenerating, setRegenerating] = useState(false);
+
+  const [regeneratedCodes, setRegeneratedCodes] = useState<string[] | null>(
+    null
+  );
+
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [verifyProblem, setVerifyProblem] = useState<string | null>(null);
@@ -128,6 +247,29 @@ export const TwoFactorSetup = ({
     },
   });
 
+  const regenerate = useMutation({
+    mutationFn: async (accountPassword: string) => {
+      const { data, error } = await authClient.twoFactor.generateBackupCodes({
+        password: accountPassword,
+      });
+
+      if (error) {
+        throw new Error(requestFailure(error));
+      }
+
+      if (data.backupCodes.length === 0) {
+        throw new Error("服务端没有返回备用验证码。");
+      }
+
+      return data.backupCodes;
+    },
+    onSuccess: (backupCodes) => {
+      setRegeneratedCodes(backupCodes);
+      setRegenerating(false);
+      setPassword("");
+    },
+  });
+
   const copy = async (text: string, confirmation: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -174,6 +316,11 @@ export const TwoFactorSetup = ({
   const handleDisable = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     disable.mutate(password);
+  };
+
+  const handleRegenerate = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    regenerate.mutate(password);
   };
 
   if (enrollment !== null) {
@@ -345,6 +492,29 @@ export const TwoFactorSetup = ({
             {feedback === "enabled" && (
               <output className="text-sm font-medium">两步验证已开启。</output>
             )}
+            <BackupCodeRotation
+              codes={regeneratedCodes}
+              error={regenerate.isError ? regenerate.error.message : null}
+              onCancel={() => {
+                setRegenerating(false);
+                setPassword("");
+              }}
+              onCopy={(codes) => {
+                void copy(codes.join("\n"), "备用验证码已复制。");
+              }}
+              onPassword={setPassword}
+              onSaved={() => {
+                setRegeneratedCodes(null);
+              }}
+              onStart={() => {
+                setRegenerating(true);
+                setPassword("");
+              }}
+              onSubmit={handleRegenerate}
+              password={password}
+              pending={regenerate.isPending}
+              regenerating={regenerating}
+            />
             {disabling ? (
               <form
                 className="border-destructive/40 grid gap-4 rounded-lg border p-4"

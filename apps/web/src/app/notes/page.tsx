@@ -1,14 +1,21 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Pager } from "@hataraku/components/pager";
-import { Badge } from "@hataraku/ui/components/badge";
 
 import { ContentFrame } from "#src/components/content-frame.tsx";
-import { formatDisplayDate } from "#src/components/display-date.ts";
-import { MediaImage } from "#src/components/media-image.tsx";
+import { hasMicroImages, MicroEntry } from "#src/components/micro-entry.tsx";
 import { PageHeading } from "#src/components/page-heading.tsx";
+import { pageMetadata } from "#src/components/page-metadata.ts";
+import {
+  absoluteUrl,
+  excerptOf,
+  SITE_LOCALE,
+  siteOrigin,
+} from "#src/components/site.ts";
+import { JsonLd } from "#src/components/structured-data.tsx";
+import { collectionPageSchema } from "#src/lib/structured-data.ts";
+import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -18,26 +25,23 @@ import { serverCall } from "#src/server/query.ts";
  * than through the MDX pipeline — a fragment keeps the line breaks its author typed.
  */
 
-export const metadata: Metadata = {
-  description: "短句、代码片段、对话与音乐组成的碎片流。",
-  title: "微言",
+export const generateMetadata = async () => {
+  const metadata = await pageMetadata({
+    description: "短句、代码片段、对话与音乐组成的碎片流。",
+    path: "/notes",
+    title: "微言",
+  });
+
+  return {
+    ...metadata,
+    alternates: {
+      ...metadata.alternates,
+      types: { "application/rss+xml": "/notes/feed.xml" },
+    },
+  };
 };
 
 const PAGE_SIZE = 10;
-
-const TYPE_LABELS = new Map([
-  ["code", "代码"],
-  ["dialogue", "对话"],
-  ["image", "图片"],
-  ["music", "音乐"],
-  ["note", "随记"],
-]);
-
-const typeLabel = (type: string): string => TYPE_LABELS.get(type) ?? type;
-
-type MicroPost = Awaited<
-  ReturnType<typeof serverCall.content.micro.list>
->["items"][number];
 
 const readPage = (raw: string | undefined): number => {
   const parsed = Number(raw ?? "1");
@@ -48,98 +52,6 @@ const readPage = (raw: string | undefined): number => {
 const hrefFor = (page: number): string =>
   page <= 1 ? "/notes" : `/notes?page=${page}`;
 
-interface MicroImage {
-  key: string | null;
-  src: string | null;
-}
-
-const imagesOf = (entry: MicroPost): MicroImage[] => [
-  ...entry.imageKeys.map((key) => ({ key, src: null })),
-  ...entry.images
-    .filter((src) => src.trim() !== "")
-    .map((src) => ({ key: null, src })),
-];
-
-const MicroEntry = ({ entry }: { entry: MicroPost }) => {
-  const published = formatDisplayDate(entry.publishedAt);
-  const images = imagesOf(entry);
-  const { music } = entry;
-
-  const musicTitle =
-    music === null || music === undefined
-      ? ""
-      : [music.track, music.artist]
-          .filter((part): part is string => Boolean(part))
-          .join(" — ");
-
-  return (
-    <article className="flex flex-col gap-3 border-t py-6">
-      <header className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-        {entry.publishedAt === null ? (
-          <span>未标注时间</span>
-        ) : (
-          <time dateTime={entry.publishedAt.toISOString()}>{published}</time>
-        )}
-        <Badge variant="secondary">{typeLabel(entry.type)}</Badge>
-        {musicTitle === "" ? null : (
-          <span className="text-muted-foreground">♪ {musicTitle}</span>
-        )}
-      </header>
-
-      <p className="text-sm leading-relaxed whitespace-pre-line">
-        {entry.content}
-      </p>
-
-      {music?.url === undefined ? null : (
-        <p className="text-xs">
-          <a
-            className={`${focusRing} underline underline-offset-4`}
-            href={music.url}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            收听这首
-          </a>
-        </p>
-      )}
-
-      {images.length === 0 ? null : (
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {images.map((image, index) => (
-            <li
-              className="bg-muted relative aspect-4/3 overflow-hidden rounded-md border"
-              key={image.key ?? image.src ?? String(index)}
-            >
-              <MediaImage
-                alt={`${entry.slug} 的配图 ${index + 1}`}
-                assetKey={image.key}
-                className="object-cover"
-                fill
-                src={image.src}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {entry.tags.length === 0 ? null : (
-        <ul className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs">
-          {entry.tags.map((tag) => (
-            <li key={tag}>
-              <Link
-                className={`${focusRing} hover:underline`}
-                href={`/blog/taxonomy/tag/${tag}`}
-              >
-                #{tag}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </article>
-  );
-};
-
 interface PageProps {
   searchParams: Promise<{ page?: string }>;
 }
@@ -148,14 +60,48 @@ const MicroPage = async ({ searchParams }: PageProps) => {
   const { page: rawPage } = await searchParams;
   const page = readPage(rawPage);
 
-  const result = await serverCall.content.micro.list({
-    page,
-    pageSize: PAGE_SIZE,
-  });
+  const [result, origin] = await Promise.all([
+    serverCall.content.micro.list({
+      page,
+      pageSize: PAGE_SIZE,
+    }),
+    siteOrigin(),
+  ]);
+
+  const feedUrl = absoluteUrl(origin, "/notes");
+  const preloadIndex = result.items.findIndex(hasMicroImages);
+
+  const feedGraph: JsonLdDocument = {
+    "@context": "https://schema.org",
+    "@graph": [
+      collectionPageSchema({
+        description: "短句、代码片段、对话与音乐组成的碎片流。",
+        items: result.items.map((entry) => ({
+          name: excerptOf(entry.content, 80),
+          url: `${feedUrl}#${entry.slug}`,
+        })),
+        locale: SITE_LOCALE,
+        origin,
+        title: "微言",
+        totalItems: result.total,
+        url: feedUrl,
+      }),
+    ],
+  };
 
   return (
     <ContentFrame>
+      <JsonLd data={feedGraph} />
       <PageHeading
+        aside={
+          // eslint-disable-next-line next/no-html-link-for-pages -- a feed route is not a page
+          <a
+            className={`${focusRing} text-muted-foreground text-sm underline-offset-4 hover:underline`}
+            href="/notes/feed.xml"
+          >
+            RSS 订阅
+          </a>
+        }
         description={`${result.total} 条碎片，按发布时间从新到旧排列。`}
         title="微言"
       />
@@ -188,9 +134,9 @@ const MicroPage = async ({ searchParams }: PageProps) => {
         </div>
       ) : (
         <ol data-slot="micro-list">
-          {result.items.map((entry) => (
+          {result.items.map((entry, index) => (
             <li key={entry.id}>
-              <MicroEntry entry={entry} />
+              <MicroEntry entry={entry} preload={index === preloadIndex} />
             </li>
           ))}
         </ol>

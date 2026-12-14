@@ -2,6 +2,7 @@ import "../../global.css";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { ActivityIndicator, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { authClient } from "#src/lib/auth-client.ts";
@@ -12,7 +13,11 @@ const RootLayout = () => {
   const { data: session, isPending } = authClient.useSession();
 
   if (isPending) {
-    return null;
+    return (
+      <View className="bg-background flex-1 items-center justify-center">
+        <ActivityIndicator />
+      </View>
+    );
   }
 
   const signedIn = session !== null;

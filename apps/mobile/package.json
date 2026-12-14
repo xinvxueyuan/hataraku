@@ -11,6 +11,7 @@
   "scripts": {
     "android": "expo run:android",
     "build:mobile": "expo export --platform ios --platform android",
+    "doctor": "pnpm dlx expo-doctor@1.21.9",
     "ios": "expo run:ios",
     "start": "expo start"
   },
@@ -39,6 +40,7 @@
     "react-native-safe-area-context": "catalog:",
     "react-native-screens": "catalog:",
     "react-native-svg": "catalog:",
+    "react-native-webview": "catalog:",
     "react-native-worklets": "catalog:",
     "tailwindcss": "catalog:",
     "uniwind": "catalog:",
@@ -49,5 +51,12 @@
     "@hataraku/config": "workspace:*",
     "@types/react": "catalog:",
     "typescript": "catalog:"
+  },
+  "expo": {
+    "install": {
+      "exclude": [
+        "typescript"
+      ]
+    }
   }
 }

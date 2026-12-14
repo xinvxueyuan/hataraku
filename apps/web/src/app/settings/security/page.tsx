@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Badge } from "@hataraku/ui/components/badge";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -11,6 +12,7 @@ import {
 } from "@hataraku/ui/components/card";
 
 import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
+import { SessionRevoke } from "#src/components/session-revoke.tsx";
 import { isForbidden, requireSession } from "#src/server/admin.ts";
 import { serverCall } from "#src/server/query.ts";
 
@@ -82,10 +84,15 @@ const SecurityPage = async () => {
       <Card>
         <CardHeader>
           <CardTitle>活跃会话</CardTitle>
-          <CardDescription>
+          <CardDescription aria-live="polite">
             共 {overview.activeSessions.length}{" "}
             个未过期的会话，只包含当前账号自己的会话。
           </CardDescription>
+          {overview.activeSessions.length > 1 ? (
+            <CardAction>
+              <SessionRevoke />
+            </CardAction>
+          ) : null}
         </CardHeader>
         <CardContent>
           <ul className="grid gap-3" data-slot="session-list">

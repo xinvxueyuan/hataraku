@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Badge } from "@hataraku/ui/components/badge";
 
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { PageHeading } from "#src/components/page-heading.tsx";
+import { pageMetadata } from "#src/components/page-metadata.ts";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -14,9 +14,14 @@ import { serverCall } from "#src/server/query.ts";
  * is the number of articles the detail page will show.
  */
 
-export const metadata: Metadata = {
-  description: "按分类与标签浏览全部文章。",
-  title: "分类与标签",
+export const generateMetadata = async () => {
+  const metadata = await pageMetadata({
+    description: "按分类与标签浏览全部文章。",
+    path: "/blog/taxonomy",
+    title: "分类与标签",
+  });
+
+  return metadata;
 };
 
 const focusRing =

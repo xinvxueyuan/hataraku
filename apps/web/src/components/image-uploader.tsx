@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import Image from "next/image";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ChangeEvent } from "react";
 
 import { Button } from "@hataraku/ui/components/button";
@@ -30,6 +30,25 @@ interface UploadTicket {
 }
 
 type UploadResult = { message: string; ok: false } | { key: string; ok: true };
+
+interface UploadDetails {
+  height: number | null;
+  width: number | null;
+}
+
+/** Reads the pixel size before the form stores the key, so a gallery can reserve the right box. */
+const readImageSize = async (file: File): Promise<UploadDetails> => {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const size = { height: bitmap.height, width: bitmap.width };
+
+    bitmap.close();
+
+    return size;
+  } catch {
+    return { height: null, width: null };
+  }
+};
 
 /**
  * Sends the bytes to storage. Lives outside the component on purpose: the React compiler only
@@ -71,14 +90,17 @@ export const ImageUploader = ({
   onChange,
   prefix,
   scope,
+  showKeyInput = true,
   value,
 }: {
   label: string;
-  onChange: (key: string) => void;
+  onChange: (key: string, size?: UploadDetails) => void;
   prefix: UploadPrefix;
   scope?: string;
+  showKeyInput?: boolean;
   value: string;
 }) => {
+  const inputId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -99,7 +121,7 @@ export const ImageUploader = ({
 
     if (ticket === null) {
       setBusy(false);
-      setError("签发上传地址失败，稍后再试。");
+      setError(presign.error?.message ?? "签发上传地址失败，稍后再试。");
 
       return;
     }
@@ -109,7 +131,7 @@ export const ImageUploader = ({
     setBusy(false);
 
     if (result.ok) {
-      onChange(result.key);
+      onChange(result.key, await readImageSize(file));
 
       return;
     }
@@ -121,14 +143,14 @@ export const ImageUploader = ({
 
   return (
     <div className="grid gap-2">
-      <Label htmlFor={`upload-${prefix}`}>{label}</Label>
+      <Label htmlFor={inputId}>{label}</Label>
 
       <div className="flex flex-wrap items-center gap-2">
         <input
           accept="image/avif,image/gif,image/jpeg,image/png,image/webp"
           className="border-input bg-background file:bg-secondary file:text-secondary-foreground rounded-md border px-3 py-2 text-xs file:mr-3 file:rounded-md file:border-0 file:px-2 file:py-1"
           disabled={busy}
-          id={`upload-${prefix}`}
+          id={inputId}
           onChange={(event: ChangeEvent<HTMLInputElement>) => {
             const file = event.target.files?.[0];
 
@@ -155,15 +177,17 @@ export const ImageUploader = ({
         )}
       </div>
 
-      <input
-        aria-label={`${label} key`}
-        className="border-input bg-background w-full rounded-md border px-3 py-2 font-mono text-xs"
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-        placeholder="对象 key，上传后自动填入"
-        value={value}
-      />
+      {showKeyInput ? (
+        <input
+          aria-label={`${label} key`}
+          className="border-input bg-background w-full rounded-md border px-3 py-2 font-mono text-xs"
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
+          placeholder="对象 key，上传后自动填入"
+          value={value}
+        />
+      ) : null}
 
       {preview === null ? null : (
         <Image

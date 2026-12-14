@@ -6,9 +6,6 @@
       "entry": ["scripts/**/*.ts"],
       "ignoreDependencies": ["postgres"]
     },
-    "apps/mobile": {
-      "ignoreDependencies": ["expo-updates"]
-    },
     "apps/web": {
       "entry": [
         "e2e.config.ts",

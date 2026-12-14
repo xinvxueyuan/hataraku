@@ -4,6 +4,16 @@ import { stopwords } from "@orama/stopwords/mandarin";
 import { and, eq, sql } from "drizzle-orm";
 
 import type { Database } from "@hataraku/db";
+import {
+  changelogEntries,
+  friends,
+  microPosts,
+  projects,
+  skills,
+  tools,
+} from "@hataraku/db/schema/content";
+import { albumPhotos, albums, devices } from "@hataraku/db/schema/media";
+import { diaryEntries, timelineEntries } from "@hataraku/db/schema/pages";
 import { posts } from "@hataraku/db/schema/posts";
 import { postTags, tags } from "@hataraku/db/schema/taxonomy";
 
@@ -12,9 +22,9 @@ import { markdownToPlainText } from "#src/search/plain-text.ts";
 /**
  * Search runs on an in-process Orama index; Postgres stays the source of truth.
  *
- * The index is rebuilt from posts when a cheap fingerprint changes: the number of published posts
- * and their newest updated_at. Every write in this repository sets updated_at, including tag
- * edits, so one aggregate covers content, publish state and taxonomy changes.
+ * The index is rebuilt from posts, micro notes, projects, albums, changelog entries and the four
+ * toolbox shelves when a cheap fingerprint changes. Posts and projects carry updated_at; the other
+ * tables hash their searchable text, so an edit that keeps the row count still rebuilds the index.
  */
 const MAX_QUERY_LENGTH = 256;
 
@@ -113,11 +123,13 @@ const tokenizer: DefaultTokenizer = {
  * carries weight 1 and only exists for that recall guard.
  */
 const searchSchema = {
+  albumId: "number",
   bodyText: "string",
   category: "string",
   content: "string",
   description: "string",
   id: "string",
+  kind: "string",
   postId: "number",
   publishedAt: "number",
   readingMinutes: "number",
@@ -129,12 +141,27 @@ const searchSchema = {
 
 type SearchDatabase = ReturnType<typeof create<typeof searchSchema>>;
 
+type SearchKind =
+  | "album"
+  | "changelog"
+  | "device"
+  | "diary"
+  | "friend"
+  | "note"
+  | "post"
+  | "project"
+  | "skill"
+  | "timeline"
+  | "tool";
+
 interface SearchDocument {
+  albumId: number;
   bodyText: string;
   category: string;
   content: string;
   description: string;
   id: string;
+  kind: string;
   postId: number;
   publishedAt: number;
   readingMinutes: number;
@@ -147,7 +174,7 @@ interface SearchDocument {
 interface CachedIndex {
   database: SearchDatabase;
   /** Every token the document contributed; the router's AND filter is applied against this list. */
-  tokensById: Map<number, string[]>;
+  tokensById: Map<string, string[]>;
   signature: string;
 }
 
@@ -155,16 +182,248 @@ const cache = new WeakMap<Database, CachedIndex>();
 const pending = new WeakMap<Database, Promise<CachedIndex>>();
 
 /** The fingerprint that decides whether the in-memory index is still current. */
-const signatureOf = async (db: Database): Promise<string> => {
+const contentSignature = async (db: Database): Promise<string> => {
+  const [[postRow], [noteRow], [projectRow]] = await Promise.all([
+    db
+      .select({
+        count: sql<number>`count(*)::int`,
+        newest: sql<string | null>`max(${posts.updatedAt})::text`,
+      })
+      .from(posts)
+      .where(and(eq(posts.published, true), eq(posts.draft, false))),
+    db
+      .select({
+        count: sql<number>`count(*)::int`,
+        // Micro posts have no updated_at column, so hash the searchable text instead: an edit that
+        // keeps the row count must still rebuild the index.
+        newest: sql<string | null>`md5(coalesce(string_agg(
+          concat(
+            ${microPosts.id},
+            ${microPosts.content},
+            array_to_string(${microPosts.tags}, ','),
+            coalesce(${microPosts.music}::text, '')
+          ),
+          '|' order by ${microPosts.id}
+        ), ''))`,
+      })
+      .from(microPosts)
+      .where(eq(microPosts.published, true)),
+    db
+      .select({
+        count: sql<number>`count(*)::int`,
+        newest: sql<string | null>`max(${projects.updatedAt})::text`,
+      })
+      .from(projects)
+      .where(eq(projects.published, true)),
+  ]);
+
+  return [
+    `${postRow?.count ?? 0}:${postRow?.newest ?? ""}`,
+    `${noteRow?.count ?? 0}:${noteRow?.newest ?? ""}`,
+    `${projectRow?.count ?? 0}:${projectRow?.newest ?? ""}`,
+  ].join("|");
+};
+
+/** Every toolbox row hashes its searchable text, since only the timestamp columns are immutable. */
+const toolboxSignature = async (db: Database): Promise<string> => {
+  const [[toolRow], [deviceRow], [skillRow], [friendRow]] = await Promise.all([
+    db
+      .select({
+        count: sql<number>`count(*)::int`,
+        newest: sql<string | null>`md5(coalesce(string_agg(
+          concat(
+            ${tools.id},
+            ${tools.name},
+            ${tools.category},
+            coalesce(${tools.description}, ''),
+            array_to_string(${tools.tags}, ','),
+            coalesce(${tools.link}, '')
+          ),
+          '|' order by ${tools.id}
+        ), ''))`,
+      })
+      .from(tools)
+      .where(eq(tools.published, true)),
+    db
+      .select({
+        count: sql<number>`count(*)::int`,
+        newest: sql<string | null>`md5(coalesce(string_agg(
+          concat(
+            ${devices.id},
+            ${devices.name},
+            coalesce(${devices.brand}, ''),
+            ${devices.category},
+            ${devices.status},
+            coalesce(${devices.description}, ''),
+            array_to_string(${devices.tags}, ','),
+            coalesce(${devices.specs}::text, ''),
+            coalesce(${devices.link}, '')
+          ),
+          '|' order by ${devices.id}
+        ), ''))`,
+      })
+      .from(devices)
+      .where(eq(devices.published, true)),
+    db
+      .select({
+        count: sql<number>`count(*)::int`,
+        newest: sql<string | null>`md5(coalesce(string_agg(
+          concat(
+            ${skills.id},
+            ${skills.name},
+            ${skills.category},
+            coalesce(${skills.description}, ''),
+            coalesce(${skills.levelLabel}, ''),
+            ${skills.level}::text,
+            coalesce(${skills.iconKey}, '')
+          ),
+          '|' order by ${skills.id}
+        ), ''))`,
+      })
+      .from(skills),
+    db
+      .select({
+        count: sql<number>`count(*)::int`,
+        newest: sql<string | null>`md5(coalesce(string_agg(
+          concat(
+            ${friends.id},
+            ${friends.name},
+            coalesce(${friends.description}, ''),
+            array_to_string(${friends.tags}, ','),
+            ${friends.url},
+            coalesce(${friends.avatarKey}, ''),
+            coalesce(${friends.avatarUrl}, '')
+          ),
+          '|' order by ${friends.id}
+        ), ''))`,
+      })
+      .from(friends)
+      .where(eq(friends.published, true)),
+  ]);
+
+  return [
+    `${toolRow?.count ?? 0}:${toolRow?.newest ?? ""}`,
+    `${deviceRow?.count ?? 0}:${deviceRow?.newest ?? ""}`,
+    `${skillRow?.count ?? 0}:${skillRow?.newest ?? ""}`,
+    `${friendRow?.count ?? 0}:${friendRow?.newest ?? ""}`,
+  ].join("|");
+};
+
+/** Albums and releases also hash their searchable text; neither table has an updated_at column. */
+const editionsSignature = async (db: Database): Promise<string> => {
+  const [[albumRow], [releaseRow], [photoRow], [timelineRow]] =
+    await Promise.all([
+      db
+        .select({
+          count: sql<number>`count(*)::int`,
+          newest: sql<string | null>`md5(coalesce(string_agg(
+          concat(
+            ${albums.id},
+            ${albums.title},
+            coalesce(${albums.slug}, ''),
+            coalesce(${albums.description}, ''),
+            array_to_string(${albums.tags}, ','),
+            coalesce(${albums.date}::text, '')
+          ),
+          '|' order by ${albums.id}
+        ), ''))`,
+        })
+        .from(albums)
+        .where(eq(albums.published, true)),
+      db
+        .select({
+          count: sql<number>`count(*)::int`,
+          newest: sql<string | null>`md5(coalesce(string_agg(
+          concat(
+            ${changelogEntries.id},
+            ${changelogEntries.version},
+            coalesce(${changelogEntries.title}, ''),
+            array_to_string(${changelogEntries.changes}, ','),
+            coalesce(${changelogEntries.bodyMd}, ''),
+            ${changelogEntries.slug},
+            coalesce(${changelogEntries.releasedAt}::text, '')
+          ),
+          '|' order by ${changelogEntries.id}
+        ), ''))`,
+        })
+        .from(changelogEntries),
+      db
+        .select({
+          count: sql<number>`count(*)::int`,
+          newest: sql<string | null>`md5(coalesce(string_agg(
+          concat(
+            ${albumPhotos.id},
+            ${albumPhotos.albumId},
+            coalesce(${albumPhotos.title}, ''),
+            coalesce(${albumPhotos.description}, '')
+          ),
+          '|' order by ${albumPhotos.id}
+        ), ''))`,
+        })
+        .from(albumPhotos)
+        .innerJoin(albums, eq(albums.id, albumPhotos.albumId))
+        .where(eq(albums.published, true)),
+      db
+        .select({
+          count: sql<number>`count(*)::int`,
+          newest: sql<string | null>`md5(coalesce(string_agg(
+            concat(
+              ${timelineEntries.id},
+              ${timelineEntries.title},
+              coalesce(${timelineEntries.description}, ''),
+              ${timelineEntries.category},
+              coalesce(${timelineEntries.date}::text, ''),
+              coalesce(${timelineEntries.link}, '')
+            ),
+            '|' order by ${timelineEntries.id}
+          ), ''))`,
+        })
+        .from(timelineEntries)
+        .where(eq(timelineEntries.published, true)),
+    ]);
+
+  return [
+    `${albumRow?.count ?? 0}:${albumRow?.newest ?? ""}`,
+    `${releaseRow?.count ?? 0}:${releaseRow?.newest ?? ""}`,
+    `${photoRow?.count ?? 0}:${photoRow?.newest ?? ""}`,
+    `${timelineRow?.count ?? 0}:${timelineRow?.newest ?? ""}`,
+  ].join("|");
+};
+
+/** Diary entries hash their full searchable text, like the other edition-style tables. */
+const diarySignature = async (db: Database): Promise<string> => {
   const [row] = await db
     .select({
       count: sql<number>`count(*)::int`,
-      newestUpdate: sql<string | null>`max(${posts.updatedAt})::text`,
+      newest: sql<string | null>`md5(coalesce(string_agg(
+        concat(
+          ${diaryEntries.id},
+          coalesce(${diaryEntries.title}, ''),
+          ${diaryEntries.content},
+          coalesce(${diaryEntries.date}::text, ''),
+          array_to_string(${diaryEntries.tags}, ','),
+          coalesce(${diaryEntries.mood}, ''),
+          coalesce(${diaryEntries.weather}, ''),
+          coalesce(${diaryEntries.location}, '')
+        ),
+        '|' order by ${diaryEntries.id}
+      ), ''))`,
     })
-    .from(posts)
-    .where(and(eq(posts.published, true), eq(posts.draft, false)));
+    .from(diaryEntries)
+    .where(eq(diaryEntries.published, true));
 
-  return `${row?.count ?? 0}:${row?.newestUpdate ?? ""}`;
+  return `${row?.count ?? 0}:${row?.newest ?? ""}`;
+};
+
+const signatureOf = async (db: Database): Promise<string> => {
+  const [content, editions, toolbox, diary] = await Promise.all([
+    contentSignature(db),
+    editionsSignature(db),
+    toolboxSignature(db),
+    diarySignature(db),
+  ]);
+
+  return `${content}|${editions}|${toolbox}|${diary}`;
 };
 
 const tagsByPost = async (db: Database): Promise<Map<number, string[]>> => {
@@ -203,42 +462,230 @@ const tokensOf = (document: SearchDocument): string[] => [
  * Builds the index from scratch. Exported for tests and timing: the router only reaches it through
  * indexFor, and a caller holding the returned database must treat it as read-only.
  */
+const SEARCH_TITLE_LENGTH = 80;
+
+/** A micro post's content is its title; keep the result row to one readable line. */
+const noteTitle = (content: string): string => {
+  const plain = content.replaceAll(/\s+/gu, " ").trim();
+
+  if (plain === "") {
+    return "微言";
+  }
+
+  return plain.length > SEARCH_TITLE_LENGTH
+    ? `${plain.slice(0, SEARCH_TITLE_LENGTH)}…`
+    : plain;
+};
+
 export const createSearchIndex = async (
   db: Database
 ): Promise<{
   database: SearchDatabase;
   documentCount: number;
-  tokensById: Map<number, string[]>;
+  tokensById: Map<string, string[]>;
 }> => {
-  const rows = await db
-    .select({
-      bodyMd: posts.bodyMd,
-      categorySlug: posts.categorySlug,
-      description: posts.description,
-      id: posts.id,
-      publishedAt: posts.publishedAt,
-      readingMinutes: posts.readingMinutes,
-      slug: posts.slug,
-      slugOnly: posts.slugOnly,
-      title: posts.title,
-    })
-    .from(posts)
-    .where(and(eq(posts.published, true), eq(posts.draft, false)));
+  const [
+    postRows,
+    noteRows,
+    projectRows,
+    albumRows,
+    albumPhotoRows,
+    changelogRows,
+    timelineRows,
+    diaryRows,
+    toolRows,
+    deviceRows,
+    skillRows,
+    friendRows,
+  ] = await Promise.all([
+    db
+      .select({
+        bodyMd: posts.bodyMd,
+        categorySlug: posts.categorySlug,
+        description: posts.description,
+        id: posts.id,
+        publishedAt: posts.publishedAt,
+        readingMinutes: posts.readingMinutes,
+        slug: posts.slug,
+        slugOnly: posts.slugOnly,
+        title: posts.title,
+      })
+      .from(posts)
+      .where(and(eq(posts.published, true), eq(posts.draft, false))),
+    db
+      .select({
+        content: microPosts.content,
+        id: microPosts.id,
+        music: microPosts.music,
+        publishedAt: microPosts.publishedAt,
+        slug: microPosts.slug,
+        tags: microPosts.tags,
+      })
+      .from(microPosts)
+      .where(eq(microPosts.published, true)),
+    db
+      .select({
+        bodyMd: projects.bodyMd,
+        description: projects.description,
+        id: projects.id,
+        publishedAt: projects.publishedAt,
+        slug: projects.slug,
+        tags: projects.tags,
+        title: projects.title,
+      })
+      .from(projects)
+      .where(eq(projects.published, true)),
+    db
+      .select({
+        createdAt: albums.createdAt,
+        date: albums.date,
+        description: albums.description,
+        id: albums.id,
+        publishedAt: albums.publishedAt,
+        slug: albums.slug,
+        slugOnly: albums.slugOnly,
+        tags: albums.tags,
+        title: albums.title,
+      })
+      .from(albums)
+      .where(eq(albums.published, true)),
+    db
+      .select({
+        albumId: albumPhotos.albumId,
+        description: albumPhotos.description,
+        title: albumPhotos.title,
+      })
+      .from(albumPhotos)
+      .innerJoin(albums, eq(albums.id, albumPhotos.albumId))
+      .where(eq(albums.published, true)),
+    db
+      .select({
+        bodyMd: changelogEntries.bodyMd,
+        changes: changelogEntries.changes,
+        createdAt: changelogEntries.createdAt,
+        id: changelogEntries.id,
+        releasedAt: changelogEntries.releasedAt,
+        slug: changelogEntries.slug,
+        title: changelogEntries.title,
+        version: changelogEntries.version,
+      })
+      .from(changelogEntries),
+    db
+      .select({
+        category: timelineEntries.category,
+        createdAt: timelineEntries.createdAt,
+        date: timelineEntries.date,
+        description: timelineEntries.description,
+        id: timelineEntries.id,
+        link: timelineEntries.link,
+        slug: timelineEntries.slug,
+        title: timelineEntries.title,
+      })
+      .from(timelineEntries)
+      .where(eq(timelineEntries.published, true)),
+    db
+      .select({
+        content: diaryEntries.content,
+        createdAt: diaryEntries.createdAt,
+        date: diaryEntries.date,
+        id: diaryEntries.id,
+        imageKeys: diaryEntries.imageKeys,
+        location: diaryEntries.location,
+        mood: diaryEntries.mood,
+        publishedAt: diaryEntries.publishedAt,
+        slug: diaryEntries.slug,
+        tags: diaryEntries.tags,
+        title: diaryEntries.title,
+        weather: diaryEntries.weather,
+      })
+      .from(diaryEntries)
+      .where(eq(diaryEntries.published, true)),
+    db
+      .select({
+        category: tools.category,
+        createdAt: tools.createdAt,
+        description: tools.description,
+        id: tools.id,
+        link: tools.link,
+        name: tools.name,
+        slug: tools.slug,
+        tags: tools.tags,
+      })
+      .from(tools)
+      .where(eq(tools.published, true)),
+    db
+      .select({
+        brand: devices.brand,
+        category: devices.category,
+        createdAt: devices.createdAt,
+        description: devices.description,
+        id: devices.id,
+        link: devices.link,
+        name: devices.name,
+        slug: devices.slug,
+        specs: devices.specs,
+        status: devices.status,
+        tags: devices.tags,
+      })
+      .from(devices)
+      .where(eq(devices.published, true)),
+    db
+      .select({
+        category: skills.category,
+        createdAt: skills.createdAt,
+        description: skills.description,
+        iconKey: skills.iconKey,
+        id: skills.id,
+        level: skills.level,
+        levelLabel: skills.levelLabel,
+        name: skills.name,
+        slug: skills.slug,
+      })
+      .from(skills),
+    db
+      .select({
+        createdAt: friends.createdAt,
+        description: friends.description,
+        id: friends.id,
+        name: friends.name,
+        slug: friends.slug,
+        tags: friends.tags,
+        url: friends.url,
+      })
+      .from(friends)
+      .where(eq(friends.published, true)),
+  ]);
 
   const postTagsByPost = await tagsByPost(db);
-  const database = create({ components: { tokenizer }, schema: searchSchema });
-  const tokensById = new Map<number, string[]>();
+  const photoTextByAlbum = new Map<number, string[]>();
 
-  await Promise.all(
-    rows.map(async (row) => {
+  for (const photo of albumPhotoRows) {
+    const text = [photo.title, photo.description]
+      .filter((part) => part !== null && part !== "")
+      .join(" ");
+
+    if (text === "") {
+      continue;
+    }
+
+    const list = photoTextByAlbum.get(photo.albumId) ?? [];
+
+    list.push(text);
+    photoTextByAlbum.set(photo.albumId, list);
+  }
+
+  const documents: SearchDocument[] = [
+    ...postRows.map((row): SearchDocument => {
       const tagsOfRow = postTagsByPost.get(row.id) ?? [];
       const bodyText = markdownToPlainText(row.bodyMd ?? "");
+      const { title } = row;
 
-      const document: SearchDocument = {
+      return {
+        albumId: 0,
         bodyText,
         category: row.categorySlug ?? "",
         content: [
-          row.title,
+          title,
           row.description ?? "",
           bodyText,
           tagsOfRow.join(" "),
@@ -246,21 +693,311 @@ export const createSearchIndex = async (
         ].join(" "),
         description: row.description ?? "",
         id: String(row.id),
+        kind: "post",
         postId: row.id,
         publishedAt: row.publishedAt?.getTime() ?? 0,
         readingMinutes: row.readingMinutes ?? 0,
         slug: row.slug ?? "",
         slugOnly: row.slugOnly,
         tags: tagsOfRow,
+        title,
+      };
+    }),
+    ...noteRows.map((row): SearchDocument => {
+      const title = noteTitle(row.content);
+
+      const musicText =
+        row.music === null
+          ? ""
+          : [row.music.track, row.music.artist, row.music.album]
+              .filter((part) => part !== undefined && part !== "")
+              .join(" ");
+
+      const bodyText = [row.content, musicText]
+        .filter((part) => part !== "")
+        .join(" ");
+
+      return {
+        albumId: 0,
+        bodyText,
+        category: "",
+        content: [title, bodyText, row.tags.join(" ")].join(" "),
+        description: "",
+        id: row.id,
+        kind: "note",
+        postId: 0,
+        publishedAt: row.publishedAt?.getTime() ?? 0,
+        readingMinutes: 0,
+        slug: row.slug,
+        slugOnly: false,
+        tags: row.tags,
+        title,
+      };
+    }),
+    ...projectRows.map((row): SearchDocument => {
+      const bodyText = markdownToPlainText(row.bodyMd ?? "");
+
+      return {
+        albumId: 0,
+        bodyText,
+        category: "",
+        content: [
+          row.title,
+          row.description ?? "",
+          bodyText,
+          row.tags.join(" "),
+        ].join(" "),
+        description: row.description ?? "",
+        id: row.id,
+        kind: "project",
+        postId: 0,
+        publishedAt: row.publishedAt?.getTime() ?? 0,
+        readingMinutes: 0,
+        slug: row.slug,
+        slugOnly: false,
+        tags: row.tags,
         title: row.title,
       };
+    }),
+    ...albumRows.map((row): SearchDocument => {
+      const bodyText = [
+        row.description ?? "",
+        row.tags.join(" "),
+        row.date ?? "",
+        photoTextByAlbum.get(row.id)?.join(" ") ?? "",
+      ]
+        .join(" ")
+        .trim();
 
-      tokensById.set(row.id, tokensOf(document));
+      return {
+        albumId: row.id,
+        bodyText,
+        category: "",
+        content: [row.title, bodyText].join(" "),
+        description: row.description ?? "",
+        id: `album-${String(row.id)}`,
+        kind: "album",
+        postId: 0,
+        publishedAt: (row.publishedAt ?? row.createdAt).getTime(),
+        readingMinutes: 0,
+        slug: row.slug ?? "",
+        slugOnly: row.slugOnly,
+        tags: row.tags,
+        title: row.title,
+      };
+    }),
+    ...changelogRows.map((row): SearchDocument => {
+      const bodyText = [
+        row.changes.join(" "),
+        markdownToPlainText(row.bodyMd ?? ""),
+      ]
+        .join(" ")
+        .trim();
+
+      const title = row.title ?? row.version;
+
+      const publishedAt =
+        row.releasedAt === null
+          ? row.createdAt
+          : new Date(`${row.releasedAt}T00:00:00.000Z`);
+
+      return {
+        albumId: 0,
+        bodyText,
+        category: "",
+        content: [title, row.version, bodyText].join(" "),
+        description: row.title === null ? "" : row.version,
+        id: row.id,
+        kind: "changelog",
+        postId: 0,
+        publishedAt: publishedAt.getTime(),
+        readingMinutes: 0,
+        slug: row.slug,
+        slugOnly: false,
+        tags: [],
+        title,
+      };
+    }),
+    ...timelineRows.map((row): SearchDocument => {
+      const bodyText = [row.description ?? "", row.category, row.link ?? ""]
+        .join(" ")
+        .trim();
+
+      const publishedAt =
+        row.date === null
+          ? row.createdAt
+          : new Date(`${row.date}T00:00:00.000Z`);
+
+      return {
+        albumId: 0,
+        bodyText,
+        category: row.category,
+        content: [row.title, bodyText].join(" "),
+        description: row.description ?? "",
+        id: row.id,
+        kind: "timeline",
+        postId: 0,
+        publishedAt: publishedAt.getTime(),
+        readingMinutes: 0,
+        slug: row.slug,
+        slugOnly: false,
+        tags: [],
+        title: row.title,
+      };
+    }),
+    ...diaryRows.map((row): SearchDocument => {
+      const preview = noteTitle(row.content);
+
+      const bodyText = [
+        row.content,
+        row.tags.join(" "),
+        row.mood ?? "",
+        row.weather ?? "",
+        row.location ?? "",
+      ]
+        .filter((part) => part !== "")
+        .join(" ");
+
+      const publishedAt =
+        row.publishedAt ??
+        (row.date === null
+          ? row.createdAt
+          : new Date(`${row.date}T00:00:00.000Z`));
+
+      return {
+        albumId: 0,
+        bodyText,
+        category: "",
+        content: [row.title ?? preview, preview, bodyText].join(" "),
+        description: row.title === null ? "" : preview,
+        id: row.id,
+        kind: "diary",
+        postId: 0,
+        publishedAt: publishedAt.getTime(),
+        readingMinutes: 0,
+        slug: row.slug,
+        slugOnly: false,
+        tags: row.tags,
+        title: row.title ?? preview,
+      };
+    }),
+    ...toolRows.map((row): SearchDocument => {
+      const bodyText = [
+        row.description ?? "",
+        row.tags.join(" "),
+        row.link ?? "",
+      ]
+        .join(" ")
+        .trim();
+
+      return {
+        albumId: 0,
+        bodyText,
+        category: row.category,
+        content: [row.name, row.category, bodyText].join(" "),
+        description: row.description ?? "",
+        id: row.id,
+        kind: "tool",
+        postId: 0,
+        publishedAt: row.createdAt.getTime(),
+        readingMinutes: 0,
+        slug: row.slug,
+        slugOnly: false,
+        tags: row.tags,
+        title: row.name,
+      };
+    }),
+    ...deviceRows.map((row): SearchDocument => {
+      const specsText = Object.entries(row.specs ?? {})
+        .map(([name, value]) => `${name} ${value}`)
+        .join(" ");
+
+      const bodyText = [
+        row.brand ?? "",
+        row.status,
+        specsText,
+        row.tags.join(" "),
+        row.link ?? "",
+      ]
+        .join(" ")
+        .trim();
+
+      return {
+        albumId: 0,
+        bodyText,
+        category: row.category,
+        content: [row.name, row.category, bodyText].join(" "),
+        description: row.description ?? "",
+        id: row.id,
+        kind: "device",
+        postId: 0,
+        publishedAt: row.createdAt.getTime(),
+        readingMinutes: 0,
+        slug: row.slug,
+        slugOnly: false,
+        tags: row.tags,
+        title: row.name,
+      };
+    }),
+    ...skillRows.map((row): SearchDocument => {
+      const level = row.levelLabel ?? `${row.level}/100`;
+
+      const bodyText = [row.description ?? "", level, row.iconKey ?? ""]
+        .join(" ")
+        .trim();
+
+      return {
+        albumId: 0,
+        bodyText,
+        category: row.category,
+        content: [row.name, row.category, bodyText].join(" "),
+        description: row.description ?? "",
+        id: row.id,
+        kind: "skill",
+        postId: 0,
+        publishedAt: row.createdAt.getTime(),
+        readingMinutes: 0,
+        slug: row.slug,
+        slugOnly: false,
+        tags: [],
+        title: row.name,
+      };
+    }),
+    ...friendRows.map((row): SearchDocument => {
+      const bodyText = [row.description ?? "", row.tags.join(" "), row.url]
+        .join(" ")
+        .trim();
+
+      return {
+        albumId: 0,
+        bodyText,
+        category: "",
+        content: [row.name, bodyText].join(" "),
+        description: row.description ?? "",
+        id: row.id,
+        kind: "friend",
+        postId: 0,
+        publishedAt: row.createdAt.getTime(),
+        readingMinutes: 0,
+        slug: row.slug,
+        slugOnly: false,
+        tags: row.tags,
+        title: row.name,
+      };
+    }),
+  ];
+
+  const database = create({ components: { tokenizer }, schema: searchSchema });
+  const tokensById = new Map<string, string[]>();
+
+  await Promise.all(
+    documents.map(async (document) => {
+      tokensById.set(document.id, tokensOf(document));
       await insert(database, document);
     })
   );
 
-  return { database, documentCount: rows.length, tokensById };
+  return { database, documentCount: documents.length, tokensById };
 };
 
 /** The current index for this database, rebuilt only when the fingerprint moved. */
@@ -314,11 +1051,14 @@ const indexFor = async (db: Database, depth = 0): Promise<CachedIndex> => {
 };
 
 interface SearchHit {
+  albumId: number | null;
   categorySlug: string | null;
   description: string | null;
+  id: string;
+  kind: SearchKind;
+  postId: number | null;
   publishedAt: Date | null;
   rank: number;
-  id: number;
   readingMinutes: number | null;
   slug: string | null;
   slugOnly: boolean;
@@ -540,14 +1280,38 @@ const titleOrSummaryHasToken = (
   return tokens.some((token) => haystack.includes(token));
 };
 
+const isSearchKind = (value: string): value is SearchKind =>
+  value === "album" ||
+  value === "changelog" ||
+  value === "device" ||
+  value === "diary" ||
+  value === "friend" ||
+  value === "note" ||
+  value === "post" ||
+  value === "project" ||
+  value === "skill" ||
+  value === "timeline" ||
+  value === "tool";
+
+const kindOf = (value: string): SearchKind => {
+  if (!isSearchKind(value)) {
+    throw new Error(`Unknown search kind: ${value}`);
+  }
+
+  return value;
+};
+
 const toHit = (
   document: SearchDocument,
   score: number,
   snippet: SearchSnippet | null
 ): SearchHit => ({
+  albumId: document.albumId === 0 ? null : document.albumId,
   categorySlug: document.category === "" ? null : document.category,
   description: document.description === "" ? null : document.description,
-  id: document.postId,
+  id: document.id,
+  kind: kindOf(document.kind),
+  postId: document.postId === 0 ? null : document.postId,
   publishedAt:
     document.publishedAt === 0 ? null : new Date(document.publishedAt),
   rank: score,
@@ -606,20 +1370,20 @@ const exactScore = (document: SearchDocument, needle: string): number =>
   countOccurrences(document.bodyText.toLowerCase(), needle);
 
 /**
- * Runs one query.
+ * Runs one query across every indexed content kind.
  *
  * Orama's own threshold filter cannot express this AND with prefixes: it counts matched words per
  * property, so a token that prefixes two indexed words (限 matching 限 and 限流) counts twice and
  * the document is dropped even though every token matched. The router therefore asks Orama for the
  * union (threshold 1) and applies the AND itself: every query token must be a prefix of some token
  * the document contributed. That is also the precision gate — 不存在的词xyz asks for 不存, 存在,
- * 在的, 的词 and xyz, which no post contains together.
+ * 在的, 的词 and xyz, which no document contains together.
  *
  * Pagination is ours because the ranking is: a literal phrase match outranks a token match, equal
  * scores fall back to publishedAt, and Orama cannot be told that second key without sorting the
  * whole match list anyway.
  */
-export const searchPosts = async (
+export const searchSite = async (
   db: Database,
   input: { page: number; pageSize: number; q: string }
 ): Promise<SearchResult> => {
@@ -646,7 +1410,7 @@ export const searchPosts = async (
   });
 
   const matches = result.hits.filter((hit) => {
-    const documentTokens = index.tokensById.get(hit.document.postId);
+    const documentTokens = index.tokensById.get(hit.document.id);
 
     if (documentTokens === undefined) {
       return false;

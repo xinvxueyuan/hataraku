@@ -92,23 +92,13 @@ const addNote = (message) => {
 const COLOR_ALLOWED_FILES = new Set(["apps/web/src/app/api/og/route.tsx"]);
 const TOKEN_STYLE_DIRECTORY = "packages/ui/src/styles/";
 
-// Existing value utilities kept as explicit exceptions while their owner tokenises them. Each
-// entry names the file and the exact class, so a new hardcoded value nearby still fails.
+// Layout geometry that genuinely needs a raw length stays as an explicit exception. Each entry
+// names the file and the exact class, so a new hardcoded value nearby still fails.
 const VALUE_ALLOWLIST = [
-  {
-    file: "packages/ui/src/components/dropdown-menu.tsx",
-    match: "min-w-[96px]",
-    reason: "menu minimum width geometry; H53 owns the token replacement",
-  },
   {
     file: "apps/web/src/components/admin-page-shell.tsx",
     match: "w-[min(56rem,calc(100vw-2rem))]",
     reason: "responsive shell width is layout geometry, not a theme value",
-  },
-  {
-    file: "packages/ui/src/components/badge.tsx",
-    match: "ring-[3px]",
-    reason: "focus-ring width; H53 owns the token replacement",
   },
   {
     file: "apps/web/src/components/admin-nav.tsx",
@@ -119,6 +109,16 @@ const VALUE_ALLOWLIST = [
     file: "apps/web/src/components/nav-links.tsx",
     match: "max-w-[calc(100vw-2rem)]",
     reason: "responsive menu width under text scaling is layout geometry",
+  },
+  {
+    file: "apps/web/src/components/album-gallery.tsx",
+    match: "w-[min(1100px,calc(100vw-1rem))]",
+    reason: "modal width capped to the viewport is layout geometry",
+  },
+  {
+    file: "apps/web/src/components/album-gallery.tsx",
+    match: "h-[min(68dvh,720px)]",
+    reason: "modal image viewport height is layout geometry",
   },
 ];
 
@@ -602,6 +602,35 @@ const scanAppStyles = () => {
   }
 };
 
+const ICON_SOURCE = "packages/ui/src/icons.ts";
+
+const scanIconImports = () => {
+  for (const root of [
+    "apps/web/src",
+    "packages/components/src",
+    "packages/ui/src",
+  ]) {
+    for (const file of walk(join(ROOT, root))) {
+      const filePath = relativePath(file);
+
+      if (filePath === ICON_SOURCE) {
+        continue;
+      }
+
+      for (const imported of scanImportsIn(file)) {
+        if (imported.specifier === "lucide-react") {
+          addViolation(
+            file,
+            imported.line,
+            imported.column,
+            `icons: ${filePath} imports lucide-react directly; import from @hataraku/ui/icons`
+          );
+        }
+      }
+    }
+  }
+};
+
 const scanStylesheetEntries = () => {
   for (const packageRoot of ["packages/ui", "packages/components"]) {
     scanPackageStyles(packageRoot);
@@ -615,6 +644,8 @@ verifyAllowlistMatcher();
 scanHardcodedValues();
 
 scanDependencyBoundaries();
+
+scanIconImports();
 
 scanStylesheetEntries();
 

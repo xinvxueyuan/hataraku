@@ -3,7 +3,7 @@ title: 发布与部署
 description: 从本地门禁到线上的一次发布，包含构建与验证步骤。
 section: 运维
 order: 20
-updatedAt: 2026-10-21
+updatedAt: 2026-12-14
 ---
 
 ## 发布前
@@ -18,20 +18,42 @@ pnpm run ready
 门禁失败时先修代码，不要用跳过测试的方式换取一次「看起来成功」的发布。
 :::
 
-## 构建
-
-Web 与 API 一起构建，产物由平台托管：
+如果本次发布包含数据库迁移，先备份生产库，再对生产数据库执行：
 
 ```bash
-pnpm run build
+pnpm run db:migrate
 ```
 
-### 环境变量
+迁移应在切换流量前完成。代码与迁移都必须来自同一个提交。
 
-生产环境需要数据库连接、认证密钥与对象存储配置。密钥只放在部署平台的环境变量里，不进入仓库。
+## 发布流水线
+
+生产站点是 Next.js standalone 构建，由 VPS 上的 Caddy 提供服务。发布使用
+`.github/workflows/deploy-vps.yml`，只能手动触发：
+
+1. **preflight**：查询 `ci.yml` 是否存在同一 commit SHA 的成功运行；没有就拒绝发布。
+2. **build**：安装锁定依赖，生成路由类型，执行 `pnpm run check`，构建 Web，并把
+   standalone 产物、静态资源与 `public/` 打包成 `release.tgz`。
+3. **deploy**：上传到 `/srv/hataraku/releases/<sha>`，再调用 VPS 上的
+   `/usr/local/bin/hataraku-deploy <sha>` 完成切换。
+4. **smoke**：以公开域名重试健康检查、首页、三套内容 feed、`llms.txt`、manifest、图标与
+   Turnstile 文档，并核对 `robots.txt` 中的 sitemap。
+
+工作流需要这些仓库密钥：
+
+- `VPS_HOST`、`VPS_USER`、`VPS_SSH_KEY`
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
+
+运行时数据库、认证与邮件配置放在 VPS 的服务环境文件中，不写入仓库。`BETTER_AUTH_URL`、
+`NEXT_PUBLIC_MEDIA_BASE_URL` 和 `NEXT_PUBLIC_TURNSTILE_SITE_KEY` 是构建输入：Next 在构建时
+生成带 origin 的静态路由，Turnstile 的公开 key 与 CSP 的 Cloudflare 白名单也由构建决定。
+没有设置公开 key 的构建不会渲染验证码，也不会开放 Cloudflare 的脚本与 iframe 来源。
 
 ## 发布后
 
-- 打开首页与 `/docs`，确认渲染与导航正常；
+- 确认 smoke job 全部通过；
+- 打开首页、`/docs` 与 `/login`，检查导航、登录与验证码；
+- 检查响应头中的 `Content-Security-Policy` 是否带每次请求的 nonce，以及 HSTS、
+  `X-Content-Type-Options` 等基线头是否存在；
 - 看一次服务端日志，确认没有 5xx；
-- 记录版本号与时间，方便回滚时对照。
+- 按 commit SHA 记录发布目录与时间，保留旧 release 以便对照和回滚。

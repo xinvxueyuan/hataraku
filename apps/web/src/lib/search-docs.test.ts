@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import { searchDocs } from "./search-docs.ts";
+
+const docs = [
+  {
+    body: "正文说明如何运行 pnpm run ready。",
+    description: "从本地门禁到线上的一次发布。",
+    slug: "deploying",
+    title: "发布与部署",
+  },
+  {
+    body: "代码块、表格与锚点的写法。",
+    description: "文档站的正文能力。",
+    slug: "authoring",
+    title: "写作与排版",
+  },
+  {
+    body: "文章存在数据库里，文档存在版本控制里。",
+    description: "内容模型。",
+    slug: "content-model",
+    title: "内容模型",
+  },
+];
+
+describe(searchDocs, () => {
+  it("ranks a title hit above a description hit and a body hit", () => {
+    expect(searchDocs(docs, "发布").map((hit) => hit.slug)).toStrictEqual([
+      "deploying",
+    ]);
+    expect(searchDocs(docs, "写作")[0]?.score).toBe(3);
+    expect(searchDocs(docs, "表格")[0]?.score).toBe(1);
+  });
+
+  it("matches Latin queries case-insensitively", () => {
+    expect(searchDocs(docs, "PNPM")[0]?.slug).toBe("deploying");
+  });
+
+  it("returns a compact snippet around a body hit", () => {
+    const [hit] = searchDocs(docs, "ready");
+
+    expect(hit?.snippet).toContain("pnpm run ready");
+  });
+
+  it("strips list markers from the snippet", () => {
+    const [hit] = searchDocs(
+      [
+        {
+          body: "- 第一步是安装依赖\n- 第二步是运行 pnpm run ready",
+          slug: "steps",
+          title: "步骤",
+        },
+      ],
+      "ready"
+    );
+
+    expect(hit?.snippet).not.toMatch(/^\s*-\s/u);
+  });
+
+  it("keeps inline code text in the snippet", () => {
+    const [hit] = searchDocs(
+      [
+        {
+          body: "详情页通过 `assetUrl` 解析对象 key。",
+          slug: "media",
+          title: "相册与照片",
+        },
+      ],
+      "assetUrl"
+    );
+
+    expect(hit?.snippet).toContain("assetUrl");
+  });
+
+  it("does not leave a dangling backtick when the window cuts a code span", () => {
+    const [hit] = searchDocs(
+      [
+        {
+          body: `${"字".repeat(90)}\`ImageGallery\` 结构化数据。`,
+          slug: "media",
+          title: "相册",
+        },
+      ],
+      "字字字"
+    );
+
+    expect(hit?.snippet).not.toContain("`");
+    expect(hit?.snippet).toMatch(/…$/u);
+  });
+
+  it("treats an empty query as no matches", () => {
+    expect(searchDocs(docs, "   ")).toStrictEqual([]);
+  });
+
+  it("caps the result list", () => {
+    expect(searchDocs(docs, "文", 2)).toHaveLength(2);
+  });
+});

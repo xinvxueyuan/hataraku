@@ -59,6 +59,7 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 
   /* State — the colours every surface is built from. */
+  --color-overlay: var(--overlay);
   --color-success: var(--success);
   --color-destructive: var(--destructive);
   --color-ring: var(--ring);
@@ -107,14 +108,18 @@
   --muted: oklch(0.962 0.006 268);
   --muted-foreground: oklch(0.5 0.02 268);
 
-  /* Feedback. */
-  --destructive: oklch(0.58 0.22 25);
-  --success: oklch(0.62 0.15 158);
+  /* Feedback. Both light values are dark enough for text on their own 10–15% wash (WCAG AA). */
+  --destructive: oklch(0.52 0.22 25);
+  --success: oklch(0.48 0.15 158);
 
   /* Lines and the focus ring. */
   --border: oklch(0.915 0.008 268);
   --input: oklch(0.885 0.011 268);
   --ring: oklch(0.51 0.2 274);
+
+  /* The veil behind a modal. A dimmed foreground in light mode and black in dark mode, so the
+     dialog stays legible without a white sheet washing out the page in either theme. */
+  --overlay: oklch(0.21 0.024 268 / 80%);
 
   /* Shape: every radius in the system derives from this one value. */
   --radius: 0.75rem;
@@ -155,6 +160,9 @@
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 14%);
   --ring: oklch(0.72 0.15 276);
+
+  /* The veil behind a modal. */
+  --overlay: oklch(0 0 0 / 80%);
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -189,9 +197,10 @@
  *
  * @tailwindcss/typography emits its rules outside Tailwind's layers, so a rule inside
  * `@layer components` loses every conflict (padding, borders) no matter how specific it is.
- * This block is the one exception to the layer contract: it sits beside the preset at the same
- * cascade level, uses only semantic tokens, and is limited to `.prose` tables in article/docs
- * bodies. Everything else stays in the layers above.
+ * The prose overrides — this table block and the inline-code block below — are the exception to the
+ * layer contract: they sit beside the preset at the same cascade level, use only semantic tokens,
+ * and are limited to `.prose` content in article/docs bodies. Everything else stays in the layers
+ * above.
  */
 /*
    * Prose tables.
@@ -239,6 +248,140 @@
 .prose tbody td {
   min-width: 8ch;
   overflow-wrap: anywhere;
+}
+
+/*
+ * Inline code.
+ *
+ * The typography preset wraps inline code in literal backtick characters. Inside Chinese prose
+ * those quotes read as part of the phrase and make a code span look broken, so the chip itself
+ * carries the distinction instead: a muted wash, a hairline and the control radius. Fenced code is
+ * excluded because its block surface and syntax colours already own the treatment.
+ */
+.prose :not(pre) > code {
+  background-color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--foreground);
+  font-size: 0.9em;
+  font-weight: 500;
+  padding-block: 0.1em;
+  padding-inline: 0.35em;
+}
+
+.prose :not(pre) > code::before,
+.prose :not(pre) > code::after {
+  content: none;
+}
+
+/*
+ * Shiki dual-theme tokens.
+ *
+ * rehype-pretty-code emits `--shiki-light` / `--shiki-dark` on each token and leaves the mapping
+ * to the stylesheet. The prose preset gives every code block a dark surface in both themes, so the
+ * dark token set is the one that belongs on screen; print uses the light set below.
+ */
+[data-theme*=" "] span {
+  color: var(--shiki-dark);
+}
+
+/*
+ * Third-party Markdown editor (MDXEditor).
+ *
+ * The editor ships two copies of its Radix palette and the later `:root` light block overrides its
+ * own `.dark` block, so its toolbar and popovers stay light in dark mode. Re-point its tokens at
+ * the site's semantic tokens. The block-type trigger also paints its placeholder with a border
+ * colour (1.9:1 on white); use the muted foreground instead.
+ */
+.dark .mdxeditor {
+  --accentBase: var(--background);
+  --accentBgSubtle: var(--muted);
+  --accentBg: var(--accent);
+  --accentBgHover: var(--accent);
+  --accentBgActive: var(--accent);
+  --accentLine: var(--border);
+  --accentBorder: var(--border);
+  --accentBorderHover: var(--ring);
+  --accentSolid: var(--primary);
+  --accentSolidHover: var(--primary);
+  --accentText: var(--primary);
+  --accentTextContrast: var(--primary-foreground);
+  --basePageBg: var(--card);
+  --baseBase: var(--background);
+  --baseBgSubtle: var(--muted);
+  --baseBg: var(--secondary);
+  --baseBgHover: var(--accent);
+  --baseBgActive: var(--accent);
+  --baseLine: var(--border);
+  --baseBorder: var(--border);
+  --baseBorderHover: var(--input);
+  --baseSolid: var(--muted-foreground);
+  --baseSolidHover: var(--foreground);
+  --baseText: var(--muted-foreground);
+  --baseTextContrast: var(--foreground);
+}
+
+.mdxeditor .mdxeditor-toolbar [data-placeholder] > span:first-child {
+  color: var(--muted-foreground);
+}
+
+/*
+ * Print: a dark-mode page otherwise prints light text on white paper (and browsers drop the dark
+ * background). Force the light token set, a light code surface and the light syntax colours.
+ */
+@media print {
+  :root {
+    color-scheme: light;
+    --background: oklch(1 0 0);
+    --card: oklch(1 0 0);
+    --popover: oklch(1 0 0);
+    --foreground: oklch(0.21 0.024 268);
+    --card-foreground: oklch(0.21 0.024 268);
+    --popover-foreground: oklch(0.21 0.024 268);
+    --primary: oklch(0.4 0.15 274);
+    --primary-foreground: oklch(1 0 0);
+    --secondary: oklch(0.962 0.007 268);
+    --secondary-foreground: oklch(0.26 0.03 268);
+    --accent: oklch(0.955 0.022 274);
+    --accent-foreground: oklch(0.36 0.13 274);
+    --muted: oklch(0.962 0.006 268);
+    --muted-foreground: oklch(0.4 0.02 268);
+    --border: oklch(0.85 0.008 268);
+    --input: oklch(0.85 0.011 268);
+    --ring: oklch(0.51 0.2 274);
+    --destructive: oklch(0.52 0.22 25);
+    --success: oklch(0.48 0.15 158);
+  }
+
+  .prose pre {
+    background-color: oklch(0.97 0 0);
+    border: 1px solid oklch(0.85 0 0);
+    color: oklch(0.2 0 0);
+  }
+
+  .prose {
+    --tw-prose-body: var(--foreground);
+    --tw-prose-headings: var(--foreground);
+    --tw-prose-lead: var(--muted-foreground);
+    --tw-prose-links: var(--primary);
+    --tw-prose-bold: var(--foreground);
+    --tw-prose-counters: var(--muted-foreground);
+    --tw-prose-bullets: var(--border);
+    --tw-prose-hr: var(--border);
+    --tw-prose-quotes: var(--foreground);
+    --tw-prose-quote-borders: var(--border);
+    --tw-prose-captions: var(--muted-foreground);
+    --tw-prose-code: var(--foreground);
+    --tw-prose-pre-code: var(--foreground);
+    --tw-prose-pre-bg: var(--muted);
+    --tw-prose-th-borders: var(--border);
+    --tw-prose-td-borders: var(--border);
+  }
+
+  [data-theme*=" "] span,
+  .dark [data-theme*=" "] span {
+    color: var(--shiki-light);
+  }
 }
 
 /*

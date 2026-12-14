@@ -15,7 +15,10 @@ import { ContentFrame } from "#src/components/content-frame.tsx";
  * form) and the four entrances a reader most often wants.
  */
 
-export const metadata: Metadata = { title: "页面不存在" };
+export const metadata: Metadata = {
+  robots: { follow: false, index: false },
+  title: "页面不存在",
+};
 
 const PLACES = [
   { description: "从最新一篇读起。", href: "/", label: "首页" },

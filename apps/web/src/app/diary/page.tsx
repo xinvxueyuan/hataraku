@@ -1,0 +1,268 @@
+import Link from "next/link";
+
+import { focusRing } from "@hataraku/components/focus-ring";
+import { Pager } from "@hataraku/components/pager";
+import { Badge } from "@hataraku/ui/components/badge";
+
+import { ContentFrame } from "#src/components/content-frame.tsx";
+import {
+  DiaryImages,
+  diaryImageSources,
+} from "#src/components/diary-images.tsx";
+import { PageHeading } from "#src/components/page-heading.tsx";
+import { pageMetadata } from "#src/components/page-metadata.ts";
+import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
+import { JsonLd } from "#src/components/structured-data.tsx";
+import { collectionPageSchema } from "#src/lib/structured-data.ts";
+import type { JsonLdDocument } from "#src/lib/structured-data.ts";
+import { serverCall } from "#src/server/query.ts";
+
+/**
+ * The diary: dated entries with the day's mood, weather and place.
+ *
+ * Entries are short enough to read in one pass, so the page renders the whole archive rather than
+ * sending a reader to a detail page for every day.
+ */
+
+export const generateMetadata = async () => {
+  const metadata = await pageMetadata({
+    description: "按日期记录的生活片段、心情、天气与地点。",
+    path: "/diary",
+    title: "日记",
+  });
+
+  return {
+    ...metadata,
+    alternates: {
+      ...metadata.alternates,
+      types: { "application/rss+xml": "/diary/feed.xml" },
+    },
+  };
+};
+
+const PAGE_SIZE = 20;
+
+interface PageProps {
+  searchParams: Promise<{ page?: string; tag?: string }>;
+}
+
+const readPage = (raw: string | undefined): number => {
+  const parsed = Number(raw ?? "1");
+
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
+};
+
+type DiaryEntry = Awaited<
+  ReturnType<typeof serverCall.media.diary.list>
+>["items"][number];
+
+const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
+  dateStyle: "medium",
+  timeZone: "Asia/Shanghai",
+});
+
+const displayDate = (entry: DiaryEntry): string =>
+  dateFormatter.format(
+    entry.date === null ? entry.createdAt : new Date(`${entry.date}T00:00:00Z`)
+  );
+
+const DiaryPage = async ({ searchParams }: PageProps) => {
+  const { page: rawPage, tag } = await searchParams;
+  const page = readPage(rawPage);
+  const filterTag = tag?.trim() ?? "";
+
+  const [entries, origin] = await Promise.all([
+    serverCall.media.diary.list({
+      page,
+      pageSize: PAGE_SIZE,
+      tag: filterTag === "" ? undefined : filterTag,
+    }),
+    siteOrigin(),
+  ]);
+
+  const url = absoluteUrl(origin, "/diary");
+
+  const preloadIndex = entries.items.findIndex(
+    (entry) => diaryImageSources(entry).length > 0
+  );
+
+  const hrefFor = (target: number): string => {
+    const params = new URLSearchParams();
+
+    if (filterTag !== "") {
+      params.set("tag", filterTag);
+    }
+
+    if (target > 1) {
+      params.set("page", String(target));
+    }
+
+    const query = params.toString();
+
+    return query === "" ? "/diary" : `/diary?${query}`;
+  };
+
+  const graph: JsonLdDocument | null =
+    filterTag === ""
+      ? {
+          "@context": "https://schema.org",
+          "@graph": [
+            collectionPageSchema({
+              description: "按日期记录的生活片段、心情、天气与地点。",
+              items: entries.items.map((entry) => ({
+                name: entry.title ?? `日记 ${displayDate(entry)}`,
+                url: absoluteUrl(origin, `/diary/${entry.slug}`),
+              })),
+              locale: SITE_LOCALE,
+              origin,
+              title: "日记",
+              totalItems: entries.total,
+              url,
+            }),
+          ],
+        }
+      : null;
+
+  return (
+    <div data-slot="diary-page">
+      {graph === null ? null : <JsonLd data={graph} />}
+      <ContentFrame>
+        <PageHeading
+          aside={
+            // eslint-disable-next-line next/no-html-link-for-pages -- a feed route is not a page
+            <a
+              className={`${focusRing} text-muted-foreground text-sm underline-offset-4 hover:underline`}
+              href="/diary/feed.xml"
+            >
+              RSS 订阅
+            </a>
+          }
+          description={
+            filterTag === ""
+              ? `${entries.total} 篇日记，按日期从新到旧排列。`
+              : `“${filterTag}”标签下共 ${entries.total} 篇日记。`
+          }
+          title="日记"
+        />
+
+        {filterTag === "" ? null : (
+          <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+            <Badge variant="secondary">{filterTag}</Badge>
+            <Link className="underline underline-offset-4" href="/diary">
+              查看全部日记
+            </Link>
+          </p>
+        )}
+
+        {entries.items.length === 0 ? (
+          <p className="text-muted-foreground max-w-2xl border-y py-10 leading-relaxed">
+            {filterTag === "" ? (
+              <>
+                还没有日记。生活里值得记下的一天，之后会出现在这里——先去{" "}
+                <Link className="underline underline-offset-4" href="/notes">
+                  微言
+                </Link>{" "}
+                看看最近的碎片。
+              </>
+            ) : (
+              <>
+                标签「{filterTag}」下还没有日记。{" "}
+                <Link className="underline underline-offset-4" href="/diary">
+                  查看全部日记
+                </Link>
+                。
+              </>
+            )}
+          </p>
+        ) : (
+          <ol
+            className="flex flex-col gap-10 border-l pl-6"
+            data-slot="diary-list"
+          >
+            {entries.items.map((entry, index) => (
+              <li
+                className="relative flex scroll-mt-24 flex-col gap-3"
+                id={`diary-${entry.slug}`}
+                key={entry.id}
+              >
+                <span
+                  aria-hidden="true"
+                  className="bg-primary absolute top-2 -left-[31px] size-2.5 rounded-full"
+                />
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <Link
+                    className="text-muted-foreground hover:text-foreground font-mono text-xs hover:underline"
+                    href={`/diary/${entry.slug}`}
+                  >
+                    <time dateTime={entry.date ?? undefined}>
+                      {displayDate(entry)}
+                    </time>
+                  </Link>
+                  {entry.title === null ? null : (
+                    <h2 className="font-heading text-xl font-semibold tracking-tight">
+                      <Link
+                        className="hover:text-primary"
+                        href={`/diary/${entry.slug}`}
+                      >
+                        {entry.title}
+                      </Link>
+                    </h2>
+                  )}
+                  {[
+                    { label: "心情", value: entry.mood },
+                    { label: "天气", value: entry.weather },
+                    { label: "地点", value: entry.location },
+                  ].flatMap((part) =>
+                    part.value === null
+                      ? []
+                      : [
+                          <span
+                            className="text-muted-foreground text-xs"
+                            key={part.label}
+                          >
+                            {part.value}
+                          </span>,
+                        ]
+                  )}
+                </div>
+
+                <p className="max-w-3xl leading-relaxed whitespace-pre-line">
+                  {entry.content}
+                </p>
+
+                {entry.tags.length === 0 ? null : (
+                  <ul className="flex flex-wrap gap-1">
+                    {entry.tags.map((entryTag) => (
+                      <li key={entryTag}>
+                        <Link
+                          href={`/diary?tag=${encodeURIComponent(entryTag)}`}
+                        >
+                          <Badge variant="secondary">{entryTag}</Badge>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <DiaryImages
+                  images={diaryImageSources(entry)}
+                  preloadFirst={index === preloadIndex}
+                  title={entry.title ?? "日记"}
+                />
+              </li>
+            ))}
+          </ol>
+        )}
+
+        <Pager
+          currentPage={entries.page}
+          hrefFor={hrefFor}
+          label="日记分页"
+          totalPages={entries.totalPages}
+        />
+      </ContentFrame>
+    </div>
+  );
+};
+
+export default DiaryPage;

@@ -12,6 +12,7 @@ import { retry } from "es-toolkit/function";
 import { createTestDatabase } from "@hataraku/db/testing";
 
 import { closeTestHttp } from "./http.ts";
+import { seedGallery } from "./seed.ts";
 
 export const e2eBaseURL = `http://localhost:${process.env.E2E_TEST_PORT ?? "3200"}`;
 
@@ -159,6 +160,14 @@ export const startTestServer = async (baseURL: string) => {
   const serverPort = String(webPort + 1);
   const apiHealthURL = `http://localhost:${serverPort}/api/health`;
   const database = await createTestDatabase();
+
+  try {
+    await seedGallery(database.db);
+  } catch (error) {
+    await database.remove();
+    throw error;
+  }
+
   const stopFile = path.join(tmpdir(), `hataraku-e2e-${String(webPort)}.stop`);
 
   rmSync(stopFile, { force: true });
@@ -167,6 +176,8 @@ export const startTestServer = async (baseURL: string) => {
     args: ["src/index.ts"],
     cwd: serverDir,
     env: {
+      AUTH_SIGN_IN_MAX_ATTEMPTS: "100",
+      AUTH_SIGN_UP_MAX_ATTEMPTS: "100",
       BETTER_AUTH_SECRET: "test-secret-that-is-at-least-32-characters",
       BETTER_AUTH_URL: baseURL,
       DATABASE_URL: database.url,
@@ -175,19 +186,41 @@ export const startTestServer = async (baseURL: string) => {
   };
 
   const web: WatchCommand = {
-    args: ["node_modules/next/dist/bin/next", "dev", "--port", String(webPort)],
+    args: [
+      "node_modules/next/dist/bin/next",
+      "start",
+      "--port",
+      String(webPort),
+    ],
     cwd: webDir,
     env: {
       // The web deployment answers /api and /rpc in process, so it opens the same test database
       // the standalone server uses; without it the browser tests would read the development
       // database. The origin is the one the browser sends, which Better Auth checks.
+      AUTH_SIGN_IN_MAX_ATTEMPTS: "100",
+      AUTH_SIGN_UP_MAX_ATTEMPTS: "100",
       BETTER_AUTH_SECRET: "test-secret-that-is-at-least-32-characters",
       BETTER_AUTH_URL: baseURL,
       DATABASE_URL: database.url,
       NEXT_DIST_DIR: `.next-test-${String(webPort)}`,
-      SERVER_URL: `http://localhost:${serverPort}`,
+      NODE_ENV: "production",
     },
   };
+
+  const nextBin = path.join(webDir, "node_modules/next/dist/bin/next");
+
+  const build = spawnSync(process.execPath, [nextBin, "build"], {
+    cwd: webDir,
+    env: { ...process.env, ...web.env },
+    stdio: "inherit",
+  });
+
+  if (build.status !== 0) {
+    await database.remove();
+    await closeTestHttp();
+
+    throw new Error("the web production build for e2e failed");
+  }
 
   const watchdog = spawn(process.execPath, [watchdogPath], {
     cwd: webDir,

@@ -1,14 +1,19 @@
-import { FolderGit2 } from "lucide-react";
-import type { Metadata } from "next";
 import Link from "next/link";
 
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
+import { FolderGit2 } from "@hataraku/ui/icons";
 
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { MediaImage } from "#src/components/media-image.tsx";
 import { PageHeading } from "#src/components/page-heading.tsx";
+import { pageMetadata } from "#src/components/page-metadata.ts";
+import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
+import { JsonLd } from "#src/components/structured-data.tsx";
+import { projectLinks, projectStatusLabel } from "#src/lib/project-labels.ts";
+import { collectionPageSchema } from "#src/lib/structured-data.ts";
+import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -19,21 +24,17 @@ import { serverCall } from "#src/server/query.ts";
  * falls back to the stored value instead of pretending every row fits a known state.
  */
 
-export const metadata: Metadata = {
-  description: "正在维护和已经交付的项目，附源码与访问入口。",
-  title: "项目",
+export const generateMetadata = async () => {
+  const metadata = await pageMetadata({
+    description: "正在维护和已经交付的项目，附源码与访问入口。",
+    path: "/projects",
+    title: "项目",
+  });
+
+  return metadata;
 };
 
 const PAGE_SIZE = 12;
-
-const STATUS_LABELS = new Map([
-  ["active", "进行中"],
-  ["archived", "已归档"],
-  ["wip", "筹备中"],
-]);
-
-const statusLabel = (status: string): string =>
-  STATUS_LABELS.get(status) ?? status;
 
 type Project = Awaited<
   ReturnType<typeof serverCall.content.projects.list>
@@ -48,22 +49,15 @@ const readPage = (raw: string | undefined): number => {
 const hrefFor = (page: number): string =>
   page <= 1 ? "/projects" : `/projects?page=${page}`;
 
-const linksOf = (project: Project): { href: string; label: string }[] => {
-  const links = new Map<string, string>();
-
-  if (project.link !== null && project.link.trim() !== "") {
-    links.set(project.link, "访问项目");
-  }
-
-  if (project.repo !== null && project.repo.trim() !== "") {
-    links.set(project.repo, links.has(project.repo) ? "访问项目" : "源码");
-  }
-
-  return [...links.entries()].map(([href, label]) => ({ href, label }));
-};
-
-const ProjectCard = ({ project }: { project: Project }) => {
+const ProjectCard = ({
+  preload,
+  project,
+}: {
+  preload: boolean;
+  project: Project;
+}) => {
   const coverSource = project.coverKey;
+  const links = projectLinks(project);
 
   return (
     <article className="grid gap-5 py-7 sm:grid-cols-[14rem_minmax(0,1fr)] sm:items-start">
@@ -73,6 +67,8 @@ const ProjectCard = ({ project }: { project: Project }) => {
           assetKey={project.coverKey}
           className="object-cover"
           fill
+          preload={preload}
+          sizes="(min-width: 640px) 224px, 100vw"
         />
         {coverSource === null || coverSource === "" ? (
           <span
@@ -87,11 +83,18 @@ const ProjectCard = ({ project }: { project: Project }) => {
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <h2 className="font-heading text-2xl leading-snug font-semibold tracking-tight">
-            {project.title}
+            <Link
+              className="hover:text-primary"
+              href={`/projects/${project.slug}`}
+            >
+              {project.title}
+            </Link>
           </h2>
           <span className="flex shrink-0 flex-wrap gap-1">
             {project.featured ? <Badge variant="outline">精选</Badge> : null}
-            <Badge variant="secondary">{statusLabel(project.status)}</Badge>
+            <Badge variant="secondary">
+              {projectStatusLabel(project.status)}
+            </Badge>
           </span>
         </div>
 
@@ -109,9 +112,9 @@ const ProjectCard = ({ project }: { project: Project }) => {
           </ul>
         )}
 
-        {linksOf(project).length === 0 ? null : (
+        {links.length === 0 ? null : (
           <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            {linksOf(project).map((link) => (
+            {links.map((link) => (
               <li key={link.href}>
                 <a
                   className={`${focusRing} underline underline-offset-4`}
@@ -138,13 +141,41 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
   const { page: rawPage } = await searchParams;
   const page = readPage(rawPage);
 
-  const result = await serverCall.content.projects.list({
-    page,
-    pageSize: PAGE_SIZE,
-  });
+  const [result, origin] = await Promise.all([
+    serverCall.content.projects.list({
+      page,
+      pageSize: PAGE_SIZE,
+    }),
+    siteOrigin(),
+  ]);
+
+  const url = absoluteUrl(origin, "/projects");
+
+  const preloadIndex = result.items.findIndex(
+    (project) => project.coverKey !== null && project.coverKey.trim() !== ""
+  );
+
+  const projectsGraph: JsonLdDocument = {
+    "@context": "https://schema.org",
+    "@graph": [
+      collectionPageSchema({
+        description: "正在维护和已经交付的项目，附源码与访问入口。",
+        items: result.items.map((project) => ({
+          name: project.title,
+          url: absoluteUrl(origin, `/projects/${project.slug}`),
+        })),
+        locale: SITE_LOCALE,
+        origin,
+        title: "项目",
+        totalItems: result.total,
+        url,
+      }),
+    ],
+  };
 
   return (
     <ContentFrame>
+      <JsonLd data={projectsGraph} />
       <PageHeading
         description={`共 ${result.total} 个项目，按站点设定顺序排列。`}
         title="项目"
@@ -180,9 +211,9 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
         </div>
       ) : (
         <ul data-slot="project-list">
-          {result.items.map((project) => (
+          {result.items.map((project, index) => (
             <li className="border-t" key={project.id}>
-              <ProjectCard project={project} />
+              <ProjectCard preload={index === preloadIndex} project={project} />
             </li>
           ))}
         </ul>

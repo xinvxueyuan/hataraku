@@ -38,11 +38,53 @@ const targetOf = (value: string): Route => {
 
 export const SearchForm = ({ query }: { query: string }) => {
   const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(query);
   const [isComposing, setIsComposing] = useState(false);
   const [isPending, startTransition] = useTransition();
   const pendingQuery = useRef<string | null>(null);
   const lastQuery = useRef(query);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("focus") === "1") {
+      inputRef.current?.focus();
+    }
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key !== "/" ||
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      const { target } = event;
+
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT")
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      inputRef.current?.focus();
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
   // Follow the URL only when it changed underneath the field (Back/Forward, a shared link). A local
   // keystroke changes `value`, never `query`, so it must not be overwritten by this sync.
@@ -103,6 +145,7 @@ export const SearchForm = ({ query }: { query: string }) => {
           搜索关键词
         </label>
         <Input
+          aria-keyshortcuts="/"
           aria-busy={isPending}
           className="h-10 flex-1"
           id="search-input"
@@ -118,6 +161,7 @@ export const SearchForm = ({ query }: { query: string }) => {
             setIsComposing(true);
           }}
           placeholder="输入关键词"
+          ref={inputRef}
           type="search"
           value={value}
         />

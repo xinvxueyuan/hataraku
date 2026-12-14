@@ -1,9 +1,14 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 
 import { focusRing } from "@hataraku/components/focus-ring";
 
+import { pageMetadata } from "#src/components/page-metadata.ts";
+import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
+import { JsonLd } from "#src/components/structured-data.tsx";
 import { ToolboxSection } from "#src/components/toolbox-section.tsx";
+import { skillCategoryLabel } from "#src/lib/content-labels.ts";
+import { collectionPageSchema } from "#src/lib/structured-data.ts";
+import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -13,16 +18,17 @@ import { serverCall } from "#src/server/query.ts";
  * whole list loads in one read, so the page groups in memory instead of asking for facets.
  */
 
-export const metadata: Metadata = {
-  description: "按分类整理的技术栈与熟练度。",
-  title: "技能",
+export const generateMetadata = async () => {
+  const metadata = await pageMetadata({
+    description: "按分类整理的技术栈与熟练度。",
+    path: "/toolbox/skills",
+    title: "技能",
+  });
+
+  return metadata;
 };
 
-const CATEGORY_LABELS = new Map([
-  ["backend", "后端"],
-  ["database", "数据库"],
-  ["frontend", "前端"],
-]);
+const SKILL_STEPS = [1, 2, 3, 4, 5];
 
 type Skill = Awaited<ReturnType<typeof serverCall.content.skills.list>>[number];
 
@@ -48,48 +54,93 @@ const groupByCategory = (rows: Skill[]): CategoryGroup[] => {
 };
 
 const SkillsPage = async () => {
-  const skills = await serverCall.content.skills.list();
+  const [skills, origin] = await Promise.all([
+    serverCall.content.skills.list(),
+    siteOrigin(),
+  ]);
+
   const groups = groupByCategory(skills);
+  const url = absoluteUrl(origin, "/toolbox/skills");
+
+  const graph: JsonLdDocument = {
+    "@context": "https://schema.org",
+    "@graph": [
+      collectionPageSchema({
+        description: "按分类整理的技术栈与熟练度。",
+        items: skills.map((skill) => ({
+          name: skill.name,
+          url: `${url}#skill-${skill.slug}`,
+        })),
+        locale: SITE_LOCALE,
+        origin,
+        title: "技能",
+        totalItems: skills.length,
+        url,
+      }),
+    ],
+  };
 
   return (
-    <ToolboxSection
-      count={`共 ${skills.length} 项技能`}
-      description="按分类整理的技术栈与熟练度。"
-      empty={
-        <p className="text-muted-foreground rounded-lg border border-dashed p-6">
-          技能清单还没有整理。等它准备好后，会按分类列在这里——先去{" "}
-          <Link className={`${focusRing} underline`} href="/blog/archive">
-            归档
-          </Link>{" "}
-          读几篇相关的文章。
-        </p>
-      }
-      hasItems={groups.length > 0}
-      title="技能"
-    >
-      <div className="grid gap-4 sm:grid-cols-2" data-slot="skill-list">
-        {groups.map((group) => (
-          <section className="rounded-xl border p-4" key={group.category}>
-            <h2 className="mb-2 text-sm font-medium">
-              {CATEGORY_LABELS.get(group.category) ?? group.category}
-            </h2>
-            <ul className="text-muted-foreground flex flex-col gap-1 text-sm">
-              {group.items.map((skill) => (
-                <li
-                  className="flex items-center justify-between gap-2"
-                  key={skill.id}
-                >
-                  <span>{skill.name}</span>
-                  {skill.levelLabel === null ? null : (
-                    <span className="text-xs">{skill.levelLabel}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-    </ToolboxSection>
+    <>
+      <JsonLd data={graph} />
+      <ToolboxSection
+        count={`共 ${skills.length} 项技能`}
+        description="按分类整理的技术栈与熟练度。"
+        empty={
+          <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+            技能清单还没有整理。等它准备好后，会按分类列在这里——先去{" "}
+            <Link className={`${focusRing} underline`} href="/blog/archive">
+              归档
+            </Link>{" "}
+            读几篇相关的文章。
+          </p>
+        }
+        hasItems={groups.length > 0}
+        title="技能"
+      >
+        <div className="grid gap-4 sm:grid-cols-2" data-slot="skill-list">
+          {groups.map((group) => (
+            <section className="rounded-xl border p-4" key={group.category}>
+              <h2 className="mb-2 text-sm font-medium">
+                {skillCategoryLabel(group.category)}
+              </h2>
+              <ul className="text-muted-foreground flex flex-col gap-1 text-sm">
+                {group.items.map((skill) => (
+                  <li
+                    className="grid scroll-mt-24 gap-1.5"
+                    id={`skill-${skill.slug}`}
+                    key={skill.id}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span>{skill.name}</span>
+                      {skill.levelLabel === null ? null : (
+                        <span className="text-xs">{skill.levelLabel}</span>
+                      )}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <span className="sr-only">
+                        {skill.name} 熟练度 {skill.level}/100
+                      </span>
+                      {SKILL_STEPS.map((step) => (
+                        <span
+                          aria-hidden="true"
+                          className={
+                            step <= Math.ceil(skill.level / 20)
+                              ? "bg-primary h-1.5 w-4 rounded-full"
+                              : "bg-muted h-1.5 w-4 rounded-full"
+                          }
+                          key={step}
+                        />
+                      ))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </ToolboxSection>
+    </>
   );
 };
 

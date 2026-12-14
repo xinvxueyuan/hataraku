@@ -1,9 +1,15 @@
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { TodoList } from "#src/components/todo-list.tsx";
 import { getQueryClient, serverApi } from "#src/server/query.ts";
 import { getSession } from "#src/server/session.ts";
+
+export const metadata: Metadata = {
+  robots: { follow: false, index: false },
+  title: "待办",
+};
 
 const TodosPage = async () => {
   if (!(await getSession())) {

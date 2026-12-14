@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { ReactNode, SubmitEvent } from "react";
@@ -11,6 +12,12 @@ import { Input } from "@hataraku/ui/components/input";
 import { Label } from "@hataraku/ui/components/label";
 
 import { fromDateInput, toDateInput } from "#src/components/admin-dates.ts";
+import {
+  ConfirmDeleteButton,
+  optionalText,
+  splitTags,
+  useUnsavedChanges,
+} from "#src/components/admin-form-parts.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { ImageUploader } from "#src/components/image-uploader.tsx";
 import { api } from "#src/lib/api.ts";
@@ -96,25 +103,14 @@ const initialForm = (post: EditablePost | null): PostForm => {
   };
 };
 
-/** An empty box means "no value", not an empty string, for every optional field. */
-const orNull = (value: string): string | null =>
-  value.trim() === "" ? null : value.trim();
-
-const splitTags = (value: string): string[] =>
-  value.split(",").flatMap((tag) => {
-    const trimmed = tag.trim();
-
-    return trimmed === "" ? [] : [trimmed];
-  });
-
 const toPayload = (form: PostForm) => ({
   bodyMd: form.bodyMd,
-  categorySlug: orNull(form.categorySlug),
-  coverKey: orNull(form.coverKey),
-  description: orNull(form.description),
+  categorySlug: optionalText(form.categorySlug),
+  coverKey: optionalText(form.coverKey),
+  description: optionalText(form.description),
   featured: form.featured,
   publishedAt: fromDateInput(form.publishedAt),
-  slug: orNull(form.slug),
+  slug: optionalText(form.slug),
   slugOnly: form.slugOnly,
   tagSlugs: splitTags(form.tags),
   title: form.title,
@@ -164,6 +160,12 @@ export const PostEditor = ({
     })
   );
 
+  const unsaved = useUnsavedChanges(
+    JSON.stringify(form),
+    create.isPending || update.isPending,
+    update.isSuccess || create.isSuccess
+  );
+
   const publish = useMutation(
     api.posts.publish.mutationOptions({
       onSuccess: () => {
@@ -201,7 +203,7 @@ export const PostEditor = ({
     update.mutate({ ...toPayload(form), id: post.id });
   };
 
-  const slug = orNull(form.slug);
+  const slug = optionalText(form.slug);
 
   const finalPath =
     post === null && slug === null
@@ -440,16 +442,34 @@ export const PostEditor = ({
 
         {post === null ? null : (
           <Button
+            nativeButton={false}
+            render={
+              <Link
+                href={`/settings/admin/posts/${post.id}/preview`}
+                rel="noopener"
+                target="_blank"
+              />
+            }
+            variant="outline"
+          >
+            预览
+          </Button>
+        )}
+
+        <output aria-live="polite" className="text-muted-foreground text-xs">
+          {unsaved ? "有未保存的更改" : ""}
+        </output>
+
+        {post === null ? null : (
+          <ConfirmDeleteButton
             className="ml-auto"
             disabled={remove.isPending}
-            onClick={() => {
+            label="删除"
+            onConfirm={() => {
               remove.mutate({ id: post.id });
             }}
-            type="button"
             variant="destructive"
-          >
-            删除
-          </Button>
+          />
         )}
       </div>
     </form>

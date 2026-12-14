@@ -45,7 +45,7 @@ export const ArticleTocMobile = ({
   const pathname = usePathname();
 
   return (
-    <div className="xl:hidden">
+    <div className="xl:hidden print:hidden">
       <TocDrawer headings={headings} key={pathname} />
     </div>
   );
@@ -57,9 +57,9 @@ export const ArticleToc = ({
 }: {
   headings: readonly TocHeading[];
 }) => (
-  <aside className="hidden w-56 shrink-0 xl:block">
+  <div className="hidden w-56 shrink-0 xl:block print:hidden">
     <div className="sticky top-24">
       <TableOfContents headings={headings} />
     </div>
-  </aside>
+  </div>
 );

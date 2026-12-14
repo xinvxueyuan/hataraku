@@ -36,6 +36,18 @@ export type SiteAlbum = Awaited<
   ReturnType<typeof serverCall.media.albums.list>
 >["items"][number];
 
+export type SiteMicroPost = Awaited<
+  ReturnType<typeof serverCall.content.micro.list>
+>["items"][number];
+
+export type SiteDiaryEntry = Awaited<
+  ReturnType<typeof serverCall.media.diary.list>
+>["items"][number];
+
+export type SiteProject = Awaited<
+  ReturnType<typeof serverCall.content.projects.list>
+>["items"][number];
+
 export type DatedSitePost = SitePost & { publishedAt: Date };
 
 export interface SiteIdentity {
@@ -63,7 +75,7 @@ export const describeSite = (profile: SiteProfile | null): SiteIdentity => ({
   title:
     profile === null
       ? SITE_TITLE
-      : profile.name + (profile.nameEn === null ? "" : " " + profile.nameEn),
+      : profile.name + (profile.nameEn === null ? "" : ` ${profile.nameEn}`),
 });
 
 export const loadAllPosts = async (): Promise<SitePost[]> => {
@@ -148,6 +160,96 @@ export const loadAlbums = async (): Promise<SiteAlbum[]> => {
   for (const page of [first, ...rest]) {
     for (const album of page.items) {
       byId.set(album.id, album);
+    }
+  }
+
+  return [...byId.values()];
+};
+
+export const loadAllMicroPosts = async (): Promise<SiteMicroPost[]> => {
+  const first = await serverCall.content.micro.list({
+    page: 1,
+    pageSize: PAGE_SIZE,
+  });
+
+  const pageCount = Math.min(first.totalPages, MAX_PAGES);
+
+  const rest = await Promise.all(
+    Array.from(
+      { length: Math.max(pageCount - 1, 0) },
+      async (_unused, index) =>
+        await serverCall.content.micro.list({
+          page: index + 2,
+          pageSize: PAGE_SIZE,
+        })
+    )
+  );
+
+  const byId = new Map<string, SiteMicroPost>();
+
+  for (const page of [first, ...rest]) {
+    for (const post of page.items) {
+      byId.set(post.id, post);
+    }
+  }
+
+  return [...byId.values()];
+};
+
+export const loadAllDiaryEntries = async (): Promise<SiteDiaryEntry[]> => {
+  const first = await serverCall.media.diary.list({
+    page: 1,
+    pageSize: PAGE_SIZE,
+  });
+
+  const pageCount = Math.min(first.totalPages, MAX_PAGES);
+
+  const rest = await Promise.all(
+    Array.from(
+      { length: Math.max(pageCount - 1, 0) },
+      async (_unused, index) =>
+        await serverCall.media.diary.list({
+          page: index + 2,
+          pageSize: PAGE_SIZE,
+        })
+    )
+  );
+
+  const byId = new Map<string, SiteDiaryEntry>();
+
+  for (const page of [first, ...rest]) {
+    for (const entry of page.items) {
+      byId.set(entry.id, entry);
+    }
+  }
+
+  return [...byId.values()];
+};
+
+export const loadAllProjects = async (): Promise<SiteProject[]> => {
+  const first = await serverCall.content.projects.list({
+    page: 1,
+    pageSize: PAGE_SIZE,
+  });
+
+  const pageCount = Math.min(first.totalPages, MAX_PAGES);
+
+  const rest = await Promise.all(
+    Array.from(
+      { length: Math.max(pageCount - 1, 0) },
+      async (_unused, index) =>
+        await serverCall.content.projects.list({
+          page: index + 2,
+          pageSize: PAGE_SIZE,
+        })
+    )
+  );
+
+  const byId = new Map<string, SiteProject>();
+
+  for (const page of [first, ...rest]) {
+    for (const project of page.items) {
+      byId.set(project.id, project);
     }
   }
 

@@ -47,6 +47,9 @@ const Todos = () => {
     api.todos.delete.mutationOptions(invalidateTodos)
   );
 
+  const mutationError =
+    createTodo.error ?? updateTodo.error ?? deleteTodo.error;
+
   const done = (todos.data ?? []).filter((todo) => todo.completed).length;
 
   return (
@@ -74,6 +77,11 @@ const Todos = () => {
           }}
         />
       </View>
+      {mutationError === null ? null : (
+        <Text className="text-destructive text-sm">
+          {mutationError.message}
+        </Text>
+      )}
       {todos.data !== undefined && todos.data.length > 0 && (
         <Text className="text-muted-foreground text-sm">
           {done} of {todos.data.length} done

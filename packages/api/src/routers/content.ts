@@ -13,11 +13,17 @@ import {
 } from "@hataraku/db/schema/content";
 import type {
   ChangelogEntry,
+  Friend,
   MicroPost,
   NewChangelogEntry,
+  NewFriend,
   NewMicroPost,
   NewProject,
+  NewSkill,
+  NewTool,
   Project,
+  Skill,
+  Tool,
 } from "@hataraku/db/schema/content";
 
 import { assertStorableBody } from "#src/mdx-guard.ts";
@@ -35,8 +41,12 @@ import {
   changelogEntryIdInput,
   changelogEntrySchema,
   createChangelogEntryInput,
+  createFriendInput,
   createMicroPostInput,
   createProjectInput,
+  createSkillInput,
+  createToolInput,
+  friendIdInput,
   friendSchema,
   listChangelogInput,
   listMicroInput,
@@ -48,11 +58,16 @@ import {
   projectIdInput,
   projectSchema,
   skillSchema,
+  skillIdInput,
   slugInput,
+  toolIdInput,
   toolSchema,
   updateChangelogEntryInput,
+  updateFriendInput,
   updateMicroPostInput,
   updateProjectInput,
+  updateSkillInput,
+  updateToolInput,
 } from "#src/schemas.ts";
 import { resolveSlug } from "#src/slug.ts";
 
@@ -109,6 +124,60 @@ const projectSlugTaken = async (
   return rows.length > 0;
 };
 
+const toolSlugTaken = async (
+  db: Database,
+  slug: string,
+  exceptId: string | null
+): Promise<boolean> => {
+  const rows = await db
+    .select({ id: tools.id })
+    .from(tools)
+    .where(
+      exceptId === null
+        ? eq(tools.slug, slug)
+        : and(eq(tools.slug, slug), ne(tools.id, exceptId))
+    )
+    .limit(1);
+
+  return rows.length > 0;
+};
+
+const friendSlugTaken = async (
+  db: Database,
+  slug: string,
+  exceptId: string | null
+): Promise<boolean> => {
+  const rows = await db
+    .select({ id: friends.id })
+    .from(friends)
+    .where(
+      exceptId === null
+        ? eq(friends.slug, slug)
+        : and(eq(friends.slug, slug), ne(friends.id, exceptId))
+    )
+    .limit(1);
+
+  return rows.length > 0;
+};
+
+const skillSlugTaken = async (
+  db: Database,
+  slug: string,
+  exceptId: string | null
+): Promise<boolean> => {
+  const rows = await db
+    .select({ id: skills.id })
+    .from(skills)
+    .where(
+      exceptId === null
+        ? eq(skills.slug, slug)
+        : and(eq(skills.slug, slug), ne(skills.id, exceptId))
+    )
+    .limit(1);
+
+  return rows.length > 0;
+};
+
 const changelogSlugTaken = async (
   db: Database,
   slug: string,
@@ -153,6 +222,44 @@ const findProject = async (db: Database, id: string): Promise<Project> => {
 
   if (row === undefined) {
     throw new ORPCError("NOT_FOUND", { message: "Project not found" });
+  }
+
+  return row;
+};
+
+const findTool = async (db: Database, id: string): Promise<Tool> => {
+  const [row] = await db.select().from(tools).where(eq(tools.id, id)).limit(1);
+
+  if (row === undefined) {
+    throw new ORPCError("NOT_FOUND", { message: "Tool not found" });
+  }
+
+  return row;
+};
+
+const findFriend = async (db: Database, id: string): Promise<Friend> => {
+  const [row] = await db
+    .select()
+    .from(friends)
+    .where(eq(friends.id, id))
+    .limit(1);
+
+  if (row === undefined) {
+    throw new ORPCError("NOT_FOUND", { message: "Friend not found" });
+  }
+
+  return row;
+};
+
+const findSkill = async (db: Database, id: string): Promise<Skill> => {
+  const [row] = await db
+    .select()
+    .from(skills)
+    .where(eq(skills.id, id))
+    .limit(1);
+
+  if (row === undefined) {
+    throw new ORPCError("NOT_FOUND", { message: "Skill not found" });
   }
 
   return row;
@@ -456,6 +563,26 @@ const microRouter = {
       async ({ context, input }) => await findMicroPost(context.db, input.id)
     ),
 
+  bySlug: publicProcedure
+    .route(publicRoute("content.micro.bySlug"))
+    .input(slugInput)
+    .output(microPostSchema)
+    .handler(async ({ context, input }) => {
+      const [row] = await context.db
+        .select()
+        .from(microPosts)
+        .where(
+          and(eq(microPosts.published, true), eq(microPosts.slug, input.slug))
+        )
+        .limit(1);
+
+      if (row === undefined) {
+        throw new ORPCError("NOT_FOUND", { message: "Micro post not found" });
+      }
+
+      return row;
+    }),
+
   create: writeProcedure("notes:write")
     .route(writeRoute("content.micro.create"))
     .input(createMicroPostInput)
@@ -496,6 +623,10 @@ const microRouter = {
     .output(paginatedSchema(microPostSchema))
     .handler(async ({ context, input }) => {
       const filters: SQL[] = [eq(microPosts.published, true)];
+
+      if (input.tag !== undefined) {
+        filters.push(sql`${microPosts.tags} @> array[${input.tag}]::text[]`);
+      }
 
       if (input.type !== undefined) {
         filters.push(eq(microPosts.type, input.type));
@@ -806,6 +937,54 @@ const changelogRouter = {
 };
 
 const toolsRouter = {
+  adminList: adminProcedure
+    .output(toolSchema.array())
+    .handler(({ context }) =>
+      context.db
+        .select()
+        .from(tools)
+        .orderBy(asc(tools.sortOrder), asc(tools.name))
+    ),
+
+  byId: adminProcedure
+    .input(toolIdInput)
+    .output(toolSchema)
+    .handler(
+      async ({ context, input }) => await findTool(context.db, input.id)
+    ),
+
+  create: adminProcedure
+    .input(createToolInput)
+    .output(toolSchema)
+    .handler(async ({ context, input }) => {
+      const slug = resolveSlug(input.slug, input.name, "tool");
+
+      assertSlugFree(await toolSlugTaken(context.db, slug, null));
+
+      const [row] = await context.db
+        .insert(tools)
+        .values({
+          category: input.category,
+          description: input.description,
+          featured: input.featured,
+          link: input.link,
+          name: input.name,
+          published: input.published,
+          slug,
+          sortOrder: input.sortOrder,
+          tags: input.tags,
+        })
+        .returning();
+
+      if (row === undefined) {
+        throw new ORPCError("INTERNAL_SERVER_ERROR", {
+          message: "The tool was not stored.",
+        });
+      }
+
+      return row;
+    }),
+
   list: publicProcedure
     .route(publicRoute("content.tools.list"))
     .input(listToolsInput)
@@ -839,39 +1018,272 @@ const toolsRouter = {
 
       return paginate(rows, totalRow[0]?.total ?? 0, input);
     }),
+
+  remove: adminProcedure
+    .input(toolIdInput)
+    .output(toolSchema)
+    .handler(async ({ context, input }) => {
+      await findTool(context.db, input.id);
+
+      const [row] = await context.db
+        .delete(tools)
+        .where(eq(tools.id, input.id))
+        .returning();
+
+      if (row === undefined) {
+        throw new ORPCError("NOT_FOUND", { message: "Tool not found" });
+      }
+
+      return row;
+    }),
+
+  update: adminProcedure
+    .input(updateToolInput)
+    .output(toolSchema)
+    .handler(async ({ context, input }) => {
+      const { id, slug, ...changes } = input;
+      const existing = await findTool(context.db, id);
+      const stored: Partial<NewTool> = { ...changes };
+
+      if (slug !== undefined) {
+        const next = resolveSlug(slug, changes.name ?? existing.name, "tool");
+
+        assertSlugFree(await toolSlugTaken(context.db, next, id));
+        stored.slug = next;
+      }
+
+      const [row] = await context.db
+        .update(tools)
+        .set(stored)
+        .where(eq(tools.id, id))
+        .returning();
+
+      if (row === undefined) {
+        throw new ORPCError("NOT_FOUND", { message: "Tool not found" });
+      }
+
+      return row;
+    }),
+};
+
+const friendsRouter = {
+  adminList: adminProcedure
+    .output(friendSchema.array())
+    .handler(({ context }) =>
+      context.db
+        .select()
+        .from(friends)
+        .orderBy(asc(friends.sortOrder), asc(friends.name))
+    ),
+
+  byId: adminProcedure
+    .input(friendIdInput)
+    .output(friendSchema)
+    .handler(
+      async ({ context, input }) => await findFriend(context.db, input.id)
+    ),
+
+  create: adminProcedure
+    .input(createFriendInput)
+    .output(friendSchema)
+    .handler(async ({ context, input }) => {
+      const slug = resolveSlug(input.slug, input.name, "friend");
+
+      assertSlugFree(await friendSlugTaken(context.db, slug, null));
+
+      const [row] = await context.db
+        .insert(friends)
+        .values({
+          avatarKey: input.avatarKey,
+          avatarUrl: input.avatarUrl,
+          description: input.description,
+          name: input.name,
+          published: input.published,
+          slug,
+          sortOrder: input.sortOrder,
+          tags: input.tags,
+          url: input.url,
+        })
+        .returning();
+
+      if (row === undefined) {
+        throw new ORPCError("INTERNAL_SERVER_ERROR", {
+          message: "The friend was not stored.",
+        });
+      }
+
+      return row;
+    }),
+
+  /** A link list is short by nature, so it is returned whole rather than paged. */
+  list: publicProcedure
+    .route(publicRoute("content.friends.list"))
+    .output(friendSchema.array())
+    .handler(({ context }) =>
+      context.db
+        .select()
+        .from(friends)
+        .where(eq(friends.published, true))
+        .orderBy(asc(friends.sortOrder), asc(friends.name))
+    ),
+
+  remove: adminProcedure
+    .input(friendIdInput)
+    .output(friendSchema)
+    .handler(async ({ context, input }) => {
+      await findFriend(context.db, input.id);
+
+      const [row] = await context.db
+        .delete(friends)
+        .where(eq(friends.id, input.id))
+        .returning();
+
+      if (row === undefined) {
+        throw new ORPCError("NOT_FOUND", { message: "Friend not found" });
+      }
+
+      return row;
+    }),
+
+  update: adminProcedure
+    .input(updateFriendInput)
+    .output(friendSchema)
+    .handler(async ({ context, input }) => {
+      const { id, slug, ...changes } = input;
+      const existing = await findFriend(context.db, id);
+      const stored: Partial<NewFriend> = { ...changes };
+
+      if (slug !== undefined) {
+        const next = resolveSlug(slug, changes.name ?? existing.name, "friend");
+
+        assertSlugFree(await friendSlugTaken(context.db, next, id));
+        stored.slug = next;
+      }
+
+      const [row] = await context.db
+        .update(friends)
+        .set(stored)
+        .where(eq(friends.id, id))
+        .returning();
+
+      if (row === undefined) {
+        throw new ORPCError("NOT_FOUND", { message: "Friend not found" });
+      }
+
+      return row;
+    }),
+};
+
+const skillsRouter = {
+  adminList: adminProcedure
+    .output(skillSchema.array())
+    .handler(({ context }) =>
+      context.db
+        .select()
+        .from(skills)
+        .orderBy(asc(skills.category), asc(skills.sortOrder), asc(skills.name))
+    ),
+
+  byId: adminProcedure
+    .input(skillIdInput)
+    .output(skillSchema)
+    .handler(
+      async ({ context, input }) => await findSkill(context.db, input.id)
+    ),
+
+  create: adminProcedure
+    .input(createSkillInput)
+    .output(skillSchema)
+    .handler(async ({ context, input }) => {
+      const slug = resolveSlug(input.slug, input.name, "skill");
+
+      assertSlugFree(await skillSlugTaken(context.db, slug, null));
+
+      const [row] = await context.db
+        .insert(skills)
+        .values({
+          category: input.category,
+          description: input.description,
+          iconKey: input.iconKey,
+          level: input.level,
+          levelLabel: input.levelLabel,
+          name: input.name,
+          slug,
+          sortOrder: input.sortOrder,
+        })
+        .returning();
+
+      if (row === undefined) {
+        throw new ORPCError("INTERNAL_SERVER_ERROR", {
+          message: "The skill was not stored.",
+        });
+      }
+
+      return row;
+    }),
+
+  list: publicProcedure
+    .route(publicRoute("content.skills.list"))
+    .output(skillSchema.array())
+    .handler(({ context }) =>
+      context.db
+        .select()
+        .from(skills)
+        .orderBy(asc(skills.category), asc(skills.sortOrder), asc(skills.name))
+    ),
+
+  remove: adminProcedure
+    .input(skillIdInput)
+    .output(skillSchema)
+    .handler(async ({ context, input }) => {
+      await findSkill(context.db, input.id);
+
+      const [row] = await context.db
+        .delete(skills)
+        .where(eq(skills.id, input.id))
+        .returning();
+
+      if (row === undefined) {
+        throw new ORPCError("NOT_FOUND", { message: "Skill not found" });
+      }
+
+      return row;
+    }),
+
+  update: adminProcedure
+    .input(updateSkillInput)
+    .output(skillSchema)
+    .handler(async ({ context, input }) => {
+      const { id, slug, ...changes } = input;
+      const existing = await findSkill(context.db, id);
+      const stored: Partial<NewSkill> = { ...changes };
+
+      if (slug !== undefined) {
+        const next = resolveSlug(slug, changes.name ?? existing.name, "skill");
+
+        assertSlugFree(await skillSlugTaken(context.db, next, id));
+        stored.slug = next;
+      }
+
+      const [row] = await context.db
+        .update(skills)
+        .set(stored)
+        .where(eq(skills.id, id))
+        .returning();
+
+      if (row === undefined) {
+        throw new ORPCError("NOT_FOUND", { message: "Skill not found" });
+      }
+
+      return row;
+    }),
 };
 
 export const contentRouter = {
   changelog: changelogRouter,
-  friends: {
-    /** A link list is short by nature, so it is returned whole rather than paged. */
-    list: publicProcedure
-      .route(publicRoute("content.friends.list"))
-      .output(friendSchema.array())
-      .handler(({ context }) =>
-        context.db
-          .select()
-          .from(friends)
-          .where(eq(friends.published, true))
-          .orderBy(asc(friends.sortOrder), asc(friends.name))
-      ),
-  },
+  friends: friendsRouter,
   micro: microRouter,
   projects: projectsRouter,
-  skills: {
-    list: publicProcedure
-      .route(publicRoute("content.skills.list"))
-      .output(skillSchema.array())
-      .handler(({ context }) =>
-        context.db
-          .select()
-          .from(skills)
-          .orderBy(
-            asc(skills.category),
-            asc(skills.sortOrder),
-            asc(skills.name)
-          )
-      ),
-  },
+  skills: skillsRouter,
   tools: toolsRouter,
 };

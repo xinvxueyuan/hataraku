@@ -1,3 +1,8 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { ComponentProps, ReactNode } from "react";
+
 import { Button } from "@hataraku/ui/components/button";
 
 /**
@@ -6,10 +11,16 @@ import { Button } from "@hataraku/ui/components/button";
  * Keeping them here means a failed procedure reads the same on all four writing surfaces, and the
  * forms themselves stay about their fields.
  */
-export const FormFailure = ({ message }: { message: string | null }) =>
+export const FormFailure = ({
+  className = "",
+  message,
+}: {
+  className?: string;
+  message: string | null;
+}) =>
   message === null ? null : (
     <p
-      className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border px-3 py-2 text-sm"
+      className={`border-destructive/40 bg-destructive/5 text-destructive rounded-md border px-3 py-2 text-sm ${className}`}
       role="alert"
     >
       {message}
@@ -22,36 +33,231 @@ export const firstFailure = (errors: (Error | null)[]): string | null =>
     .map((error) => (error === null ? null : error.message))
     .find((message) => message !== null) ?? null;
 
+/** An optional text field: an empty box means "no value", not an empty string. */
+export const optionalText = (value: string): string | null =>
+  value.trim() === "" ? null : value.trim();
+
+/** A comma-separated tag field as the list of non-empty tags the API accepts. */
+export const splitTags = (value: string): string[] =>
+  value.split(",").flatMap((tag) => {
+    const trimmed = tag.trim();
+
+    return trimmed === "" ? [] : [trimmed];
+  });
+
+/** A textarea holding one value per line, for image-key lists. */
+export const splitLines = (value: string): string[] =>
+  value.split("\n").flatMap((line) => {
+    const trimmed = line.trim();
+
+    return trimmed === "" ? [] : [trimmed];
+  });
+
+type ButtonProps = ComponentProps<typeof Button>;
+
+/**
+ * Whether a form differs from the last saved snapshot, and a native warning if the page unloads
+ * while it does.
+ *
+ * The snapshot is taken when the save starts, not when it succeeds: an edit made while the request
+ * is in flight is not part of what was stored, so it must stay flagged as unsaved. The warning
+ * covers reloads and tab closes; the visible marker covers the in-app navigation the browser
+ * cannot intercept.
+ */
+export const useUnsavedChanges = (
+  snapshot: string,
+  isPending: boolean,
+  isSuccess: boolean
+): boolean => {
+  const [baseline, setBaseline] = useState(snapshot);
+  const pendingSnapshot = useRef("");
+  const capturing = useRef(false);
+
+  useEffect(() => {
+    if (isPending) {
+      if (!capturing.current) {
+        pendingSnapshot.current = snapshot;
+        capturing.current = true;
+      }
+    } else {
+      if (isSuccess && capturing.current) {
+        setBaseline(pendingSnapshot.current);
+      }
+
+      capturing.current = false;
+    }
+  }, [isPending, isSuccess, snapshot]);
+
+  const dirty = snapshot !== baseline;
+
+  useEffect(() => {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (dirty) {
+        event.preventDefault();
+      }
+    };
+
+    window.addEventListener("beforeunload", onBeforeUnload);
+
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+    };
+  }, [dirty]);
+
+  return dirty;
+};
+
+/**
+ * A destructive action that asks once before it runs.
+ *
+ * The editor forms use `FormActions`; this is the same confirmation for a row action, where a
+ * misclick would otherwise delete a post, a photo or a release with no second look. The prompt
+ * expires on its own, so a row left in the confirming state cannot be deleted by a later stray
+ * click.
+ */
+export const ConfirmDeleteButton = ({
+  ariaLabel,
+  className = "",
+  confirmLabel = "确认删除",
+  confirmSize = "default",
+  disabled = false,
+  icon,
+  label = "删除",
+  onConfirm,
+  size = "default",
+  variant = "ghost",
+}: {
+  ariaLabel?: string;
+  className?: string;
+  confirmLabel?: string;
+  confirmSize?: ButtonProps["size"];
+  disabled?: boolean;
+  icon?: ReactNode;
+  label?: string;
+  onConfirm: () => void;
+  size?: ButtonProps["size"];
+  variant?: ButtonProps["variant"];
+}) => {
+  const [confirming, setConfirming] = useState(false);
+
+  useEffect(() => {
+    const timer = confirming
+      ? window.setTimeout(() => {
+          setConfirming(false);
+        }, 5000)
+      : undefined;
+
+    return () => {
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+      }
+    };
+  }, [confirming]);
+
+  if (!confirming) {
+    return (
+      <Button
+        aria-label={ariaLabel}
+        className={className}
+        disabled={disabled}
+        onClick={() => {
+          setConfirming(true);
+        }}
+        size={size}
+        type="button"
+        variant={variant}
+      >
+        {icon ?? label}
+      </Button>
+    );
+  }
+
+  return (
+    <span className={`inline-flex items-center gap-2 ${className}`}>
+      <Button
+        disabled={disabled}
+        onClick={() => {
+          setConfirming(false);
+        }}
+        size={confirmSize}
+        type="button"
+        variant="outline"
+      >
+        取消
+      </Button>
+      <Button
+        disabled={disabled}
+        onClick={() => {
+          setConfirming(false);
+          onConfirm();
+        }}
+        size={confirmSize}
+        type="button"
+        variant="destructive"
+      >
+        {confirmLabel}
+      </Button>
+    </span>
+  );
+};
+
 export const FormActions = ({
+  dirty,
   deleteLabel,
   isCreating,
   isDeleting,
   isSaving,
   onDelete,
+  previewHref,
   submitLabel,
 }: {
+  dirty?: boolean;
   deleteLabel?: string;
   isCreating?: boolean;
   isDeleting?: boolean;
   isSaving: boolean;
   onDelete?: () => void;
+  previewHref?: string;
   submitLabel: string;
-}) => (
-  <div className="flex flex-wrap items-center gap-2">
-    <Button disabled={isSaving || isCreating === true} type="submit">
-      {submitLabel}
-    </Button>
+}) => {
+  const deleting = isDeleting === true;
 
-    {deleteLabel === undefined || onDelete === undefined ? null : (
-      <Button
-        className="ml-auto"
-        disabled={isDeleting === true}
-        onClick={onDelete}
-        type="button"
-        variant="destructive"
-      >
-        {deleteLabel}
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button disabled={isSaving || isCreating === true} type="submit">
+        {submitLabel}
       </Button>
-    )}
-  </div>
-);
+
+      {previewHref === undefined ? null : (
+        <Button
+          nativeButton={false}
+          render={
+            <a
+              aria-label="预览"
+              href={previewHref}
+              rel="noopener noreferrer"
+              target="_blank"
+            />
+          }
+          variant="outline"
+        >
+          预览
+        </Button>
+      )}
+
+      <output aria-live="polite" className="text-muted-foreground text-xs">
+        {dirty === true ? "有未保存的更改" : ""}
+      </output>
+
+      {deleteLabel === undefined || onDelete === undefined ? null : (
+        <ConfirmDeleteButton
+          className="ml-auto"
+          disabled={deleting}
+          label={deleteLabel}
+          onConfirm={onDelete}
+          variant="destructive"
+        />
+      )}
+    </div>
+  );
+};

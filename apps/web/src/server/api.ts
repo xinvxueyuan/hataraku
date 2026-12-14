@@ -24,11 +24,10 @@ import { SITE_AUTHOR, SITE_EMAIL, siteOrigin } from "#src/components/site.ts";
 import { readEnv } from "#src/server/env.ts";
 
 /**
- * The web deployment serves the API itself. A single deployment used to proxy these routes to
- * SERVER_URL, which is the deployment's own origin there: the function called itself and the edge
- * answered 508 INFINITE_LOOP_DETECTED. This module is the one place that owns the database, the
- * Better Auth instance and the two transports, so both the route handlers and server components
- * reach them in process.
+ * The web deployment serves the API itself. Proxying these routes back to the deployment's own
+ * origin made the function call itself and the edge answer 508 INFINITE_LOOP_DETECTED. This module
+ * is the one place that owns the database, the Better Auth instance and the two transports, so both
+ * the route handlers and server components reach them in process.
  *
  * Two surfaces leave this module. The RPC transport is the first-party channel: the web app calls
  * it in process and the mobile client will call it over HTTP. The OpenAPI transport is the public
@@ -50,6 +49,13 @@ const DOCS_PATH = "/";
 
 /** The reference UI fetches the document from this same origin. */
 const PUBLIC_SPEC_PATH = `${API_PREFIX}/openapi.json`;
+
+/** The API reference bundle is pinned and integrity-checked; never point this at `latest`. */
+const SCALAR_SCRIPT_SRC =
+  "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.88.0/dist/browser/standalone.js";
+
+const SCALAR_SCRIPT_INTEGRITY =
+  "sha384-EqxZbpc6fWzLoOtNJjm24j61zNQ6Rx5036TDFn84mI+ScgpUOYBghjuYMGddOviy";
 
 const logServerError = (cause: unknown) => {
   if (!(cause instanceof ORPCError) || cause.status >= 500) {
@@ -164,7 +170,7 @@ const docsHtml = (title: string): string =>
     "  </head>",
     "  <body>",
     '    <div id="app"></div>',
-    '    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>',
+    `    <script src="${SCALAR_SCRIPT_SRC}" integrity="${SCALAR_SCRIPT_INTEGRITY}" crossorigin="anonymous" referrerpolicy="no-referrer"></script>`,
     "    <script>",
     `      Scalar.createApiReference("#app", { url: "${PUBLIC_SPEC_PATH}" });`,
     "    </script>",
@@ -188,6 +194,9 @@ const withHeaders = (
     statusText: response.statusText,
   });
 };
+
+const noStore = (response: Response): Response =>
+  withHeaders(response, { "cache-control": "no-store" });
 
 /**
  * The document and its reference UI are GET-only and need no database, so they are answered before
@@ -256,6 +265,8 @@ export const getAuth = (): Auth => {
       emailFrom: env.EMAIL_FROM,
       resendApiKey: env.RESEND_API_KEY,
       secret: env.BETTER_AUTH_SECRET,
+      signInMaxAttempts: env.AUTH_SIGN_IN_MAX_ATTEMPTS,
+      signUpMaxAttempts: env.AUTH_SIGN_UP_MAX_ATTEMPTS,
       turnstileSecretKey: env.TURNSTILE_SECRET_KEY,
     });
   }
@@ -297,7 +308,7 @@ export const handleApiRequest = async (
       );
 
       return headers === null
-        ? notFound()
+        ? noStore(notFound())
         : new Response(null, { headers, status: 204 });
     }
 
@@ -312,7 +323,7 @@ export const handleApiRequest = async (
     prefix === API_PREFIX &&
     (pathname === AUTH_PREFIX || pathname.startsWith(`${AUTH_PREFIX}/`))
   ) {
-    return await getAuth().handler(request);
+    return noStore(await getAuth().handler(request));
   }
 
   const db = getDb();
@@ -337,7 +348,7 @@ export const handleApiRequest = async (
       prefix: "/rpc",
     });
 
-    return matched ? response : notFound();
+    return noStore(matched ? response : notFound());
   }
 
   const { matched, response } = await openApiHandler.handle(request, {
@@ -346,10 +357,10 @@ export const handleApiRequest = async (
   });
 
   if (!matched) {
-    return notFound();
+    return noStore(notFound());
   }
 
   const cors = publicApiCorsHeaders(request.method, relativePath);
 
-  return cors === null ? response : withHeaders(response, cors);
+  return cors === null ? noStore(response) : withHeaders(response, cors);
 };

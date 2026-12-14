@@ -9,6 +9,7 @@ import type { Database } from "@hataraku/db";
 import * as schema from "@hataraku/db/schema/auth";
 
 import { createEmailAllowlist } from "./allowlist.ts";
+import { CLIENT_IP_HEADERS } from "./client-address.ts";
 import { passwordResetMail, resendSender } from "./email.ts";
 import type { EmailSender } from "./email.ts";
 import { withLoginAttempts } from "./login-attempts.ts";
@@ -25,7 +26,7 @@ const SIGN_IN_MAX_ATTEMPTS = 5;
  * test run that creates several users trips over; a per-hour budget still bounds abuse.
  */
 const SIGN_UP_WINDOW_SECONDS = 60 * 60;
-const SIGN_UP_MAX_ATTEMPTS = 20;
+const SIGN_UP_MAX_ATTEMPTS = 30;
 
 /**
  * One message for every rejected credential, so a response never reveals whether an account
@@ -64,6 +65,10 @@ interface AuthOptions {
   turnstileSecretKey?: string | undefined;
   /** `ADMIN_EMAILS`: when set, only these addresses may create an account. */
   adminEmails?: string | undefined;
+  /** Sign-in rate-limit budget per client address; defaults to the deployment policy below. */
+  signInMaxAttempts?: number | undefined;
+  /** Sign-up rate-limit budget per client address; defaults to the deployment policy below. */
+  signUpMaxAttempts?: number | undefined;
   /**
    * The `From` header for the password-reset mail, e.g. `夜行栈 <noreply@example.com>`. Deployment
    * configuration; a blank value is treated as "mail is not configured".
@@ -85,6 +90,8 @@ export const createAuth = ({
   issuer = "hataraku",
   turnstileSecretKey,
   adminEmails,
+  signInMaxAttempts = SIGN_IN_MAX_ATTEMPTS,
+  signUpMaxAttempts = SIGN_UP_MAX_ATTEMPTS,
   emailFrom,
   resendApiKey,
   sendEmail,
@@ -101,6 +108,11 @@ export const createAuth = ({
     (resendApiKey === undefined ? undefined : resendSender(resendApiKey));
 
   const auth = betterAuth({
+    advanced: {
+      ipAddress: {
+        ipAddressHeaders: [...CLIENT_IP_HEADERS],
+      },
+    },
     baseURL,
     database: drizzleAdapter(db, { provider: "pg", schema }),
     databaseHooks: {
@@ -178,11 +190,11 @@ export const createAuth = ({
     rateLimit: {
       customRules: {
         "/sign-in/email": {
-          max: SIGN_IN_MAX_ATTEMPTS,
+          max: signInMaxAttempts,
           window: SIGN_IN_WINDOW_SECONDS,
         },
         "/sign-up/email": {
-          max: SIGN_UP_MAX_ATTEMPTS,
+          max: signUpMaxAttempts,
           window: SIGN_UP_WINDOW_SECONDS,
         },
       },

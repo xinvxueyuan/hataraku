@@ -16,11 +16,9 @@ import {
 import { Input } from "@hataraku/ui/components/input";
 import { Label } from "@hataraku/ui/components/label";
 
-import {
-  TurnstileWidget,
-  turnstileSiteKey,
-} from "#src/components/turnstile-widget.tsx";
+import { TurnstileWidget } from "#src/components/turnstile-widget.tsx";
 import { authClient } from "#src/lib/auth-client.ts";
+import { turnstileSiteKey } from "#src/lib/turnstile.ts";
 
 /**
  * The one answer this page gives, whether or not the address is registered: the endpoint answers
@@ -68,10 +66,16 @@ const readableFailure = (error: {
 };
 
 /** Asks for a reset link. The reply is deliberately the same for every address. */
-export const ForgotPasswordForm = () => {
+export const ForgotPasswordForm = ({ nonce }: { nonce?: string }) => {
   const [email, setEmail] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaAttempt, setCaptchaAttempt] = useState(0);
   const [sent, setSent] = useState(false);
+
+  const renewCaptcha = () => {
+    setCaptchaToken("");
+    setCaptchaAttempt((attempt) => attempt + 1);
+  };
 
   const request = useMutation({
     mutationFn: async (address: string) => {
@@ -87,6 +91,7 @@ export const ForgotPasswordForm = () => {
         throw new Error(readableFailure(error));
       }
     },
+    onError: renewCaptcha,
     onSuccess: () => {
       setSent(true);
     },
@@ -112,12 +117,16 @@ export const ForgotPasswordForm = () => {
             <output className="text-sm">{SENT_MESSAGE}</output>
             <p className="text-muted-foreground text-sm">
               没收到？检查垃圾邮件，或
-              <Link
+              <button
                 className="underline underline-offset-4"
-                href="/forgot-password"
+                onClick={() => {
+                  setSent(false);
+                  renewCaptcha();
+                }}
+                type="button"
               >
                 再试一次
-              </Link>
+              </button>
               。
             </p>
             <Link
@@ -149,7 +158,11 @@ export const ForgotPasswordForm = () => {
               />
             </div>
             {turnstileSiteKey === "" ? null : (
-              <TurnstileWidget onToken={setCaptchaToken} />
+              <TurnstileWidget
+                nonce={nonce}
+                onToken={setCaptchaToken}
+                resetSignal={captchaAttempt}
+              />
             )}
             <Button disabled={request.isPending} type="submit">
               {request.isPending ? "发送中…" : "发送重置邮件"}
