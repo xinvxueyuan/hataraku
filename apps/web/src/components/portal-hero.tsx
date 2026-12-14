@@ -3,6 +3,7 @@ import Link from "next/link";
 import { focusRing } from "@hataraku/components/focus-ring";
 
 import { contentPath } from "#src/components/content-path.ts";
+import { MagneticLink } from "#src/components/magnetic-link.tsx";
 import { SearchForm } from "#src/components/search-form.tsx";
 import type { SitePost, SiteProfile } from "#src/components/site-content.ts";
 import { describeSite } from "#src/components/site-content.ts";
@@ -142,12 +143,12 @@ const HeroActions = ({
 
   return (
     <div className="motion-rise motion-rise-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-      <a
-        className={`${focusRing} motion-lift bg-primary text-primary-foreground hover:bg-primary/90 inline-flex min-h-10 items-center justify-center rounded-md px-4 text-sm font-medium`}
+      <MagneticLink
+        className={`${focusRing} bg-primary text-primary-foreground hover:bg-primary/90 inline-flex min-h-10 items-center justify-center rounded-md px-4 text-sm font-medium`}
         href={ctaHref}
       >
         {cta}
-      </a>
+      </MagneticLink>
       {meta.length > 0 ? (
         <p className="text-muted-foreground text-xs">{meta}</p>
       ) : null}
