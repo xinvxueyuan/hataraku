@@ -353,6 +353,7 @@ chmod -R g+rX,o-rwx "$REL"
 # The image optimizer caches resized images under .next/cache at runtime; the release tree is
 # read-only to the service user, so create the cache directory with group write and setgid.
 install -d -g "$SERVICE_USER" -m 2770 \
+  "$REL/apps/web/.next" \
   "$REL/apps/web/.next/cache" \
   "$REL/apps/web/.next/cache/images"
 

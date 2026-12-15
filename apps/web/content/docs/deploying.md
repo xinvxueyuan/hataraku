@@ -35,7 +35,7 @@ pnpm run ready
    和 `/REVISION` 都与本次 SHA 一致时才接受切换，失败会恢复上一个 release（首次部署没有可恢复的
    旧版本）。改动启动器后需要用 root 重新安装；工作流会拒绝缺少 `/REVISION` 校验、备份校验、
    发布清理、图片缓存目录或 `# launcher-version: 4` 标记的旧启动器。启动器会为服务用户创建
-   可写的 `.next/cache/images`，供 Next 图片优化器缓存缩放结果。
+   可写的 `.next/cache` 与 `.next/cache/images`，供 Next 图片优化器缓存缩放结果。
    `/REVISION` 是公开的，SHA 本身已在仓库和部署日志中公开。切换成功后保留 current、上一个
    release 和最新 5 个目录，更旧的会被清理。应用迁移前会先写 gzip `pg_dump` 到
    `/srv/hataraku/backups`，并以 `hataraku` 角色恢复进临时库验证，保留最新 7 份；备份、恢复
