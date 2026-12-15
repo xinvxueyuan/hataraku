@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { test } from "@e2e-dev/web";
 import type { Browser } from "@e2e-dev/web";
 import { expect } from "e2e";
@@ -271,6 +273,29 @@ test("the API reference page falls back to documentation links", async () => {
   expect(response.status).toBe(200);
   expect(html).toContain('href="/docs/api"');
   expect(html).toContain('href="/api/openapi.json"');
+});
+
+test("the API reference serves a hashed CSP for its boot script", async () => {
+  const response = await fetch(`${e2eBaseURL}/api`);
+  const html = await response.text();
+  const csp = response.headers.get("content-security-policy") ?? "";
+
+  const start = html.lastIndexOf("<script>");
+  const bootStart = start + "<script>".length;
+  const bootEnd = html.indexOf("</script>", bootStart);
+
+  const boot =
+    start === -1 || bootEnd === -1 ? "" : html.slice(bootStart, bootEnd);
+
+  const hash = `sha256-${createHash("sha256").update(boot, "utf-8").digest("base64")}`;
+
+  const scriptSrc =
+    /(?:^|; )script-src (?<value>[^;]+)/u.exec(csp)?.groups?.value ?? "";
+
+  expect(scriptSrc).toBe(
+    `'self' https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.88.0/dist/browser/standalone.js '${hash}'`
+  );
+  expect(csp).toContain("frame-ancestors 'none'");
 });
 
 test("the change-password redirect stays on the public origin", async () => {

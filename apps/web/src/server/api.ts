@@ -1,4 +1,6 @@
 import "server-only";
+import { createHash } from "node:crypto";
+
 import { OpenAPIGenerator } from "@orpc/openapi";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { ORPCError, onError } from "@orpc/server";
@@ -56,6 +58,26 @@ const SCALAR_SCRIPT_SRC =
 
 const SCALAR_SCRIPT_INTEGRITY =
   "sha384-EqxZbpc6fWzLoOtNJjm24j61zNQ6Rx5036TDFn84mI+ScgpUOYBghjuYMGddOviy";
+
+/** The inline boot script; its hash is derived at load so the policy cannot drift. */
+const SCALAR_BOOT_SCRIPT = `\n      Scalar.createApiReference("#app", { url: "${PUBLIC_SPEC_PATH}" });\n    `;
+
+const SCALAR_BOOT_SCRIPT_HASH = `sha256-${createHash("sha256")
+  .update(SCALAR_BOOT_SCRIPT, "utf-8")
+  .digest("base64")}`;
+
+const SCALAR_CSP = [
+  "default-src 'self'",
+  `script-src 'self' ${SCALAR_SCRIPT_SRC} '${SCALAR_BOOT_SCRIPT_HASH}'`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+].join("; ");
 
 const logServerError = (cause: unknown) => {
   if (!(cause instanceof ORPCError) || cause.status >= 500) {
@@ -179,9 +201,7 @@ const docsHtml = (title: string): string =>
     "      </main>",
     "    </div>",
     `    <script src="${SCALAR_SCRIPT_SRC}" integrity="${SCALAR_SCRIPT_INTEGRITY}" crossorigin="anonymous" referrerpolicy="no-referrer"></script>`,
-    "    <script>",
-    `      Scalar.createApiReference("#app", { url: "${PUBLIC_SPEC_PATH}" });`,
-    "    </script>",
+    `    <script>${SCALAR_BOOT_SCRIPT}</script>`,
     "  </body>",
     "</html>",
   ].join("\n");
@@ -240,6 +260,7 @@ const documentationResponse = async (
   }
 
   headers.set("content-type", "text/html; charset=utf-8");
+  headers.set("content-security-policy", SCALAR_CSP);
 
   return new Response(
     request.method === "HEAD" ? null : docsHtml("夜行栈 API 参考"),
