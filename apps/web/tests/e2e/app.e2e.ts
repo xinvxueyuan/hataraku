@@ -550,6 +550,80 @@ test("the XML feeds carry rendered article HTML", async () => {
   });
 });
 
+test("the XML feeds are well-formed and typed", async ({ browser }) => {
+  const { client } = await signUp();
+  const title = `xml structure ${Date.now()}`;
+
+  await client.posts.create({
+    bodyMd: "用于验证 XML feed 结构：A & B < C，[查询](/search?q=a&b=1)。",
+    publishedAt: "2026-12-15",
+    status: "published",
+    title,
+  });
+  await browser.goto("/");
+
+  const result = await browser.evaluate(async (wantedTitle) => {
+    const rssResponse = await fetch("/rss.xml");
+    const atomResponse = await fetch("/atom.xml");
+    const rssText = await rssResponse.text();
+    const atomText = await atomResponse.text();
+
+    const rssDocument = new DOMParser().parseFromString(
+      rssText,
+      "application/xml"
+    );
+
+    const atomDocument = new DOMParser().parseFromString(
+      atomText,
+      "application/xml"
+    );
+
+    const rss =
+      rssDocument.querySelector("parsererror") === null ? rssDocument : null;
+
+    const atom =
+      atomDocument.querySelector("parsererror") === null ? atomDocument : null;
+
+    const rssItem = [...(rss?.getElementsByTagName("item") ?? [])].find(
+      (item) => item.querySelectorAll("title")[0]?.textContent === wantedTitle
+    );
+
+    const atomEntry = [...(atom?.getElementsByTagName("entry") ?? [])].find(
+      (entry) => entry.querySelectorAll("title")[0]?.textContent === wantedTitle
+    );
+
+    const rssContent = rssItem
+      ?.getElementsByTagName("content:encoded")[0]
+      ?.textContent?.trim();
+
+    const atomContent = atomEntry
+      ?.getElementsByTagName("content")[0]
+      ?.textContent?.trim();
+
+    return {
+      atomHtml:
+        atomEntry?.getElementsByTagName("content")[0]?.getAttribute("type") ===
+        "html",
+      atomHtmlContent: atomContent?.startsWith("<") ?? false,
+      atomMatched: atomEntry !== undefined,
+      atomWellFormed: atom !== null,
+      rssHtml: rssContent?.startsWith("<") ?? false,
+      rssMatched: rssItem !== undefined,
+      rssWellFormed: rss !== null,
+    };
+  }, title);
+
+  expect(result).toEqual({
+    atomHtml: true,
+    atomHtmlContent: true,
+    atomMatched: true,
+    atomWellFormed: true,
+    rssHtml: true,
+    rssMatched: true,
+    rssWellFormed: true,
+  });
+});
+
 test("the OpenSearch descriptor advertises the site search", async () => {
   const response = await fetch(`${e2eBaseURL}/opensearch.xml`);
   const xml = await response.text();
