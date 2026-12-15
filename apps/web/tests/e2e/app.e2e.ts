@@ -318,7 +318,23 @@ test("the settings root redirects to the dashboard", async () => {
   });
 
   expect(response.status).toBe(307);
-  expect(response.headers.get("location")).toMatch(/\/settings\/admin$/u);
+  const location = new URL(response.headers.get("location") ?? "/", e2eBaseURL);
+
+  expect(location.origin).toBe(new URL(e2eBaseURL).origin);
+  expect(location.pathname).toBe("/settings/admin");
+});
+
+test("the settings root sends visitors without a session to login first", async () => {
+  const response = await fetch(`${e2eBaseURL}/settings`, {
+    redirect: "manual",
+  });
+
+  expect(response.status).toBe(307);
+  const location = new URL(response.headers.get("location") ?? "/", e2eBaseURL);
+
+  expect(location.origin).toBe(new URL(e2eBaseURL).origin);
+  expect(location.pathname).toBe("/login");
+  expect(location.searchParams.get("redirect")).toBe("/settings");
 });
 
 test("the OpenAPI document publishes the token-write contract", async () => {
