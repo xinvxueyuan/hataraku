@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { SettingsSidebar } from "#src/components/admin-nav.tsx";
@@ -42,6 +43,10 @@ const SettingsLayout = async ({ children }: { children: ReactNode }) => {
   const pathname = requestHeaders.get("x-pathname") ?? "/settings/admin";
 
   await requireSession(loginTargetFor(pathname));
+
+  if (pathname === "/settings") {
+    redirect("/settings/admin");
+  }
 
   return (
     <section className="mx-auto w-full max-w-5xl" data-slot="admin-shell">

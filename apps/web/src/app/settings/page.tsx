@@ -1,11 +1,7 @@
-import { redirect } from "next/navigation";
-
 /**
- * The settings section has no index of its own; the session check in the settings layout runs
- * first, so an unauthenticated visitor still lands on the login redirect before this page renders.
+ * The settings layout redirects the section root before this page can enter its suspense boundary,
+ * so the route needs a page to match but never renders here.
  */
-const SettingsIndex = () => {
-  redirect("/settings/admin");
-};
+const SettingsIndex = () => null;
 
 export default SettingsIndex;
