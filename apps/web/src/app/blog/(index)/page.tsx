@@ -10,6 +10,8 @@ import { pageMetadata } from "#src/components/page-metadata.ts";
 import { hasCover, PostCover } from "#src/components/post-cover.tsx";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { readFilter, readPage } from "#src/lib/search-params.ts";
+import type { SearchParam } from "#src/lib/search-params.ts";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
 import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -41,17 +43,11 @@ const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
 
 interface PageProps {
   searchParams: Promise<{
-    category?: string;
-    page?: string;
-    tag?: string;
+    category?: SearchParam;
+    page?: SearchParam;
+    tag?: SearchParam;
   }>;
 }
-
-const readPage = (raw: string | undefined): number => {
-  const parsed = Number(raw ?? "1");
-
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
-};
 
 /** Builds a list URL that keeps the active filters. */
 const listHref = (params: {
@@ -148,8 +144,15 @@ const collectionFor = (
 };
 
 const ArticlePage = async ({ searchParams }: PageProps) => {
-  const { category, page: rawPage, tag } = await searchParams;
+  const {
+    category: rawCategory,
+    page: rawPage,
+    tag: rawTag,
+  } = await searchParams;
+
+  const category = readFilter(rawCategory);
   const page = readPage(rawPage);
+  const tag = readFilter(rawTag);
 
   const result = await serverCall.posts.list({
     categorySlug: category,

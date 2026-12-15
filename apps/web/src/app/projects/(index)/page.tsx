@@ -12,6 +12,8 @@ import { pageMetadata } from "#src/components/page-metadata.ts";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { projectLinks, projectStatusLabel } from "#src/lib/project-labels.ts";
+import { readPage } from "#src/lib/search-params.ts";
+import type { SearchParam } from "#src/lib/search-params.ts";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
 import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -39,12 +41,6 @@ const PAGE_SIZE = 12;
 type Project = Awaited<
   ReturnType<typeof serverCall.content.projects.list>
 >["items"][number];
-
-const readPage = (raw: string | undefined): number => {
-  const parsed = Number(raw ?? "1");
-
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
-};
 
 const hrefFor = (page: number): string =>
   page <= 1 ? "/projects" : `/projects?page=${page}`;
@@ -134,7 +130,7 @@ const ProjectCard = ({
 };
 
 interface PageProps {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: SearchParam }>;
 }
 
 const ProjectsPage = async ({ searchParams }: PageProps) => {

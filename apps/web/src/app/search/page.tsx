@@ -11,6 +11,8 @@ import { pageMetadata } from "#src/components/page-metadata.ts";
 import { SearchForm } from "#src/components/search-form.tsx";
 import { timelineCategoryLabel } from "#src/lib/content-labels.ts";
 import { searchDocs } from "#src/lib/search-docs.ts";
+import { readPage, readQuery } from "#src/lib/search-params.ts";
+import type { SearchParam } from "#src/lib/search-params.ts";
 import { docs } from "#src/server/docs.ts";
 import { serverCall } from "#src/server/query.ts";
 
@@ -42,14 +44,8 @@ const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
 const PAGE_SIZE = 20;
 
 interface PageProps {
-  searchParams: Promise<{ page?: string; q?: string }>;
+  searchParams: Promise<{ page?: SearchParam; q?: SearchParam }>;
 }
-
-const readPage = (raw: string | undefined): number => {
-  const parsed = Number(raw ?? "1");
-
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
-};
 
 const searchHref = (query: string, page: number): Route => {
   const params = new URLSearchParams();
@@ -617,7 +613,7 @@ const DbSections = ({
 
 const SearchPage = async ({ searchParams }: PageProps) => {
   const { page: rawPage, q } = await searchParams;
-  const query = q?.trim() ?? "";
+  const query = readQuery(q);
   const page = readPage(rawPage);
 
   const [result, categories] = await Promise.all([

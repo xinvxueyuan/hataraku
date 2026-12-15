@@ -12,6 +12,8 @@ import { pageMetadata } from "#src/components/page-metadata.ts";
 import { PostCover } from "#src/components/post-cover.tsx";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { readPage } from "#src/lib/search-params.ts";
+import type { SearchParam } from "#src/lib/search-params.ts";
 import {
   breadcrumbSchema,
   collectionPageSchema,
@@ -39,12 +41,6 @@ type TaxonomyKind = keyof typeof KINDS;
 
 const isKind = (value: string): value is TaxonomyKind =>
   Object.hasOwn(KINDS, value);
-
-const readPage = (raw: string | undefined): number => {
-  const parsed = Number(raw ?? "1");
-
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
-};
 
 const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
   dateStyle: "medium",
@@ -133,7 +129,7 @@ const loadDetail = cache(
 
 interface PageProps {
   params: Promise<{ slug: string; type: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: SearchParam }>;
 }
 
 const hrefFor = (kind: TaxonomyKind, slug: string, page: number): string =>
