@@ -14,14 +14,15 @@ import {
   rfc822,
   SITE_LANGUAGE,
 } from "#src/components/site.ts";
+import { renderFeedHtml } from "#src/server/feed-html.ts";
 
 /**
  * RSS 2.0, one item per published article that has a publish date.
  *
  * `content:encoded` carries the article body, matching v2: a subscriber that has to open the site to
- * read a post is not being served by the feed. The body is escaped markdown text, not raw HTML, so
- * the document stays well-formed for any parser. The item count is capped like v2 (20) to keep the
- * full-text feed a reasonable size.
+ * read a post is not being served by the feed. The body is rendered to HTML, then XML-escaped so
+ * the document stays well-formed. The item count is capped like v2 (20) to keep the full-text feed
+ * a reasonable size.
  *
  * The feed is rendered per request (`force-dynamic`): its content is the database, and a stale
  * feed is worse than a slightly slower request. Timestamps are RFC 822 in the site's +08:00 zone,
@@ -53,6 +54,21 @@ const GET = async (): Promise<Response> => {
             await loadPostBody(contentSegment(post)),
           ] as const
       )
+    )
+  );
+
+  const htmlBodies = new Map(
+    await Promise.all(
+      latest.map(async (post) => {
+        const segment = contentSegment(post);
+        const body = bodies.get(segment) ?? "";
+        const itemLink = absoluteUrl(origin, contentPath("/blog", post));
+
+        return [
+          segment,
+          body.trim() === "" ? "" : await renderFeedHtml(body, itemLink),
+        ] as const;
+      })
     )
   );
 
@@ -111,7 +127,9 @@ const GET = async (): Promise<Response> => {
     }
 
     if (body !== "") {
-      lines.push(`      <content:encoded>${escapeXml(body)}</content:encoded>`);
+      const html = htmlBodies.get(contentSegment(post)) ?? "";
+
+      lines.push(`      <content:encoded>${escapeXml(html)}</content:encoded>`);
     }
 
     lines.push("    </item>");
