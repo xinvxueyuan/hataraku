@@ -1,52 +1,69 @@
+import type { Root, RootContent } from "mdast";
+import remarkGfm from "remark-gfm";
+import remarkParse from "remark-parse";
+import { unified } from "unified";
+
 /**
  * Markdown to running text for the search index.
  *
- * The index stores what a reader can see, not the source: headings, emphasis markers, link URLs,
- * table pipes, code fences and horizontal rules are presentation. Snippets are cut from this text,
- * so markup can never leak into a result card.
+ * The index stores what a reader can see, not the source: headings, emphasis, link URLs, table
+ * pipes, fences and horizontal rules are presentation. Parsing the AST instead of applying regexes
+ * keeps code spans and fenced blocks verbatim, including multi-backtick spans and dunder names,
+ * and turns emphasis that wraps a code span into its visible text.
  *
- * This is intentionally not a renderer. It keeps the link label and image alt text, the text inside
- * code spans and fences, and plain HTML that the renderer would show as text.
+ * This is intentionally not a renderer. It keeps link labels, image alt text, code text and raw
+ * HTML that the renderer would show as text.
  */
-const RULES: readonly (readonly [RegExp, string])[] = [
-  // HTML comments and fenced code markers (the body between fences is kept).
-  [/<!--[\s\S]*?-->/gu, ""],
-  [/^\s*(?:\u0060{3}|~~~)[^\n]*$/gmu, ""],
-  // Images keep their alt text; links keep their label.
-  [/!\[(?<alt>[^\]]*)\]\((?:[^()]|\([^()]*\))*\)/gu, "$<alt>"],
-  [/\[(?<label>[^\]]*)\]\((?:[^()]|\([^()]*\))*\)/gu, "$<label>"],
-  [/\[(?<label>[^\]]+)\]\[[^\]]*\]/gu, "$<label>"],
-  [/^\s*\[[^\]]+\]:\s+\S+.*$/gmu, ""],
-  [/<(?<url>(?:https?|mailto):[^>\s]+)>/gu, "$<url>"],
-  // Block structure.
-  [/^\s{0,3}#{1,6}\s+/gmu, ""],
-  [/^\s{0,3}>\s?/gmu, ""],
-  [/^\s{0,3}(?:[-*+]|\d+\.)\s+/gmu, ""],
-  [/^\s{0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/gmu, ""],
-  [/^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$/gmu, ""],
-  [/\|/gu, " "],
-  // Inline code markers; the code text itself stays.
-  [/\u0060+/gu, ""],
-  // Emphasis and strikethrough pairs.
-  [/\*\*(?<text>.+?)\*\*/gu, "$<text>"],
-  [/__(?<text>.+?)__/gu, "$<text>"],
-  [/(?<![\p{L}\p{N}*])\*(?<text>[^*\n]+?)\*(?![\p{L}\p{N}*])/gu, "$<text>"],
-  [/(?<![\p{L}\p{N}])_(?<text>[^_\n]+?)_(?![\p{L}\p{N}])/gu, "$<text>"],
-  [/~~(?<text>.+?)~~/gu, "$<text>"],
-  // Leftovers that would still read as source.
-  [/-{3,}/gu, " "],
-  [/\*\*/gu, ""],
-  [/__/gu, ""],
-  [/\][(]/gu, " "],
-  [/\s+/gu, " "],
-];
 
-export const markdownToPlainText = (markdown: string): string => {
-  let text = markdown;
+const processor = unified().use(remarkParse).use(remarkGfm);
 
-  for (const [pattern, replacement] of RULES) {
-    text = text.replaceAll(pattern, replacement);
+const INLINE_CONTAINERS = new Set([
+  "delete",
+  "emphasis",
+  "heading",
+  "link",
+  "linkReference",
+  "paragraph",
+  "strong",
+  "tableCell",
+]);
+
+const textOf = (node: Root | RootContent): string => {
+  if (node.type === "break" || node.type === "thematicBreak") {
+    return " ";
   }
 
-  return text.trim();
+  if (node.type === "html") {
+    return /^<!--[\s\S]*-->/u.test(node.value.trim()) ? "" : node.value;
+  }
+
+  if (
+    node.type === "code" ||
+    node.type === "inlineCode" ||
+    node.type === "text"
+  ) {
+    return node.value;
+  }
+
+  if (node.type === "definition") {
+    return "";
+  }
+
+  if (node.type === "image" || node.type === "imageReference") {
+    return node.alt ?? "";
+  }
+
+  if (!("children" in node)) {
+    return "";
+  }
+
+  return node.children
+    .map((child) => textOf(child))
+    .join(INLINE_CONTAINERS.has(node.type) ? "" : " ");
+};
+
+export const markdownToPlainText = (markdown: string): string => {
+  const tree: Root = processor.parse(markdown);
+
+  return textOf(tree).replaceAll(/\s+/gu, " ").trim();
 };

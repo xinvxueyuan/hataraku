@@ -52,6 +52,10 @@ describe(markdownToPlainText, () => {
     expect(markdownToPlainText("A <b>& 符号")).toBe("A <b>& 符号");
   });
 
+  it("drops HTML comments", () => {
+    expect(markdownToPlainText("前<!-- 隐藏 -->后")).toBe("前后");
+  });
+
   it("collapses whitespace to one line", () => {
     expect(markdownToPlainText("a\n\n b\tc")).toBe("a b c");
   });
@@ -62,5 +66,29 @@ describe(markdownToPlainText, () => {
     expect(text).toContain("limit_req_zone");
     expect(text).toContain("强调");
     expect(text).not.toContain("_强调_");
+  });
+
+  it("keeps dunder identifiers inside inline code", () => {
+    const text = markdownToPlainText("调用 `__init__` 与 `__name__`。");
+
+    expect(text).toContain("__init__");
+    expect(text).toContain("__name__");
+  });
+
+  it("keeps multi-backtick spans and fenced code", () => {
+    const text = markdownToPlainText(
+      "使用 ``a ` b`` 与\n\n```js\nconst __name__ = 1;\n```"
+    );
+
+    expect(text).toContain("a ` b");
+    expect(text).toContain("const __name__ = 1;");
+    expect(text).not.toContain("```");
+    expect(text).not.toContain("js");
+  });
+
+  it("strips emphasis that wraps inline code", () => {
+    expect(markdownToPlainText("_use `x` now_ 与 **粗**。")).toBe(
+      "use x now 与 粗。"
+    );
   });
 });

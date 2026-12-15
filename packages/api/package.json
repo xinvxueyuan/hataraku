@@ -20,10 +20,14 @@
     "@orama/stopwords": "catalog:",
     "@orpc/server": "catalog:",
     "drizzle-orm": "catalog:",
+    "remark-gfm": "catalog:",
+    "remark-parse": "catalog:",
+    "unified": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@hataraku/config": "workspace:*",
+    "@types/mdast": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"
   }

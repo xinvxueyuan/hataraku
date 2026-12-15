@@ -13,6 +13,7 @@ catalog:
   "@shadcn/lint": ^0.2.5
   "@types/node": ^26.6.12
   "@types/hast": ^3.0.5
+  "@types/mdast": ^4.0.4
   e2e: ^0.21.2
   knip: ^6.56.0
   typescript: ^7.0.2
