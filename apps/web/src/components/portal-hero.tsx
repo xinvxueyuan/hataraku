@@ -8,6 +8,7 @@ import { MagneticLink } from "#src/components/magnetic-link.tsx";
 import { SearchForm } from "#src/components/search-form.tsx";
 import type { SitePost, SiteProfile } from "#src/components/site-content.ts";
 import { describeSite } from "#src/components/site-content.ts";
+import { resolveHeroMeta } from "#src/lib/hero-meta.ts";
 import type { PortalModule } from "#src/server/portal.ts";
 
 const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
@@ -194,6 +195,11 @@ export const PortalHero = ({
   const heading = hero.title.length > 0 ? hero.title : name;
   const lead = hero.description.length > 0 ? hero.description : description;
 
+  const postCount =
+    modules.find((entry) => entry.key === "writing")?.count ?? 0;
+
+  const heroMeta = resolveHeroMeta(hero.meta, postCount);
+
   return (
     <section
       className="grid gap-10 border-b pb-10 wrap-anywhere lg:grid-cols-[minmax(0,1.35fr)_minmax(17rem,0.65fr)] lg:gap-14 lg:pb-14"
@@ -214,7 +220,7 @@ export const PortalHero = ({
         <div className="motion-rise motion-rise-3 max-w-xl">
           <SearchForm query="" />
         </div>
-        <HeroActions cta={hero.cta} ctaHref={hero.ctaHref} meta={hero.meta} />
+        <HeroActions cta={hero.cta} ctaHref={hero.ctaHref} meta={heroMeta} />
       </div>
 
       <div className="motion-rise motion-rise-2 flex min-w-0 flex-col gap-6 lg:border-l lg:pl-8">

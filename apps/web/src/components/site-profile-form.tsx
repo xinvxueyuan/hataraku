@@ -397,6 +397,9 @@ export const SiteProfileForm = ({
               }}
               value={form.hero.meta}
             />
+            <p className="text-muted-foreground text-xs">
+              {"{posts}"} 会显示当前已发布文章数。
+            </p>
           </div>
         </div>
       </fieldset>
