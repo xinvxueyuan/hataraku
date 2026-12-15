@@ -12,6 +12,8 @@ import { pageMetadata } from "#src/components/page-metadata.ts";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { prepareBody } from "#src/lib/prepare-body.ts";
+import { readPage } from "#src/lib/search-params.ts";
+import type { SearchParam } from "#src/lib/search-params.ts";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
 import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { renderMdxWithToc } from "#src/server/mdx.ts";
@@ -44,12 +46,6 @@ const PAGE_SIZE = 10;
 type ChangelogEntry = Awaited<
   ReturnType<typeof serverCall.content.changelog.list>
 >["items"][number];
-
-const readPage = (raw: string | undefined): number => {
-  const parsed = Number(raw ?? "1");
-
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
-};
 
 const hrefFor = (page: number): string =>
   page <= 1 ? "/changelog" : `/changelog?page=${page}`;
@@ -107,7 +103,7 @@ const ChangelogItem = ({
 };
 
 interface PageProps {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: SearchParam }>;
 }
 
 const ChangelogPage = async ({ searchParams }: PageProps) => {

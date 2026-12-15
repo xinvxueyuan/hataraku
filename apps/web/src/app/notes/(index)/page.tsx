@@ -15,6 +15,8 @@ import {
   siteOrigin,
 } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { readPage } from "#src/lib/search-params.ts";
+import type { SearchParam } from "#src/lib/search-params.ts";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
 import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -54,17 +56,11 @@ export const generateMetadata = async () => {
 
 const PAGE_SIZE = 10;
 
-const readPage = (raw: string | undefined): number => {
-  const parsed = Number(raw ?? "1");
-
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
-};
-
 const hrefFor = (page: number): string =>
   page <= 1 ? "/notes" : `/notes?page=${page}`;
 
 interface PageProps {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: SearchParam }>;
 }
 
 const MicroPage = async ({ searchParams }: PageProps) => {

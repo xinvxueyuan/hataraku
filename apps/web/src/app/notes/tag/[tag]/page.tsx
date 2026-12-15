@@ -17,6 +17,8 @@ import {
   siteOrigin,
 } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { readPage } from "#src/lib/search-params.ts";
+import type { SearchParam } from "#src/lib/search-params.ts";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
 import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { decodeSegment } from "#src/lib/url-segment.ts";
@@ -32,12 +34,6 @@ import { serverCall } from "#src/server/query.ts";
 
 const PAGE_SIZE = 10;
 
-const readPage = (raw: string | undefined): number => {
-  const parsed = Number(raw ?? "1");
-
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
-};
-
 const loadTag = cache(async (tag: string, page: number) => ({
   result: await serverCall.content.micro.list({
     page,
@@ -49,7 +45,7 @@ const loadTag = cache(async (tag: string, page: number) => ({
 
 interface PageProps {
   params: Promise<{ tag: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: SearchParam }>;
 }
 
 const tagHref = (tag: string, page: number): string => {

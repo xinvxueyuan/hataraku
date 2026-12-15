@@ -1815,6 +1815,35 @@ test("a filtered article list keeps its category when a tag is opened", async ({
   await expect(browser).toHaveURL(`/blog?category=engineering&tag=${tag}`);
 });
 
+test("duplicated query keys fall back to their first value", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const title = `dupparam${Date.now()}`;
+
+  const created = await client.posts.create({
+    categoryName: "工程",
+    categorySlug: "engineering",
+    publishedAt: "2099-01-01",
+    status: "published",
+    title,
+  });
+
+  try {
+    await visit(browser, "/blog?category=engineering&category=engineering");
+    await expect(screen.getByText(title)).toBeVisible();
+
+    await visit(
+      browser,
+      `/search?q=${encodeURIComponent(title)}&q=other&page=1&page=2`
+    );
+    await expect(screen.getByText(title)).toBeVisible();
+  } finally {
+    await client.posts.remove({ id: created.id });
+  }
+});
+
 test("a newly published article shows its computed reading time on the home page", async ({
   browser,
 }) => {

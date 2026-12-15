@@ -18,6 +18,8 @@ import {
   siteOrigin,
 } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { readPage, readQuery } from "#src/lib/search-params.ts";
+import type { SearchParam } from "#src/lib/search-params.ts";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
 import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -58,14 +60,8 @@ export const generateMetadata = async () => {
 const PAGE_SIZE = 20;
 
 interface PageProps {
-  searchParams: Promise<{ page?: string; tag?: string }>;
+  searchParams: Promise<{ page?: SearchParam; tag?: SearchParam }>;
 }
-
-const readPage = (raw: string | undefined): number => {
-  const parsed = Number(raw ?? "1");
-
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
-};
 
 type DiaryEntry = Awaited<
   ReturnType<typeof serverCall.media.diary.list>
@@ -82,9 +78,9 @@ const displayDate = (entry: DiaryEntry): string =>
   );
 
 const DiaryPage = async ({ searchParams }: PageProps) => {
-  const { page: rawPage, tag } = await searchParams;
+  const { page: rawPage, tag: rawTag } = await searchParams;
   const page = readPage(rawPage);
-  const filterTag = tag?.trim() ?? "";
+  const filterTag = readQuery(rawTag);
 
   const [entries, origin] = await Promise.all([
     serverCall.media.diary.list({
