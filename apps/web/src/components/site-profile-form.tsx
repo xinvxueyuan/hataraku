@@ -391,13 +391,14 @@ export const SiteProfileForm = ({
           <div className={FIELD}>
             <Label htmlFor="hero-meta">脚注</Label>
             <Input
+              aria-describedby="hero-meta-hint"
               id="hero-meta"
               onChange={(event) => {
                 patchHero({ meta: event.target.value });
               }}
               value={form.hero.meta}
             />
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-xs" id="hero-meta-hint">
               {"{posts}"} 会显示当前已发布文章数。
             </p>
           </div>
