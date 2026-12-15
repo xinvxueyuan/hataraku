@@ -60,10 +60,23 @@ const SCALAR_SCRIPT_INTEGRITY =
   "sha384-EqxZbpc6fWzLoOtNJjm24j61zNQ6Rx5036TDFn84mI+ScgpUOYBghjuYMGddOviy";
 
 /**
- * The inline boot script; its hash is derived at load so the policy cannot drift. The fallback is
- * removed only after Scalar mounts, so a blocked or failed bundle leaves the documentation links.
+ * The inline boot script; its hash is derived at load so the policy cannot drift. It fetches the
+ * same-origin document itself and mounts Scalar with that content, removing the fallback only after
+ * the mount succeeds: a missing bundle, a failed fetch or a render error leaves the links in place.
  */
-const SCALAR_BOOT_SCRIPT = `\n      Scalar.createApiReference("#app", { url: "${PUBLIC_SPEC_PATH}" });\n      document.getElementById("api-fallback")?.remove();\n    `;
+const SCALAR_BOOT_SCRIPT = `
+      fetch("${PUBLIC_SPEC_PATH}")
+        .then((response) =>
+          response.ok ? response.json() : Promise.reject(new Error("spec"))
+        )
+        .then((spec) => {
+          Scalar.createApiReference("#app", { content: spec });
+          document.getElementById("api-fallback")?.remove();
+        })
+        .catch((error) => {
+          console.error("API reference failed to load", error);
+        });
+    `;
 
 const SCALAR_BOOT_SCRIPT_HASH = `sha256-${createHash("sha256")
   .update(SCALAR_BOOT_SCRIPT, "utf-8")
