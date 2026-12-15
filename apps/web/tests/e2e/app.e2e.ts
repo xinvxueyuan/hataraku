@@ -264,6 +264,15 @@ test("the API reference pins and verifies its browser bundle", async () => {
   expect(html).not.toContain('cdn.jsdelivr.net/npm/@scalar/api-reference"></');
 });
 
+test("the API reference page falls back to documentation links", async () => {
+  const response = await fetch(`${e2eBaseURL}/api`);
+  const html = await response.text();
+
+  expect(response.status).toBe(200);
+  expect(html).toContain('href="/docs/api"');
+  expect(html).toContain('href="/api/openapi.json"');
+});
+
 test("the OpenAPI document publishes the token-write contract", async () => {
   const response = await fetch(`${e2eBaseURL}/api/openapi.json`);
   const payload: unknown = await response.json();
