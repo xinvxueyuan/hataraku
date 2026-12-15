@@ -25,13 +25,18 @@ import { serverCall } from "#src/server/query.ts";
  */
 
 export const generateMetadata = async () => {
-  const metadata = await pageMetadata({
-    description: "站点的版本迭代记录与变更清单。",
-    path: "/changelog",
-    title: "更新日志",
-  });
+  const [metadata, latest] = await Promise.all([
+    pageMetadata({
+      description: "站点的版本迭代记录与变更清单。",
+      path: "/changelog",
+      title: "更新日志",
+    }),
+    serverCall.content.changelog.list({ page: 1, pageSize: 1 }),
+  ]);
 
-  return metadata;
+  return latest.total === 0
+    ? { ...metadata, robots: { follow: true, index: false } }
+    : metadata;
 };
 
 const PAGE_SIZE = 10;

@@ -30,13 +30,16 @@ import { serverCall } from "#src/server/query.ts";
  */
 
 export const generateMetadata = async () => {
-  const metadata = await pageMetadata({
-    description: "按日期记录的生活片段、心情、天气与地点。",
-    path: "/diary",
-    title: "日记",
-  });
+  const [metadata, latest] = await Promise.all([
+    pageMetadata({
+      description: "按日期记录的生活片段、心情、天气与地点。",
+      path: "/diary",
+      title: "日记",
+    }),
+    serverCall.media.diary.list({ page: 1, pageSize: 1 }),
+  ]);
 
-  return {
+  const result = {
     ...metadata,
     alternates: {
       ...metadata.alternates,
@@ -46,6 +49,10 @@ export const generateMetadata = async () => {
       },
     },
   };
+
+  return latest.total === 0
+    ? { ...result, robots: { follow: true, index: false } }
+    : result;
 };
 
 const PAGE_SIZE = 20;

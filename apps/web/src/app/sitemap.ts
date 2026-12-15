@@ -23,6 +23,8 @@ import {
   newestDate,
   newestDateByKey,
 } from "#src/lib/content-dates.ts";
+import { filterAvailablePages } from "#src/lib/sitemap-sections.ts";
+import type { OptionalSection } from "#src/lib/sitemap-sections.ts";
 import { docs } from "#src/server/docs.ts";
 import { serverCall } from "#src/server/query.ts";
 
@@ -43,6 +45,7 @@ interface StaticPage {
   changeFrequency: ChangeFrequency;
   path: string;
   priority: number;
+  requires?: OptionalSection;
 }
 
 /**
@@ -54,8 +57,18 @@ interface StaticPage {
 const STATIC_PAGES: StaticPage[] = [
   { changeFrequency: "daily", path: "/", priority: 1 },
   { changeFrequency: "daily", path: "/blog", priority: 0.9 },
-  { changeFrequency: "daily", path: "/notes", priority: 0.8 },
-  { changeFrequency: "weekly", path: "/diary", priority: 0.7 },
+  {
+    changeFrequency: "daily",
+    path: "/notes",
+    priority: 0.8,
+    requires: "notes",
+  },
+  {
+    changeFrequency: "weekly",
+    path: "/diary",
+    priority: 0.7,
+    requires: "diary",
+  },
   { changeFrequency: "weekly", path: "/projects", priority: 0.8 },
   { changeFrequency: "weekly", path: "/blog/archive", priority: 0.7 },
   { changeFrequency: "weekly", path: "/albums", priority: 0.7 },
@@ -65,7 +78,12 @@ const STATIC_PAGES: StaticPage[] = [
   { changeFrequency: "monthly", path: "/toolbox/devices", priority: 0.5 },
   { changeFrequency: "monthly", path: "/toolbox/skills", priority: 0.5 },
   { changeFrequency: "monthly", path: "/toolbox/friends", priority: 0.4 },
-  { changeFrequency: "weekly", path: "/changelog", priority: 0.6 },
+  {
+    changeFrequency: "weekly",
+    path: "/changelog",
+    priority: 0.6,
+    requires: "changelog",
+  },
   { changeFrequency: "monthly", path: "/docs", priority: 0.6 },
   { changeFrequency: "monthly", path: "/about", priority: 0.7 },
 ];
@@ -79,9 +97,10 @@ const latestDocUpdate = (): Date | null =>
 
 const staticEntries = (
   origin: string,
-  dates: ReadonlyMap<string, Date | null>
+  dates: ReadonlyMap<string, Date | null>,
+  pages: readonly StaticPage[]
 ): MetadataRoute.Sitemap =>
-  STATIC_PAGES.map((page) => ({
+  pages.map((page) => ({
     changeFrequency: page.changeFrequency,
     lastModified: dates.get(page.path) ?? undefined,
     priority: page.priority,
@@ -237,16 +256,31 @@ const projectEntries = (
 const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
   const origin = await siteOrigin();
 
-  const [posts, microPosts, diary, taxonomy, albums, projects, profile] =
-    await Promise.all([
-      loadAllPosts(),
-      loadAllMicroPosts(),
-      loadAllDiaryEntries(),
-      serverCall.taxonomy.overview(),
-      loadAlbums(),
-      loadAllProjects(),
-      loadSiteProfile(),
-    ]);
+  const [
+    posts,
+    microPosts,
+    diary,
+    taxonomy,
+    albums,
+    projects,
+    profile,
+    changelog,
+  ] = await Promise.all([
+    loadAllPosts(),
+    loadAllMicroPosts(),
+    loadAllDiaryEntries(),
+    serverCall.taxonomy.overview(),
+    loadAlbums(),
+    loadAllProjects(),
+    loadSiteProfile(),
+    serverCall.content.changelog.list({ page: 1, pageSize: 1 }),
+  ]);
+
+  const available = {
+    changelog: changelog.total > 0,
+    diary: diary.length > 0,
+    notes: microPosts.length > 0,
+  };
 
   const siteUpdated = profile?.updatedAt ?? null;
 
@@ -303,7 +337,11 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
   ]);
 
   return [
-    ...staticEntries(origin, staticDates),
+    ...staticEntries(
+      origin,
+      staticDates,
+      filterAvailablePages(STATIC_PAGES, available)
+    ),
     ...docEntries(origin),
     ...postEntries(origin, posts),
     ...microNoteEntries(origin, microPosts),
