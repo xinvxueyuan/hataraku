@@ -347,15 +347,10 @@ if [[ ! -f "$REL/apps/web/server.js" ]]; then
   exit 1
 fi
 
+# The upload step marks the image cache directories group-writable; this symbolic mode preserves
+# those write bits, and recursive chgrp/chmod never follow symlinks planted in the release tree.
 chgrp -R "$SERVICE_USER" "$REL"
 chmod -R g+rX,o-rwx "$REL"
-
-# The image optimizer caches resized images under .next/cache at runtime; the release tree is
-# read-only to the service user, so create the cache directory with group write and setgid.
-install -d -g "$SERVICE_USER" -m 2770 \
-  "$REL/apps/web/.next" \
-  "$REL/apps/web/.next/cache" \
-  "$REL/apps/web/.next/cache/images"
 
 # Migrate before switching current: a failed migration leaves the old release serving traffic.
 # Releases packaged before the runner existed are switched without migrations, so rollback works.

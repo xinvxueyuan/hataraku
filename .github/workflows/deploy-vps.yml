@@ -130,7 +130,7 @@ jobs:
         run: |
           set -euo pipefail
           if ! ssh -o HostKeyAlias=hataraku-vps "$VPS_USER@$VPS_HOST" \
-            "grep -q '/REVISION' /usr/local/bin/hataraku-deploy && grep -Fq 'prune_releases || true' /usr/local/bin/hataraku-deploy && grep -Fq 'backup_database || exit 1' /usr/local/bin/hataraku-deploy && grep -Fq 'verify_backup \"\$backup\"' /usr/local/bin/hataraku-deploy && grep -Fq '.next/cache/images' /usr/local/bin/hataraku-deploy && grep -q '^# launcher-version: 4' /usr/local/bin/hataraku-deploy"; then
+            "grep -q '/REVISION' /usr/local/bin/hataraku-deploy && grep -Fq 'prune_releases || true' /usr/local/bin/hataraku-deploy && grep -Fq 'backup_database || exit 1' /usr/local/bin/hataraku-deploy && grep -Fq 'verify_backup \"\$backup\"' /usr/local/bin/hataraku-deploy && grep -q '^# launcher-version: 4' /usr/local/bin/hataraku-deploy"; then
             echo "the installed launcher is stale; reinstall scripts/hataraku-deploy as root" >&2
             exit 1
           fi
@@ -143,7 +143,7 @@ jobs:
           set -euo pipefail
           ssh -o HostKeyAlias=hataraku-vps "$VPS_USER@$VPS_HOST" "mkdir -p /srv/hataraku/releases/$SHA"
           rsync -az -e "ssh -o HostKeyAlias=hataraku-vps" release.tgz "$VPS_USER@$VPS_HOST:/srv/hataraku/releases/$SHA/"
-          ssh -o HostKeyAlias=hataraku-vps "$VPS_USER@$VPS_HOST" "cd /srv/hataraku/releases/$SHA && tar -xzf release.tgz"
+          ssh -o HostKeyAlias=hataraku-vps "$VPS_USER@$VPS_HOST" "cd /srv/hataraku/releases/$SHA && tar -xzf release.tgz && mkdir -p apps/web/.next/cache/images && chmod 775 apps/web/.next apps/web/.next/cache apps/web/.next/cache/images"
           ssh -o HostKeyAlias=hataraku-vps "$VPS_USER@$VPS_HOST" "sudo /usr/local/bin/hataraku-deploy $SHA"
 
   smoke:
