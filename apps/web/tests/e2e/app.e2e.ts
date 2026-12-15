@@ -148,13 +148,13 @@ test("public pages carry the baseline security headers", async () => {
       path,
     });
 
-    const tags = [...document.matchAll(/<script\b[^>]*>/gu)].map(
+    const tags = [...document.matchAll(/<script\b[^>]*>/giu)].map(
       (match) => match[0]
     );
 
     const scripts = tags.map((tag) => ({
-      inline: !/\bsrc=/u.test(tag),
-      nonce: /\bnonce="(?<nonce>[^"]+)"/u.exec(tag)?.groups?.nonce,
+      inline: !/\bsrc=/iu.test(tag),
+      nonce: /\bnonce="(?<nonce>[^"]+)"/iu.exec(tag)?.groups?.nonce,
     }));
 
     expect({
