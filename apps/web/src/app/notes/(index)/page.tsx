@@ -27,13 +27,16 @@ import { serverCall } from "#src/server/query.ts";
  */
 
 export const generateMetadata = async () => {
-  const metadata = await pageMetadata({
-    description: "短句、代码片段、对话与音乐组成的碎片流。",
-    path: "/notes",
-    title: "微言",
-  });
+  const [metadata, latest] = await Promise.all([
+    pageMetadata({
+      description: "短句、代码片段、对话与音乐组成的碎片流。",
+      path: "/notes",
+      title: "微言",
+    }),
+    serverCall.content.micro.list({ page: 1, pageSize: 1 }),
+  ]);
 
-  return {
+  const result = {
     ...metadata,
     alternates: {
       ...metadata.alternates,
@@ -43,6 +46,10 @@ export const generateMetadata = async () => {
       },
     },
   };
+
+  return latest.total === 0
+    ? { ...result, robots: { follow: true, index: false } }
+    : result;
 };
 
 const PAGE_SIZE = 10;
