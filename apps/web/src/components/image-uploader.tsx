@@ -24,6 +24,7 @@ type UploadPrefix = NonNullable<
 >["prefix"];
 
 interface UploadTicket {
+  cacheControl: string;
   contentType: string;
   key: string;
   uploadUrl: string;
@@ -61,7 +62,10 @@ const putFile = async (
   try {
     const response = await fetch(ticket.uploadUrl, {
       body: file,
-      headers: { "Content-Type": ticket.contentType },
+      headers: {
+        "Cache-Control": ticket.cacheControl,
+        "Content-Type": ticket.contentType,
+      },
       method: "PUT",
     });
 

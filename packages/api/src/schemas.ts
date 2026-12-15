@@ -849,6 +849,7 @@ export const adminPostStatsSchema = z.object({
 /* -------------------------------------------------------------------------- */
 
 export const uploadTicketSchema = z.object({
+  cacheControl: z.string(),
   contentType: z.string(),
   expiresIn: z.int(),
   key: z.string(),
