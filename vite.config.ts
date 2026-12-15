@@ -109,6 +109,9 @@ export default defineConfig({
           env: loadEnv("test", `${import.meta.dirname}/apps/server`, ""),
           include: ["packages/api/tests/integration/**/*.test.ts"],
           name: "integration",
+          // These cases create databases and run real sign-ups against PostgreSQL; a loaded
+          // runner can push one case past Vitest's five-second default without a logic failure.
+          testTimeout: 15_000,
         },
       },
       {
