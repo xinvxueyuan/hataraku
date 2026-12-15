@@ -1,5 +1,5 @@
 /**
- * A conservative reading-time estimate for posts that predate the `readingMinutes` column.
+ * A conservative reading-time estimate for a post body.
  *
  * Chinese characters are counted individually at 400 per minute; Latin words at 200 per minute.
  * The markdown syntax stays in the count on purpose: it is a small, consistent overestimate, and a

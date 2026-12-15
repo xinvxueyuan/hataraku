@@ -100,6 +100,22 @@ describe("posts write path", () => {
     ).resolves.toMatchObject({ bodyMd });
   });
 
+  it("computes reading time on create and recomputes it when the body changes", async () => {
+    const owner = await signUp();
+    const post = draft();
+    const created = await owner.posts.create({ ...post, status: "published" });
+
+    await expect(
+      anonymous.posts.byRef({ segment: post.slug ?? "" })
+    ).resolves.toMatchObject({ readingMinutes: 1 });
+
+    await owner.posts.update({ bodyMd: "字".repeat(401), id: created.id });
+
+    await expect(
+      anonymous.posts.byRef({ segment: post.slug ?? "" })
+    ).resolves.toMatchObject({ readingMinutes: 2 });
+  });
+
   it.each([
     ["{process.env.BETTER_AUTH_SECRET}", "process access"],
     ["<script>alert(1)</script>", "script tags"],

@@ -10,7 +10,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./mdx-guard": "./src/mdx-guard.ts",
-    "./plain-text": "./src/search/plain-text.ts"
+    "./plain-text": "./src/search/plain-text.ts",
+    "./reading-time": "./src/reading-time.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "catalog:",

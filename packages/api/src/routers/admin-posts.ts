@@ -12,6 +12,7 @@ import { assertStorableBody } from "#src/mdx-guard.ts";
 import { writeRoute } from "#src/openapi-public.ts";
 import { paginate } from "#src/pagination.ts";
 import { adminProcedure, writeProcedure } from "#src/procedures.ts";
+import { estimateReadingMinutes } from "#src/reading-time.ts";
 import {
   adminPostDetailSchema,
   adminPostStatsSchema,
@@ -342,6 +343,7 @@ export const adminPostsRouter = {
           coverKey: input.coverKey,
           description: input.description,
           featured: input.featured,
+          readingMinutes: estimateReadingMinutes(input.bodyMd),
           slug: input.slug,
           slugOnly: input.slugOnly,
           title: input.title,
@@ -493,6 +495,10 @@ export const adminPostsRouter = {
 
       const { row, slugs } = await context.db.transaction(async (tx) => {
         const stored: Partial<NewPost> = { ...changes, updatedAt: new Date() };
+
+        if (changes.bodyMd !== undefined) {
+          stored.readingMinutes = estimateReadingMinutes(changes.bodyMd);
+        }
 
         if (featured !== undefined) {
           stored.featured = featured;
