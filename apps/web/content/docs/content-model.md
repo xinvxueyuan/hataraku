@@ -33,4 +33,4 @@ updatedAt: 2026-12-15
 
 RSS 与 Atom 携带全文：正文复用同一套 `:::` 提示块扫描，转成带标签的引用块后由 Markdown 管线渲染为 HTML；作者 HTML 经 `rehype-raw` 解析并由 GitHub sanitize 规则清理，相对链接按文章 URL 绝对化。JSON Feed 带最多 4000 字的纯文本正文，`summary` 是描述或 240 字摘要；`llms.txt` / `llms-full.txt` 面向机器阅读。
 
-Sitemap 的 `lastmod` 按页面自身内容计算：首页与「关于」包含站点资料更新时间，其余没有内容时间的页面留空；分类与标签取各自最新文章。
+Sitemap 的 `lastmod` 按页面自身内容计算：首页与「关于」包含站点资料更新时间，其余没有内容时间的页面留空；分类与标签取各自最新文章。尚未有内容的「微言」「日记」「更新日志」不进入 sitemap，页面本身输出 `noindex, follow`，发布第一条内容后自动恢复。
