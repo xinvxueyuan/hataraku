@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { estimateReadingMinutes } from "./reading-time.ts";
+import { estimateReadingMinutes, readingMinutesFor } from "./reading-time.ts";
 
 describe(estimateReadingMinutes, () => {
   it("counts Chinese characters at 400 per minute", () => {
@@ -18,5 +18,18 @@ describe(estimateReadingMinutes, () => {
       estimateReadingMinutes(`${"字".repeat(400)} ${"word ".repeat(200)}`)
     ).toBe(2);
     expect(estimateReadingMinutes("")).toBe(1);
+  });
+});
+
+describe(readingMinutesFor, () => {
+  it("returns null for a missing, blank or structural-only body", () => {
+    expect(readingMinutesFor(null)).toBeNull();
+    expect(readingMinutesFor("   \n")).toBeNull();
+    expect(readingMinutesFor("---\n\n```\n```\n")).toBeNull();
+  });
+
+  it("returns the estimate once there is countable content", () => {
+    expect(readingMinutesFor("字".repeat(401))).toBe(2);
+    expect(readingMinutesFor("word")).toBe(1);
   });
 });

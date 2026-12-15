@@ -10,9 +10,31 @@ const CJK_CHARACTER =
 
 const LATIN_WORD = /[A-Za-z0-9]+/gu;
 
+const counts = (markdown: string) => ({
+  cjk: markdown.match(CJK_CHARACTER)?.length ?? 0,
+  words: markdown.match(LATIN_WORD)?.length ?? 0,
+});
+
 export const estimateReadingMinutes = (markdown: string): number => {
-  const cjk = markdown.match(CJK_CHARACTER)?.length ?? 0;
-  const words = markdown.match(LATIN_WORD)?.length ?? 0;
+  const { cjk, words } = counts(markdown);
+
+  return Math.max(1, Math.ceil(cjk / 400 + words / 200));
+};
+
+/**
+ * The stored reading time: null when the body is missing or has nothing countable to read, so an
+ * empty draft does not advertise "1 分钟" and a structural-only body does not invent a duration.
+ */
+export const readingMinutesFor = (markdown: string | null): number | null => {
+  if (markdown === null) {
+    return null;
+  }
+
+  const { cjk, words } = counts(markdown);
+
+  if (cjk === 0 && words === 0) {
+    return null;
+  }
 
   return Math.max(1, Math.ceil(cjk / 400 + words / 200));
 };

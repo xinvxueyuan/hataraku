@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { estimateReadingMinutes } from "@hataraku/api/reading-time";
+import { readingMinutesFor } from "@hataraku/api/reading-time";
 
 import { ArticleToc, ArticleTocMobile } from "#src/components/article-toc.tsx";
 import { contentPath } from "#src/components/content-path.ts";
@@ -310,9 +310,7 @@ const PostPage = async ({ params }: PageProps) => {
   const headings = rendered?.headings ?? [];
   const articleUrl = absoluteUrl(origin, contentPath("/blog", post));
 
-  const readingMinutes =
-    post.readingMinutes ??
-    (post.bodyMd === null ? null : estimateReadingMinutes(post.bodyMd));
+  const readingMinutes = post.readingMinutes ?? readingMinutesFor(post.bodyMd);
 
   const displayPost = { ...post, readingMinutes };
 

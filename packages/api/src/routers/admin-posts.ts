@@ -12,7 +12,7 @@ import { assertStorableBody } from "#src/mdx-guard.ts";
 import { writeRoute } from "#src/openapi-public.ts";
 import { paginate } from "#src/pagination.ts";
 import { adminProcedure, writeProcedure } from "#src/procedures.ts";
-import { estimateReadingMinutes } from "#src/reading-time.ts";
+import { readingMinutesFor } from "#src/reading-time.ts";
 import {
   adminPostDetailSchema,
   adminPostStatsSchema,
@@ -343,7 +343,7 @@ export const adminPostsRouter = {
           coverKey: input.coverKey,
           description: input.description,
           featured: input.featured,
-          readingMinutes: estimateReadingMinutes(input.bodyMd),
+          readingMinutes: readingMinutesFor(input.bodyMd),
           slug: input.slug,
           slugOnly: input.slugOnly,
           title: input.title,
@@ -387,9 +387,13 @@ export const adminPostsRouter = {
     .handler(async ({ context, input }) => {
       const existing = await findPost(context.db, input.id);
 
+      const readingMinutes =
+        existing.readingMinutes ?? readingMinutesFor(existing.bodyMd);
+
       const [row] = await context.db
         .update(posts)
         .set({
+          readingMinutes,
           ...statusFields("published", existing.publishedAt),
           updatedAt: new Date(),
         })
@@ -496,8 +500,10 @@ export const adminPostsRouter = {
       const { row, slugs } = await context.db.transaction(async (tx) => {
         const stored: Partial<NewPost> = { ...changes, updatedAt: new Date() };
 
-        if (changes.bodyMd !== undefined) {
-          stored.readingMinutes = estimateReadingMinutes(changes.bodyMd);
+        if (changes.bodyMd !== undefined || existing.readingMinutes === null) {
+          stored.readingMinutes = readingMinutesFor(
+            changes.bodyMd ?? existing.bodyMd
+          );
         }
 
         if (featured !== undefined) {
