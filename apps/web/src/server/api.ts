@@ -57,6 +57,25 @@ const SCALAR_SCRIPT_SRC =
 const SCALAR_SCRIPT_INTEGRITY =
   "sha384-EqxZbpc6fWzLoOtNJjm24j61zNQ6Rx5036TDFn84mI+ScgpUOYBghjuYMGddOviy";
 
+/** The inline boot script, hashed so script-src stays free of 'unsafe-inline'. */
+const SCALAR_BOOT_SCRIPT = `\n      Scalar.createApiReference("#app", { url: "${PUBLIC_SPEC_PATH}" });\n    `;
+
+const SCALAR_BOOT_SCRIPT_HASH =
+  "sha256-5641wCh1Df1JCNCuU0JlC3cQzhJGA+dseId7bfnTz6Q=";
+
+const SCALAR_CSP = [
+  "default-src 'self'",
+  `script-src 'self' https://cdn.jsdelivr.net ${SCALAR_BOOT_SCRIPT_HASH}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+].join("; ");
+
 const logServerError = (cause: unknown) => {
   if (!(cause instanceof ORPCError) || cause.status >= 500) {
     console.error(cause);
@@ -179,9 +198,7 @@ const docsHtml = (title: string): string =>
     "      </main>",
     "    </div>",
     `    <script src="${SCALAR_SCRIPT_SRC}" integrity="${SCALAR_SCRIPT_INTEGRITY}" crossorigin="anonymous" referrerpolicy="no-referrer"></script>`,
-    "    <script>",
-    `      Scalar.createApiReference("#app", { url: "${PUBLIC_SPEC_PATH}" });`,
-    "    </script>",
+    `    <script>${SCALAR_BOOT_SCRIPT}</script>`,
     "  </body>",
     "</html>",
   ].join("\n");
@@ -240,6 +257,7 @@ const documentationResponse = async (
   }
 
   headers.set("content-type", "text/html; charset=utf-8");
+  headers.set("content-security-policy", SCALAR_CSP);
 
   return new Response(
     request.method === "HEAD" ? null : docsHtml("夜行栈 API 参考"),
