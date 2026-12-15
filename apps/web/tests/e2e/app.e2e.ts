@@ -515,7 +515,7 @@ test("the XML feeds carry rendered article HTML", async () => {
 
   await client.posts.create({
     bodyMd:
-      "    const x = 1;\n\n**粗体** 与 `code_identifier`。[站内](/blog/40) [相对](../about?feed=1)\n\n:::note 提示标题\n提示内容\n:::",
+      "    const x = 1;\n\n**粗体** 与 `code_identifier`。[站内](/blog/archive) [相对](../about?feed=1)\n\n:::note 提示标题\n提示内容\n:::",
     publishedAt: "2026-12-15",
     status: "published",
     title,
@@ -543,7 +543,7 @@ test("the XML feeds carry rendered article HTML", async () => {
     code: includesText(rssItem, "&lt;code&gt;code_identifier&lt;/code&gt;"),
     indentedCode: includesText(rssItem, "const x = 1;"),
     rawMarkdown: includesText(rssItem, "**粗体**"),
-    relativeLink: includesText(rssItem, `${e2eBaseURL}/blog/40`),
+    relativeLink: includesText(rssItem, `${e2eBaseURL}/blog/archive`),
     title: includesText(rssItem, "提示标题"),
   }).toEqual({
     atomHtml: true,
