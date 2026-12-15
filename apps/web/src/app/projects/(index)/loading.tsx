@@ -7,6 +7,9 @@ const PROJECT_CARDS = [0, 1, 2, 3] as const;
  *
  * The cards are a 16:9 cover, a title row with two badges, a description, and a link row — the exact
  * four bands the shelf card renders in two columns.
+ *
+ * The `(index)` group scopes this boundary to the shelf: a `loading.tsx` above the detail routes
+ * would commit a 200 response before `notFound()` can answer 404.
  */
 const Loading = () => (
   <div

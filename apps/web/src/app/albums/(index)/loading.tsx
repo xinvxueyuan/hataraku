@@ -5,6 +5,9 @@ const ALBUM_CARDS = [0, 1, 2, 3] as const;
 /**
  * Album shelf skeleton. The cover is 16:9 and the card is a link with no border radius of its own —
  * the same frame the album list draws.
+ *
+ * The `(index)` group scopes this boundary to the shelf: a `loading.tsx` above the detail routes
+ * would commit a 200 response before `notFound()` can answer 404.
  */
 const Loading = () => (
   <div

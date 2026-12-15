@@ -7,6 +7,9 @@ const ROWS = [0, 1, 2, 3, 4] as const;
  *
  * The rows keep the date rail, the lead-story cover on every viewport, and the one/two-line title
  * split the real list renders, so resolving the stream does not move the content below it.
+ *
+ * The `(index)` group scopes this boundary to the list: a `loading.tsx` above the detail routes
+ * would commit a 200 response before `notFound()` can answer 404.
  */
 const Loading = () => (
   <div

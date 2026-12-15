@@ -1,5 +1,9 @@
 import { ContentFrame } from "#src/components/content-frame.tsx";
 
+/**
+ * Diary list skeleton. The `(index)` group scopes this boundary to the list: a `loading.tsx` above
+ * the detail routes would commit a 200 response before `notFound()` can answer 404.
+ */
 const DiaryLoading = () => (
   <ContentFrame>
     <div

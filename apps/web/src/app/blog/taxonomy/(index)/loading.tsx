@@ -6,6 +6,9 @@ const TAGS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 /**
  * Taxonomy index skeleton: two category cards per row on a wide screen, a wrapped run of tag pills
  * below — the same two shapes the page renders.
+ *
+ * The `(index)` group scopes this boundary to the index: a `loading.tsx` above the detail routes
+ * would commit a 200 response before `notFound()` can answer 404.
  */
 const Loading = () => (
   <div

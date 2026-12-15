@@ -7,6 +7,9 @@ const NOTE_CARDS = [0, 1, 2, 3] as const;
  *
  * Each card is the bordered block the feed renders: a date-and-type header row, a short body, and a
  * tag run. The cards keep the 1rem gap and the 1rem padding of the real entry.
+ *
+ * The `(index)` group scopes this boundary to the list: a `loading.tsx` above the detail routes
+ * would commit a 200 response before `notFound()` can answer 404.
  */
 const Loading = () => (
   <div
