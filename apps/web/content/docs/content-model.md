@@ -3,7 +3,7 @@ title: 内容模型
 description: 文章存在数据库里，文档存在于版本控制里，两者为什么不同。
 order: 2
 section: 架构
-updatedAt: 2026-10-20
+updatedAt: 2026-12-15
 ---
 
 ## 文章在 Postgres
@@ -28,3 +28,9 @@ updatedAt: 2026-10-20
 微言存在 `micro_posts`，正文是纯文本，所以按作者输入的换行原样显示，不经过 MDX。它有自己的标签页 `/notes/tag/<tag>`，因为微言标签是行上的数组，不属于文章的标签表。
 
 相册与照片在 `albums` / `album_photos`，详情见[「相册与照片」](/docs/media)。
+
+## 订阅与机器端点
+
+RSS 与 Atom 携带全文：正文复用同一套 `:::` 提示块扫描，转成带标签的引用块后由 Markdown 管线渲染为 HTML；作者 HTML 经 `rehype-raw` 解析并由 GitHub sanitize 规则清理，相对链接按文章 URL 绝对化。JSON Feed 带最多 4000 字的纯文本正文，`summary` 是描述或 240 字摘要；`llms.txt` / `llms-full.txt` 面向机器阅读。
+
+Sitemap 的 `lastmod` 按页面自身内容计算：首页与「关于」包含站点资料更新时间，其余没有内容时间的页面留空；分类与标签取各自最新文章。
