@@ -35,6 +35,7 @@ const Loading = () => (
               <div className="flex gap-2 sm:flex-col">
                 <div className="bg-muted h-3 w-24 rounded-md motion-safe:animate-pulse" />
                 <div className="bg-muted/60 h-3 w-14 rounded-md motion-safe:animate-pulse" />
+                <div className="bg-muted/60 h-3 w-12 rounded-md motion-safe:animate-pulse" />
               </div>
               <div
                 className={

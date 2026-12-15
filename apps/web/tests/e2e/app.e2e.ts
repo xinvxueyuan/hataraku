@@ -1843,6 +1843,21 @@ test("a newly published article shows its computed reading time on the home page
     }, title);
 
     expect(rowText).toContain("2 分钟");
+
+    await visit(browser, "/blog");
+
+    const listRowText = await browser.evaluate((wantedTitle) => {
+      const articles = [
+        ...document.querySelectorAll('[data-slot="article-list"] article'),
+      ];
+
+      return (
+        articles.find((article) => article.textContent?.includes(wantedTitle))
+          ?.textContent ?? null
+      );
+    }, title);
+
+    expect(listRowText).toContain("2 分钟");
   } finally {
     await client.posts.remove({ id: created.id });
   }

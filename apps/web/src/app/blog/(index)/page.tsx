@@ -223,6 +223,11 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                         {dateFormatter.format(post.publishedAt)}
                       </time>
                     )}
+                    {post.readingMinutes === null ? null : (
+                      <span className="tabular-nums">
+                        {post.readingMinutes} 分钟
+                      </span>
+                    )}
                     <span>{isLead ? "最近更新" : "文章"}</span>
                   </div>
                   <div
