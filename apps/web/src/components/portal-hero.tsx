@@ -226,16 +226,12 @@ export const PortalHero = ({
       <div className="motion-rise motion-rise-2 flex min-w-0 flex-col gap-6 lg:border-l lg:pl-8">
         <div className="flex flex-col gap-7">
           <RecentWriting posts={recentWriting} />
-          <Feature
-            href={notes?.href ?? "/notes"}
-            label="最近微言"
-            latest={notes?.latest ?? null}
-          />
-          <Feature
-            href={docs?.href ?? "/docs"}
-            label="最近文档"
-            latest={docs?.latest ?? null}
-          />
+          {notes === undefined ? null : (
+            <Feature href={notes.href} label="最近微言" latest={notes.latest} />
+          )}
+          {docs === undefined ? null : (
+            <Feature href={docs.href} label="最近文档" latest={docs.latest} />
+          )}
         </div>
       </div>
     </section>
