@@ -1895,6 +1895,29 @@ test("an owner adds a skill that appears on the skills shelf", async ({
   await expect(screen.getByText("熟练")).toBeVisible();
 });
 
+test("an unrated skill omits the zero proficiency meter", async ({
+  browser,
+}) => {
+  const { client } = await signUp();
+  const name = `E2E 未评级技能 ${Date.now()}`;
+
+  await client.content.skills.create({ category: "backend", name });
+
+  await visit(browser, "/toolbox/skills");
+
+  const text = await browser.evaluate((skillName) => {
+    const rows = [...document.querySelectorAll('[data-slot="skill-list"] li')];
+
+    return (
+      rows.find((row) => row.textContent?.includes(skillName))?.textContent ??
+      null
+    );
+  }, name);
+
+  expect(text).toContain(name);
+  expect(text).not.toContain("熟练度");
+});
+
 test("an owner adds a friend that appears on the friends shelf", async ({
   browser,
   screen,
