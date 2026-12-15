@@ -747,7 +747,13 @@ test("the web app manifest names the site and its icon", async () => {
   const manifest = z
     .object({
       display: z.string(),
-      icons: z.array(z.object({ src: z.string(), type: z.string() })),
+      icons: z.array(
+        z.object({
+          purpose: z.string().optional(),
+          src: z.string(),
+          type: z.string(),
+        })
+      ),
       id: z.string(),
       name: z.string(),
       shortcuts: z.array(z.object({ url: z.string() })),
@@ -763,9 +769,15 @@ test("the web app manifest names the site and its icon", async () => {
     id: "/",
   });
   expect(manifest.start_url).toBe("/");
-  expect(
-    manifest.icons.some((icon) => icon.src === "/icons/icon-512.png")
-  ).toBeTruthy();
+  expect({
+    maskable: manifest.icons.some(
+      (icon) =>
+        icon.purpose === "maskable" && icon.src === "/icons/icon-512.png"
+    ),
+    png: manifest.icons.some(
+      (icon) => icon.purpose === "any" && icon.src === "/icons/icon-512.png"
+    ),
+  }).toEqual({ maskable: true, png: true });
   expect(manifest.shortcuts.map((shortcut) => shortcut.url)).toEqual([
     "/blog",
     "/notes",
