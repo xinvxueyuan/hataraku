@@ -309,6 +309,18 @@ test("the change-password redirect stays on the public origin", async () => {
   );
 });
 
+test("the settings root redirects to the dashboard", async () => {
+  const { cookie } = await signUp();
+
+  const response = await fetch(`${e2eBaseURL}/settings`, {
+    headers: { cookie },
+    redirect: "manual",
+  });
+
+  expect(response.status).toBe(307);
+  expect(response.headers.get("location")).toMatch(/\/settings\/admin$/u);
+});
+
 test("the OpenAPI document publishes the token-write contract", async () => {
   const response = await fetch(`${e2eBaseURL}/api/openapi.json`);
   const payload: unknown = await response.json();
