@@ -1,7 +1,11 @@
+import { redirect } from "next/navigation";
+
 /**
- * The settings layout redirects the section root before this page can enter its suspense boundary,
- * so the route needs a page to match but never renders here.
+ * The settings section has no index of its own. This segment deliberately has no loading boundary,
+ * so the redirect is answered with a 307 before anything streams.
  */
-const SettingsIndex = () => null;
+const SettingsIndex = () => {
+  redirect("/settings/admin");
+};
 
 export default SettingsIndex;
