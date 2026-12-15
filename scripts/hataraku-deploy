@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# launcher-version: 3
+# launcher-version: 4
 # /usr/local/bin/hataraku-deploy <sha>
 #
 # Trusted root launcher, installed once from this file. The deploy user uploads and extracts a
@@ -347,6 +347,8 @@ if [[ ! -f "$REL/apps/web/server.js" ]]; then
   exit 1
 fi
 
+# The upload step marks the image cache directories group-writable; this symbolic mode preserves
+# those write bits, and recursive chgrp/chmod never follow symlinks planted in the release tree.
 chgrp -R "$SERVICE_USER" "$REL"
 chmod -R g+rX,o-rwx "$REL"
 
