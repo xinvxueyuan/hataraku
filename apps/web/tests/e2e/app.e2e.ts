@@ -273,6 +273,17 @@ test("the API reference page falls back to documentation links", async () => {
   expect(html).toContain('href="/api/openapi.json"');
 });
 
+test("the change-password redirect stays on the public origin", async () => {
+  const response = await fetch(`${e2eBaseURL}/.well-known/change-password`, {
+    redirect: "manual",
+  });
+
+  expect(response.status).toBe(308);
+  expect(response.headers.get("location")).toBe(
+    `${e2eBaseURL}/settings/password`
+  );
+});
+
 test("the OpenAPI document publishes the token-write contract", async () => {
   const response = await fetch(`${e2eBaseURL}/api/openapi.json`);
   const payload: unknown = await response.json();
