@@ -41,7 +41,7 @@ export const UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
 /** A presigned URL is short-lived on purpose: the browser starts the PUT immediately after asking. */
 const UPLOAD_URL_TTL_SECONDS = 600;
 
-/** Keys carry a timestamp and random suffix and are never overwritten, so public caching is safe. */
+/** Keys carry a timestamp and random suffix, so an upload does not target an existing key. */
 const UPLOAD_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 /** Object prefixes, one per content surface. Mirrors the keys the migrated rows already carry. */
