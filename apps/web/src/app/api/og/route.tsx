@@ -26,7 +26,7 @@ export const runtime = "nodejs";
 const SIZE = { height: 630, width: 1200 };
 const FONT_FAMILY = "OgCJK";
 const MAX_TITLE = 80;
-const MAX_DESCRIPTION = 110;
+const MAX_DESCRIPTION = 84;
 const MAX_CATEGORY = 20;
 const ACCENT = "#6d78ff";
 const ACCENT_TEXT = "#9aa3ff";
@@ -36,8 +36,13 @@ const ACCENT_GLOW_DEEP = "rgba(72, 58, 168, 0.12)";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
 const segmenter = new Intl.Segmenter("zh-CN", { granularity: "grapheme" });
 
-/** Query text is untrusted: drop control characters and tag delimiters, then clamp by characters. */
-const clamp = (raw: string | null, max: number): string => {
+/**
+ * Query text is untrusted: drop control characters and tag delimiters, then clamp by characters.
+ *
+ * A truncated title or description keeps the ellipsis inside the budget, so the card says it is a
+ * teaser instead of ending mid-word.
+ */
+const clamp = (raw: string | null, max: number, ellipsis = false): string => {
   if (raw === null) {
     return "";
   }
@@ -49,7 +54,16 @@ const clamp = (raw: string | null, max: number): string => {
 
   const graphemes = [...segmenter.segment(cleaned)].map((part) => part.segment);
 
-  return graphemes.slice(0, max).join("").trim();
+  if (graphemes.length <= max) {
+    return graphemes.join("").trim();
+  }
+
+  return ellipsis
+    ? `${graphemes
+        .slice(0, max - 1)
+        .join("")
+        .trimEnd()}…`
+    : graphemes.slice(0, max).join("").trim();
 };
 
 /** ImageResponse wants an ArrayBuffer; a Buffer can share a larger slab, so copy its exact range. */
@@ -64,6 +78,10 @@ const toArrayBuffer = (bytes: Buffer): ArrayBuffer => {
 const OG_FONT_DATA = toArrayBuffer(OG_FONT);
 
 const sizeForTitle = (length: number): number => {
+  if (length > 64) {
+    return 46;
+  }
+
   if (length > 40) {
     return 52;
   }
@@ -73,10 +91,10 @@ const sizeForTitle = (length: number): number => {
 
 const GET = async (request: NextRequest): Promise<Response> => {
   const params = request.nextUrl.searchParams;
-  const title = clamp(params.get("title"), MAX_TITLE) || SITE_TITLE;
+  const title = clamp(params.get("title"), MAX_TITLE, true) || SITE_TITLE;
 
   const description =
-    clamp(params.get("description"), MAX_DESCRIPTION) || SITE_DESCRIPTION;
+    clamp(params.get("description"), MAX_DESCRIPTION, true) || SITE_DESCRIPTION;
 
   const category = clamp(params.get("category"), MAX_CATEGORY);
   const rawDate = clamp(params.get("date"), 10);
@@ -208,6 +226,8 @@ const GET = async (request: NextRequest): Promise<Response> => {
           display: "flex",
           flexDirection: "column",
           marginTop: "20px",
+          maxHeight: "400px",
+          overflow: "hidden",
           paddingLeft: "30px",
           width: "100%",
         }}
@@ -232,6 +252,7 @@ const GET = async (request: NextRequest): Promise<Response> => {
             fontSize: "24px",
             lineHeight: 1.45,
             marginTop: "20px",
+            overflow: "hidden",
           }}
         >
           {description}
