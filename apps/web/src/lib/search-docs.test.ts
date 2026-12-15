@@ -105,6 +105,38 @@ describe(searchDocs, () => {
     expect(hit?.snippet).not.toContain("_");
   });
 
+  it("renders emphasis across inline code as visible text", () => {
+    const [hit] = searchDocs(
+      [
+        {
+          body: "_use `x` now_ 说明。",
+          slug: "emphasis-code",
+          title: "说明",
+        },
+      ],
+      "说明"
+    );
+
+    expect(hit?.snippet).toContain("use x now");
+    expect(hit?.snippet).not.toContain("_");
+  });
+
+  it("searches admonition labels and bodies", () => {
+    const [hit] = searchDocs(
+      [
+        {
+          body: ":::note 注意标题\n提示内容\n:::\n\n正文说明。",
+          slug: "admonition",
+          title: "说明",
+        },
+      ],
+      "提示内容"
+    );
+
+    expect(hit?.snippet).toContain("提示内容");
+    expect(hit?.snippet).toContain("说明：注意标题");
+  });
+
   it("keeps authored private-use text verbatim", () => {
     const sentinel = "\uE000";
 
