@@ -84,6 +84,7 @@ const GET = async (): Promise<Response> => {
       absoluteUrl(origin, "/")
     )}" rel="alternate" type="text/html" />`,
     `  <id>${escapeXml(absoluteUrl(origin, "/"))}</id>`,
+    `  <icon>${escapeXml(absoluteUrl(origin, "/icons/icon-144.png"))}</icon>`,
   ];
 
   if (newest !== null) {
