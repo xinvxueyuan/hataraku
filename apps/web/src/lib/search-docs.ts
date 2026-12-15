@@ -1,3 +1,7 @@
+import { markdownToPlainText } from "@hataraku/api/plain-text";
+
+import { admonitionsAsBlockquotes } from "#src/lib/markdown/admonitions.ts";
+
 /**
  * A small, deterministic search over the repository docs.
  *
@@ -20,39 +24,24 @@ export interface DocSearchHit {
   title: string;
 }
 
-const cleanProse = (text: string): string =>
-  text
-    .replaceAll("`", "")
-    .replaceAll(/^\s{0,3}(?:#{1,6}|>|[-*+]|\d+\.)\s+/gmu, "")
-    .replaceAll(
-      /(?<![\p{L}\p{N}])__(?<text>[^_\n]+?)__(?![\p{L}\p{N}])/gu,
-      "$<text>"
-    )
-    .replaceAll(
-      /(?<![\p{L}\p{N}])_(?<text>[^_\n]+?)_(?![\p{L}\p{N}])/gu,
-      "$<text>"
-    )
-    .replaceAll(/[*|]/gu, " ");
+const plainBodies = new WeakMap<SearchableDoc, string>();
 
-const compact = (text: string): string => {
-  const withoutFences = text.replaceAll(/```[\s\S]*?```/gu, " ");
+const plainBodyOf = (doc: SearchableDoc): string => {
+  const cached = plainBodies.get(doc);
 
-  const withoutLinks = withoutFences
-    .replaceAll(/!\[[^\]]*\]\([^)]*\)/gu, " ")
-    .replaceAll(/\[(?<label>[^\]]*)\]\([^)]*\)/gu, "$<label>");
+  if (cached !== undefined) {
+    return cached;
+  }
 
-  const parts = withoutLinks.split(/(?<code>`[^`]*`)/gu);
+  const plain = markdownToPlainText(admonitionsAsBlockquotes(doc.body));
 
-  const joined = parts
-    .map((part) =>
-      part.length >= 2 && part.startsWith("`") && part.endsWith("`")
-        ? part.slice(1, -1)
-        : cleanProse(part)
-    )
-    .join("");
+  plainBodies.set(doc, plain);
 
-  return joined.replaceAll(/\s+/gu, " ").trim();
+  return plain;
 };
+
+const escapeRegExp = (value: string): string =>
+  value.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
 const SNIPPET_BREAK = /[。！？；：，、\s.!?;:,]/u;
 
@@ -81,30 +70,6 @@ const snippetAround = (
   return `${start > 0 ? "…" : ""}${tail}${truncated ? "…" : ""}`;
 };
 
-const snippetFor = (
-  body: string,
-  needle: string,
-  bodyIndex: number
-): string | undefined => {
-  const compacted = compact(body);
-  const index = compacted.toLowerCase().indexOf(needle);
-
-  if (index !== -1) {
-    return snippetAround(compacted, index, needle.length);
-  }
-
-  if (bodyIndex === -1) {
-    return undefined;
-  }
-
-  const start = Math.max(0, bodyIndex - 40);
-  const end = Math.min(body.length, bodyIndex + needle.length + 90);
-  const text = compact(body.slice(start, end));
-  const truncated = end < body.length;
-
-  return `${start > 0 ? "…" : ""}${truncated ? trimToBreak(text) : text}${truncated ? "…" : ""}`;
-};
-
 export const searchDocs = (
   docs: readonly SearchableDoc[],
   query: string,
@@ -121,7 +86,9 @@ export const searchDocs = (
   for (const doc of docs) {
     const title = doc.title.toLowerCase();
     const description = doc.description?.toLowerCase() ?? "";
-    const bodyIndex = doc.body.toLowerCase().indexOf(needle);
+    const body = plainBodyOf(doc);
+    const bodyMatch = new RegExp(escapeRegExp(needle), "iu").exec(body);
+    const bodyIndex = bodyMatch?.index ?? -1;
     const inTitle = title.includes(needle);
     const inDescription = description.includes(needle);
 
@@ -141,7 +108,10 @@ export const searchDocs = (
       description: doc.description,
       score,
       slug: doc.slug,
-      snippet: snippetFor(doc.body, needle, bodyIndex),
+      snippet:
+        bodyMatch === null
+          ? undefined
+          : snippetAround(body, bodyIndex, bodyMatch[0].length),
       title: doc.title,
     });
   }
