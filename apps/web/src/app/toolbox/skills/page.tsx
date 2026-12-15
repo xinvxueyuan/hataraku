@@ -117,22 +117,24 @@ const SkillsPage = async () => {
                         <span className="text-xs">{skill.levelLabel}</span>
                       )}
                     </span>
-                    <span className="flex items-center gap-1">
-                      <span className="sr-only">
-                        {skill.name} 熟练度 {skill.level}/100
+                    {skill.level > 0 ? (
+                      <span className="flex items-center gap-1">
+                        <span className="sr-only">
+                          {skill.name} 熟练度 {skill.level}/100
+                        </span>
+                        {SKILL_STEPS.map((step) => (
+                          <span
+                            aria-hidden="true"
+                            className={
+                              step <= Math.ceil(skill.level / 20)
+                                ? "bg-primary h-1.5 w-4 rounded-full"
+                                : "bg-muted h-1.5 w-4 rounded-full"
+                            }
+                            key={step}
+                          />
+                        ))}
                       </span>
-                      {SKILL_STEPS.map((step) => (
-                        <span
-                          aria-hidden="true"
-                          className={
-                            step <= Math.ceil(skill.level / 20)
-                              ? "bg-primary h-1.5 w-4 rounded-full"
-                              : "bg-muted h-1.5 w-4 rounded-full"
-                          }
-                          key={step}
-                        />
-                      ))}
-                    </span>
+                    ) : null}
                   </li>
                 ))}
               </ul>
