@@ -3,7 +3,7 @@ title: 发布与部署
 description: 从本地门禁到线上的一次发布，包含构建与验证步骤。
 section: 运维
 order: 20
-updatedAt: 2026-12-14
+updatedAt: 2026-12-15
 ---
 
 ## 发布前
@@ -33,17 +33,19 @@ pnpm run ready
    一次性安装的 `/usr/local/bin/hataraku-deploy <sha>`。它以 `hataraku` 用户应用数据库迁移，
    再切换 `current` 并重启服务；release 内的代码不会以 root 执行。启动器只有在 `/api/health`
    和 `/REVISION` 都与本次 SHA 一致时才接受切换，失败会恢复上一个 release（首次部署没有可恢复的
-   旧版本）。改动启动器后需要用 root 重新安装；工作流会拒绝不认识 `/REVISION` 的旧启动器。
+   旧版本）。改动启动器后需要用 root 重新安装；工作流会拒绝缺少 `/REVISION` 校验、备份校验、
+   发布清理或 `# launcher-version: 3` 标记的旧启动器。
    `/REVISION` 是公开的，SHA 本身已在仓库和部署日志中公开。切换成功后保留 current、上一个
    release 和最新 5 个目录，更旧的会被清理。应用迁移前会先写 gzip `pg_dump` 到
    `/srv/hataraku/backups`，并以 `hataraku` 角色恢复进临时库验证，保留最新 7 份；备份、恢复
    失败或无法验证时则不迁移、不切换。
 4. **smoke**：从 VPS 上由无特权的 `smoke` 用户执行固定命令 `/usr/local/bin/hataraku-smoke`，
-   以公开域名重试健康检查、首页、三套内容 feed、`llms.txt`、manifest、图标与 Turnstile 文档，
-   检查文章列表、文档页与 40 位 `/REVISION`，并核对 `robots.txt` 中的 sitemap。托管 runner
-   的出口会被 Cloudflare 的机器人策略拦截，
-   因此这一步走 VPS 的出口，但仍经过公开域名与 Cloudflare。该用户的 key 只能运行这个命令，
-   没有 sudo 或 release 写权限。
+   以公开域名重试健康检查、OpenAPI 文档、首页、RSS/Atom/JSON 三套 feed、微言与日记 feed、
+   `llms.txt`、manifest、图标与 Turnstile 文档，检查文章列表与文档页的 canonical、40 位
+   `/REVISION` 以及 `robots.txt` 中的 sitemap，并确认 8 个缺失的详情地址（文章、微言、日记、
+   项目、相册、分类、标签、文档）返回 404，而不是 200 的 not-found 页面。托管 runner 的出口
+   会被 Cloudflare 的机器人策略拦截，因此这一步走 VPS 的出口，但仍经过公开域名与 Cloudflare。
+   该用户的 key 只能运行这个命令，没有 sudo 或 release 写权限。
 
 启动器的源码是仓库里的 `scripts/hataraku-deploy`，用 root 安装到 `/usr/local/bin`。没有迁移
 运行器的旧 release 会跳过迁移直接切换，因此回滚不受影响。更新启动器需要 root，不随 release 自动生效。
