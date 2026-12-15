@@ -12,6 +12,7 @@ describe(firstValue, () => {
     expect(firstValue(["first", "second"])).toBe("first");
     expect(firstValue("only")).toBe("only");
     expect(firstValue()).toBeUndefined();
+    expect(firstValue([])).toBeUndefined();
   });
 });
 

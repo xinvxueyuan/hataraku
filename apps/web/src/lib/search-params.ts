@@ -7,11 +7,18 @@
  */
 export type SearchParam = string | string[] | undefined;
 
-export const firstValue = (value?: SearchParam): string | undefined =>
-  Array.isArray(value) ? value[0] : value;
+export const firstValue = (value?: SearchParam): string | undefined => {
+  if (!Array.isArray(value)) {
+    return value;
+  }
+
+  // An empty array means the key was present without a value, which reads as absent.
+  return value.length > 0 ? value[0] : undefined;
+};
 
 /** A page number from the URL; anything that is not a positive integer is page 1. */
 export const readPage = (value?: SearchParam): number => {
+  // Number("") is 0, which fails the positive check and lands on page 1.
   const parsed = Number(firstValue(value) ?? "1");
 
   return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
