@@ -130,7 +130,7 @@ jobs:
         run: |
           set -euo pipefail
           if ! ssh -o HostKeyAlias=hataraku-vps "$VPS_USER@$VPS_HOST" \
-            "grep -q '/REVISION' /usr/local/bin/hataraku-deploy && grep -Fq 'prune_releases || true' /usr/local/bin/hataraku-deploy && grep -Fq 'backup_database || exit 1' /usr/local/bin/hataraku-deploy && grep -Fq 'verify_backup \"\$backup\"' /usr/local/bin/hataraku-deploy && grep -q '^# launcher-version: 4' /usr/local/bin/hataraku-deploy"; then
+            "grep -q '/REVISION' /usr/local/bin/hataraku-deploy && grep -Fq 'prune_releases || true' /usr/local/bin/hataraku-deploy && grep -Fq 'backup_database || exit 1' /usr/local/bin/hataraku-deploy && grep -Fq 'verify_backup \"\$backup\"' /usr/local/bin/hataraku-deploy && grep -q '^# launcher-version: 5' /usr/local/bin/hataraku-deploy"; then
             echo "the installed launcher is stale; reinstall scripts/hataraku-deploy as root" >&2
             exit 1
           fi

@@ -204,7 +204,7 @@ switching `current`, and never executes release code as root. It accepts the swi
 `/api/health` and the `/REVISION` marker both match the built SHA, and restores the previous release
 if the new one fails to start (the first deploy has no previous release to restore). Changing the
 launcher requires reinstalling it as root before the next deploy; the workflow rejects a launcher
-without the `/REVISION` check, backup verification, release pruning, and the version-4 marker. The
+without the `/REVISION` check, backup verification, release pruning, and the version-5 marker. The
 upload step creates `apps/web/.next/cache/images` with group write before the launcher changes the
 release group to `hataraku`. The
 marker is public and discloses the deployed SHA, which the

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# launcher-version: 4
+# launcher-version: 5
 # /usr/local/bin/hataraku-deploy <sha>
 #
 # Trusted root launcher, installed once from this file. The deploy user uploads and extracts a
@@ -207,14 +207,6 @@ backup_database() {
     echo "cannot create backup metadata directory" >&2
     return 1
   }
-  chown "$SERVICE_USER:$SERVICE_USER" "$service_dir" || {
-    rm -rf "$service_dir"
-    return 1
-  }
-  chmod 700 "$service_dir" || {
-    rm -rf "$service_dir"
-    return 1
-  }
   service_file="$service_dir/pg_service.conf"
 
   cat > "$service_dir/parse.cjs" <<'NODE'
@@ -255,20 +247,27 @@ const lines = [
 fs.writeFileSync(outFile, `${lines.join("\n")}\n`, { mode: 0o600 });
 NODE
 
+  # Keep the directory root-owned until the parser has written the credential file. Hand over the
+  # file while its directory is still root-owned, and the directory itself last, so the service
+  # user cannot replace the script or swap the file while root chowns or chmods it.
   if ! "$NODE" "$service_dir/parse.cjs" "$ENV_FILE" "$service_file"; then
     echo "could not prepare the database connection" >&2
     rm -rf "$service_dir"
     return 1
   fi
 
-  chown "$SERVICE_USER:$SERVICE_USER" "$service_file" || {
+  if ! chmod 700 "$service_dir" || ! chmod 600 "$service_file"; then
     rm -rf "$service_dir"
     return 1
-  }
-  chmod 600 "$service_file" || {
+  fi
+  if ! chown "$SERVICE_USER:$SERVICE_USER" "$service_file"; then
     rm -rf "$service_dir"
     return 1
-  }
+  fi
+  if ! chown "$SERVICE_USER:$SERVICE_USER" "$service_dir"; then
+    rm -rf "$service_dir"
+    return 1
+  fi
 
   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
   backup="$BACKUP_DIR/${stamp}-${SHA}.sql.gz"
