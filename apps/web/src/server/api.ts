@@ -1,4 +1,6 @@
 import "server-only";
+import { createHash } from "node:crypto";
+
 import { OpenAPIGenerator } from "@orpc/openapi";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { ORPCError, onError } from "@orpc/server";
@@ -57,17 +59,18 @@ const SCALAR_SCRIPT_SRC =
 const SCALAR_SCRIPT_INTEGRITY =
   "sha384-EqxZbpc6fWzLoOtNJjm24j61zNQ6Rx5036TDFn84mI+ScgpUOYBghjuYMGddOviy";
 
-/** The inline boot script, hashed so script-src stays free of 'unsafe-inline'. */
+/** The inline boot script; its hash is derived at load so the policy cannot drift. */
 const SCALAR_BOOT_SCRIPT = `\n      Scalar.createApiReference("#app", { url: "${PUBLIC_SPEC_PATH}" });\n    `;
 
-const SCALAR_BOOT_SCRIPT_HASH =
-  "sha256-5641wCh1Df1JCNCuU0JlC3cQzhJGA+dseId7bfnTz6Q=";
+const SCALAR_BOOT_SCRIPT_HASH = `sha256-${createHash("sha256")
+  .update(SCALAR_BOOT_SCRIPT, "utf-8")
+  .digest("base64")}`;
 
 const SCALAR_CSP = [
   "default-src 'self'",
-  `script-src 'self' https://cdn.jsdelivr.net ${SCALAR_BOOT_SCRIPT_HASH}`,
+  `script-src 'self' ${SCALAR_SCRIPT_SRC} '${SCALAR_BOOT_SCRIPT_HASH}'`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https:",
+  "img-src 'self' data:",
   "font-src 'self' data:",
   "connect-src 'self'",
   "base-uri 'self'",
