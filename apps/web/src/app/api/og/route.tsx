@@ -9,6 +9,14 @@ import {
 } from "#src/components/site.ts";
 
 import { OG_FONT } from "./og-font.ts";
+import {
+  clamp,
+  graphemeCount,
+  MAX_CATEGORY,
+  MAX_DESCRIPTION,
+  MAX_TITLE,
+  sizeForTitle,
+} from "./og-text.ts";
 
 /**
  * /api/og — one share card for every page, 1200×630.
@@ -25,32 +33,19 @@ export const runtime = "nodejs";
 
 const SIZE = { height: 630, width: 1200 };
 const FONT_FAMILY = "OgCJK";
-const MAX_TITLE = 80;
-const MAX_DESCRIPTION = 110;
-const MAX_CATEGORY = 20;
 const ACCENT = "#6d78ff";
 const ACCENT_TEXT = "#9aa3ff";
 const ACCENT_SHADOW = "#3f47b8";
 const ACCENT_GLOW = "rgba(109, 120, 255, 0.13)";
 const ACCENT_GLOW_DEEP = "rgba(72, 58, 168, 0.12)";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
-const segmenter = new Intl.Segmenter("zh-CN", { granularity: "grapheme" });
 
-/** Query text is untrusted: drop control characters and tag delimiters, then clamp by characters. */
-const clamp = (raw: string | null, max: number): string => {
-  if (raw === null) {
-    return "";
-  }
-
-  const cleaned = raw
-    .replaceAll(/[\p{Cc}<>]/gu, " ")
-    .replaceAll(/\s+/gu, " ")
-    .trim();
-
-  const graphemes = [...segmenter.segment(cleaned)].map((part) => part.segment);
-
-  return graphemes.slice(0, max).join("").trim();
-};
+/**
+ * The middle block may use what the padding, the 66px brand row, the footer row and its own 20px
+ * top margin leave inside the fixed card. The clamps keep real content below this, so the cap only
+ * engages when a font metric changes and clipping is preferable to covering the footer.
+ */
+const MIDDLE_MAX_HEIGHT = SIZE.height - 56 * 2 - 66 - 30 - 20;
 
 /** ImageResponse wants an ArrayBuffer; a Buffer can share a larger slab, so copy its exact range. */
 const toArrayBuffer = (bytes: Buffer): ArrayBuffer => {
@@ -63,20 +58,12 @@ const toArrayBuffer = (bytes: Buffer): ArrayBuffer => {
 
 const OG_FONT_DATA = toArrayBuffer(OG_FONT);
 
-const sizeForTitle = (length: number): number => {
-  if (length > 40) {
-    return 52;
-  }
-
-  return length > 26 ? 60 : 70;
-};
-
 const GET = async (request: NextRequest): Promise<Response> => {
   const params = request.nextUrl.searchParams;
-  const title = clamp(params.get("title"), MAX_TITLE) || SITE_TITLE;
+  const title = clamp(params.get("title"), MAX_TITLE, true) || SITE_TITLE;
 
   const description =
-    clamp(params.get("description"), MAX_DESCRIPTION) || SITE_DESCRIPTION;
+    clamp(params.get("description"), MAX_DESCRIPTION, true) || SITE_DESCRIPTION;
 
   const category = clamp(params.get("category"), MAX_CATEGORY);
   const rawDate = clamp(params.get("date"), 10);
@@ -84,7 +71,7 @@ const GET = async (request: NextRequest): Promise<Response> => {
   const origin = await siteOrigin();
   const host = origin.replace(/^https?:\/\//u, "");
   const font = OG_FONT_DATA;
-  const titleSize = sizeForTitle(title.length);
+  const titleSize = sizeForTitle(graphemeCount(title));
 
   return new ImageResponse(
     <div
@@ -208,6 +195,8 @@ const GET = async (request: NextRequest): Promise<Response> => {
           display: "flex",
           flexDirection: "column",
           marginTop: "20px",
+          maxHeight: `${MIDDLE_MAX_HEIGHT}px`,
+          overflow: "hidden",
           paddingLeft: "30px",
           width: "100%",
         }}
