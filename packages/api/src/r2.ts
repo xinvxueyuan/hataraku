@@ -41,6 +41,9 @@ export const UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
 /** A presigned URL is short-lived on purpose: the browser starts the PUT immediately after asking. */
 const UPLOAD_URL_TTL_SECONDS = 600;
 
+/** Keys carry a timestamp and random suffix and are never overwritten, so public caching is safe. */
+const UPLOAD_CACHE_CONTROL = "public, max-age=31536000, immutable";
+
 /** Object prefixes, one per content surface. Mirrors the keys the migrated rows already carry. */
 export const UPLOAD_PREFIXES = [
   "albums",
@@ -82,6 +85,7 @@ export interface UploadPlan {
 }
 
 export interface PresignedUpload {
+  cacheControl: string;
   contentType: string;
   expiresIn: number;
   key: string;
@@ -250,6 +254,7 @@ export const createPresignedUpload = async (
     r2Client(),
     new PutObjectCommand({
       Bucket: bucket,
+      CacheControl: UPLOAD_CACHE_CONTROL,
       ContentLength: plan.size,
       ContentType: plan.contentType,
       Key: plan.key,
@@ -258,6 +263,7 @@ export const createPresignedUpload = async (
   );
 
   return {
+    cacheControl: UPLOAD_CACHE_CONTROL,
     contentType: plan.contentType,
     expiresIn: UPLOAD_URL_TTL_SECONDS,
     key: plan.key,

@@ -233,6 +233,7 @@ describe("uploads.presign", () => {
     );
     expect(ticket.publicUrl).toBe(`${R2_ENV.R2_PUBLIC_BASE_URL}/${ticket.key}`);
     expect(ticket.contentType).toBe("image/webp");
+    expect(ticket.cacheControl).toBe("public, max-age=31536000, immutable");
   });
 
   it("addresses the bucket, the key and a short expiry in the signed URL", async () => {
