@@ -3,7 +3,7 @@ title: 上手
 description: 这个站点由什么组成，以及本地怎么把它跑起来。
 order: 1
 section: 入门
-updatedAt: 2026-12-14
+updatedAt: 2026-12-15
 ---
 
 ## 技术栈
@@ -27,7 +27,9 @@ vp run dev
 Web 在 `http://localhost:3000`，API 服务在 `http://localhost:3001`，API 参考文档在
 `http://localhost:3000/api`。
 
-浏览器只访问 web 应用，它的 `/rpc` 与 `/api` 路由把请求转发给 API 服务，所以会话 cookie 是第一方的。
+浏览器只访问 web 应用：它的 `/rpc` 与 `/api` 路由在进程内直接调用同一套 oRPC 路由、Better Auth
+与数据库，没有额外的 HTTP 跳转，所以会话 cookie 是第一方的。`apps/server` 的独立 Hono 服务
+（`:3001`）供直接调用 API 的客户端使用。
 
 ## 移动端
 
