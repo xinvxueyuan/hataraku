@@ -1821,25 +1821,31 @@ test("a newly published article shows its computed reading time on the home page
   const { client } = await signUp();
   const title = `阅读时长 ${Date.now()}`;
 
-  await client.posts.create({
+  const created = await client.posts.create({
     bodyMd: "字".repeat(401),
     publishedAt: "2099-01-01",
     status: "published",
     title,
   });
 
-  await visit(browser, "/");
+  try {
+    await visit(browser, "/");
 
-  const rowText = await browser.evaluate((wantedTitle) => {
-    const rows = [...document.querySelectorAll('[data-slot="portal-hero"] li')];
+    const rowText = await browser.evaluate((wantedTitle) => {
+      const rows = [
+        ...document.querySelectorAll('[data-slot="portal-hero"] li'),
+      ];
 
-    return (
-      rows.find((row) => row.textContent?.includes(wantedTitle))?.textContent ??
-      null
-    );
-  }, title);
+      return (
+        rows.find((row) => row.textContent?.includes(wantedTitle))
+          ?.textContent ?? null
+      );
+    }, title);
 
-  expect(rowText).toContain("2 分钟");
+    expect(rowText).toContain("2 分钟");
+  } finally {
+    await client.posts.remove({ id: created.id });
+  }
 });
 
 test("an owner adds a timeline entry that appears on the about page", async ({
