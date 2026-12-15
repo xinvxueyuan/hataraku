@@ -23,7 +23,10 @@ import {
   newestDate,
   newestDateByKey,
 } from "#src/lib/content-dates.ts";
-import { filterAvailablePages } from "#src/lib/sitemap-sections.ts";
+import {
+  filterAvailablePages,
+  filterWithPosts,
+} from "#src/lib/sitemap-sections.ts";
 import type { OptionalSection } from "#src/lib/sitemap-sections.ts";
 import { docs } from "#src/server/docs.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -140,18 +143,22 @@ const taxonomyEntries = (
   tagDates: ReadonlyMap<string, Date>
 ): MetadataRoute.Sitemap => {
   const entries: MetadataRoute.Sitemap = [
-    ...taxonomy.categories.map((category): MetadataRoute.Sitemap[number] => ({
-      changeFrequency: "weekly",
-      lastModified: categoryDates.get(category.slug) ?? undefined,
-      priority: 0.5,
-      url: absoluteUrl(origin, `/blog/taxonomy/category/${category.slug}`),
-    })),
-    ...taxonomy.tags.map((tag): MetadataRoute.Sitemap[number] => ({
-      changeFrequency: "weekly",
-      lastModified: tagDates.get(tag.slug) ?? undefined,
-      priority: 0.4,
-      url: absoluteUrl(origin, `/blog/taxonomy/tag/${tag.slug}`),
-    })),
+    ...filterWithPosts(taxonomy.categories).map(
+      (category): MetadataRoute.Sitemap[number] => ({
+        changeFrequency: "weekly",
+        lastModified: categoryDates.get(category.slug) ?? undefined,
+        priority: 0.5,
+        url: absoluteUrl(origin, `/blog/taxonomy/category/${category.slug}`),
+      })
+    ),
+    ...filterWithPosts(taxonomy.tags).map(
+      (tag): MetadataRoute.Sitemap[number] => ({
+        changeFrequency: "weekly",
+        lastModified: tagDates.get(tag.slug) ?? undefined,
+        priority: 0.4,
+        url: absoluteUrl(origin, `/blog/taxonomy/tag/${tag.slug}`),
+      })
+    ),
   ];
 
   return entries;

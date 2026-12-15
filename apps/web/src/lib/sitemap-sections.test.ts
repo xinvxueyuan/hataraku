@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { filterAvailablePages } from "./sitemap-sections.ts";
+import { filterAvailablePages, filterWithPosts } from "./sitemap-sections.ts";
 
 const PAGES = [
   { path: "/" },
@@ -41,5 +41,16 @@ describe(filterAvailablePages, () => {
     });
 
     expect(result).toStrictEqual(PAGES);
+  });
+});
+
+describe(filterWithPosts, () => {
+  it("drops taxonomy rows without published articles", () => {
+    expect(
+      filterWithPosts([
+        { postCount: 0, slug: "guides" },
+        { postCount: 2, slug: "git" },
+      ])
+    ).toStrictEqual([{ postCount: 2, slug: "git" }]);
   });
 });
