@@ -11,9 +11,6 @@ export const metadata: Metadata = {
 };
 
 const OTHER_LINKS = [
-  { description: "短句与碎片", href: "/notes", label: "微言" },
-  { description: "版本与变更", href: "/changelog", label: "更新日志" },
-  { description: "工具、设备、技能与友链", href: "/toolbox", label: "工具箱" },
   { description: "按月份翻文章", href: "/blog/archive", label: "归档" },
   { description: "按主题找文章", href: "/blog/taxonomy", label: "分类" },
 ] as const;
@@ -26,6 +23,8 @@ const HomePage = async () => {
 
   const { modules, recentWriting } = portal;
 
+  // The modules already drop a section with nothing in it; these two are views over the writing
+  // that exists, so they stay regardless of how many other modules are populated.
   const links = [
     ...modules.map(({ count, countUnit, href, label, latest }) => ({
       description: latest?.title ?? `浏览全部${label}`,
@@ -33,11 +32,7 @@ const HomePage = async () => {
       label,
       meta: `${count} ${countUnit}`,
     })),
-    ...OTHER_LINKS.flatMap((link) =>
-      modules.some((entry) => entry.href === link.href)
-        ? []
-        : [{ ...link, meta: undefined }]
-    ),
+    ...OTHER_LINKS.map((link) => ({ ...link, meta: undefined })),
   ];
 
   return (
