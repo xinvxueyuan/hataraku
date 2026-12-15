@@ -19,7 +19,7 @@ interface PostCoverProps {
   title: string;
 }
 
-const hasCover = (coverKey: string | null): boolean =>
+export const hasCover = (coverKey: string | null): boolean =>
   coverKey !== null && coverKey.trim() !== "";
 
 export const PostCover = ({
