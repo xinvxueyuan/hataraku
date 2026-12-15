@@ -1863,6 +1863,87 @@ test("a newly published article shows its computed reading time on the home page
   }
 });
 
+test("the lead article reserves the cover column only when it has a cover", async ({
+  browser,
+}) => {
+  await browser.setViewport({ height: 900, width: 1280 });
+
+  const { client } = await signUp();
+  const stamp = Date.now();
+
+  const measureLead = async (title: string) =>
+    await browser.evaluate((wantedTitle) => {
+      const article = [
+        ...document.querySelectorAll('[data-slot="article-list"] article'),
+      ].find((candidate) => candidate.textContent?.includes(wantedTitle));
+
+      const content = article?.children[1];
+
+      const column =
+        content instanceof HTMLElement ? content.firstElementChild : null;
+
+      if (
+        article === undefined ||
+        !(content instanceof HTMLElement) ||
+        !(column instanceof HTMLElement)
+      ) {
+        return null;
+      }
+
+      return {
+        cover: article.querySelector('[data-slot="post-cover"]') !== null,
+        ratio:
+          column.getBoundingClientRect().width /
+          content.getBoundingClientRect().width,
+      };
+    }, title);
+
+  const plainTitle = `无封面头条 ${stamp}`;
+
+  const plain = await client.posts.create({
+    bodyMd: "无封面文章的正文。",
+    publishedAt: "2099-01-02",
+    status: "published",
+    title: plainTitle,
+  });
+
+  const plainLayout = await (async () => {
+    try {
+      await visit(browser, "/blog");
+
+      return await measureLead(plainTitle);
+    } finally {
+      await client.posts.remove({ id: plain.id });
+    }
+  })();
+
+  expect(plainLayout).toMatchObject({ cover: false });
+  expect(plainLayout?.ratio).toBeGreaterThan(0.95);
+
+  const coveredTitle = `有封面头条 ${stamp}`;
+
+  const covered = await client.posts.create({
+    bodyMd: "有封面文章的正文。",
+    coverKey: "/icons/icon-192.png",
+    publishedAt: "2099-01-02",
+    status: "published",
+    title: coveredTitle,
+  });
+
+  const coveredLayout = await (async () => {
+    try {
+      await visit(browser, "/blog");
+
+      return await measureLead(coveredTitle);
+    } finally {
+      await client.posts.remove({ id: covered.id });
+    }
+  })();
+
+  expect(coveredLayout).toMatchObject({ cover: true });
+  expect(coveredLayout?.ratio).toBeLessThan(0.95);
+});
+
 test("an owner adds a timeline entry that appears on the about page", async ({
   browser,
   screen,

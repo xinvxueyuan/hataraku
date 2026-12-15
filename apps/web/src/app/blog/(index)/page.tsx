@@ -7,7 +7,7 @@ import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
-import { PostCover } from "#src/components/post-cover.tsx";
+import { hasCover, PostCover } from "#src/components/post-cover.tsx";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
@@ -206,6 +206,7 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
             // The newest post leads the list: one larger title and a wider cover give the eye a
             // landing point in an otherwise uniform column.
             const isLead = index === 0;
+            const coveredLead = isLead && hasCover(post.coverKey);
 
             return (
               <li className="border-t" key={post.id}>
@@ -232,7 +233,7 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                   </div>
                   <div
                     className={`min-w-0 ${
-                      isLead
+                      coveredLead
                         ? "grid gap-5 md:grid-cols-[minmax(0,1fr)_14rem] md:items-start"
                         : ""
                     }`}
@@ -270,7 +271,7 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                         ) : null}
                       </div>
                     </div>
-                    {isLead ? (
+                    {coveredLead ? (
                       <PostCover
                         aspectClassName="aspect-4/3"
                         coverKey={post.coverKey}

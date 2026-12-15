@@ -5,8 +5,9 @@ const ROWS = [0, 1, 2, 3, 4] as const;
 /**
  * Article list skeleton.
  *
- * The rows keep the date rail, the lead-story cover on every viewport, and the one/two-line title
- * split the real list renders, so resolving the stream does not move the content below it.
+ * The rows keep the date rail and the one/two-line title split the real list renders. The lead's
+ * cover is optional and covers are rare, so the skeleton does not reserve a column the settled row
+ * will usually drop.
  *
  * The `(index)` group scopes this boundary to the list: a `loading.tsx` above the detail routes
  * would commit a 200 response before `notFound()` can answer 404.
@@ -37,29 +38,18 @@ const Loading = () => (
                 <div className="bg-muted/60 h-3 w-14 rounded-md motion-safe:animate-pulse" />
                 <div className="bg-muted/60 h-3 w-12 rounded-md motion-safe:animate-pulse" />
               </div>
-              <div
-                className={
-                  isLead
-                    ? "grid gap-5 md:grid-cols-[minmax(0,1fr)_14rem] md:items-start"
-                    : ""
-                }
-              >
-                <div className="flex min-w-0 flex-col gap-2">
-                  <div
-                    className={`bg-muted rounded-md motion-safe:animate-pulse ${
-                      isLead ? "h-10 w-4/5" : "h-7 w-3/5"
-                    }`}
-                  />
-                  <div className="bg-muted/60 h-4 w-full rounded-md motion-safe:animate-pulse" />
-                  <div
-                    className={`bg-muted/60 h-3 rounded-md motion-safe:animate-pulse ${
-                      isLead ? "w-2/3" : "w-2/5"
-                    }`}
-                  />
-                </div>
-                {isLead ? (
-                  <div className="bg-muted aspect-4/3 w-full border motion-safe:animate-pulse" />
-                ) : null}
+              <div className="flex min-w-0 flex-col gap-2">
+                <div
+                  className={`bg-muted rounded-md motion-safe:animate-pulse ${
+                    isLead ? "h-10 w-4/5" : "h-7 w-3/5"
+                  }`}
+                />
+                <div className="bg-muted/60 h-4 w-full rounded-md motion-safe:animate-pulse" />
+                <div
+                  className={`bg-muted/60 h-3 rounded-md motion-safe:animate-pulse ${
+                    isLead ? "w-2/3" : "w-2/5"
+                  }`}
+                />
               </div>
             </div>
           </li>
