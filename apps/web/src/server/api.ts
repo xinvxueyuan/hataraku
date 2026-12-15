@@ -59,8 +59,24 @@ const SCALAR_SCRIPT_SRC =
 const SCALAR_SCRIPT_INTEGRITY =
   "sha384-EqxZbpc6fWzLoOtNJjm24j61zNQ6Rx5036TDFn84mI+ScgpUOYBghjuYMGddOviy";
 
-/** The inline boot script; its hash is derived at load so the policy cannot drift. */
-const SCALAR_BOOT_SCRIPT = `\n      Scalar.createApiReference("#app", { url: "${PUBLIC_SPEC_PATH}" });\n    `;
+/**
+ * The inline boot script; its hash is derived at load so the policy cannot drift. It fetches the
+ * same-origin document itself and mounts Scalar with that content, removing the fallback only after
+ * the mount succeeds: a missing bundle, a failed fetch or a render error leaves the links in place.
+ */
+const SCALAR_BOOT_SCRIPT = `
+      fetch("${PUBLIC_SPEC_PATH}")
+        .then((response) =>
+          response.ok ? response.json() : Promise.reject(new Error("spec"))
+        )
+        .then((spec) => {
+          Scalar.createApiReference("#app", { content: spec });
+          document.getElementById("api-fallback")?.remove();
+        })
+        .catch((error) => {
+          console.error("API reference failed to load", error);
+        });
+    `;
 
 const SCALAR_BOOT_SCRIPT_HASH = `sha256-${createHash("sha256")
   .update(SCALAR_BOOT_SCRIPT, "utf-8")
@@ -190,16 +206,15 @@ const docsHtml = (title: string): string =>
     '    <meta name="viewport" content="width=device-width, initial-scale=1" />',
     `    <title>${title}</title>`,
     "    <style>",
-    "      #app > main { max-width: 40rem; margin: 0 auto; padding: 4rem 1.5rem; font-family: system-ui, sans-serif; line-height: 1.7; }",
+    "      #api-fallback { max-width: 40rem; margin: 0 auto; padding: 4rem 1.5rem; font-family: system-ui, sans-serif; line-height: 1.7; }",
     "    </style>",
     "  </head>",
     "  <body>",
-    '    <div id="app">',
-    "      <main>",
-    `        <h1>${title}</h1>`,
-    '        <p>交互式参考正在加载。如果长时间没有显示，可以直接阅读 <a href="/docs/api">API 使用指南</a>，或获取 <a href="/api/openapi.json">OpenAPI 文档</a>。</p>',
-    "      </main>",
-    "    </div>",
+    '    <div id="app"></div>',
+    '    <main id="api-fallback">',
+    `      <h1>${title}</h1>`,
+    '      <p>交互式参考正在加载。如果长时间没有显示，可以直接阅读 <a href="/docs/api">API 使用指南</a>，或获取 <a href="/api/openapi.json">OpenAPI 文档</a>。</p>',
+    "    </main>",
     `    <script src="${SCALAR_SCRIPT_SRC}" integrity="${SCALAR_SCRIPT_INTEGRITY}" crossorigin="anonymous" referrerpolicy="no-referrer"></script>`,
     `    <script>${SCALAR_BOOT_SCRIPT}</script>`,
     "  </body>",
