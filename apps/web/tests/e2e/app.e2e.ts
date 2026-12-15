@@ -309,6 +309,34 @@ test("the change-password redirect stays on the public origin", async () => {
   );
 });
 
+test("the settings root redirects to the dashboard", async () => {
+  const { cookie } = await signUp();
+
+  const response = await fetch(`${e2eBaseURL}/settings`, {
+    headers: { cookie },
+    redirect: "manual",
+  });
+
+  expect(response.status).toBe(307);
+  const location = new URL(response.headers.get("location") ?? "/", e2eBaseURL);
+
+  expect(location.origin).toBe(new URL(e2eBaseURL).origin);
+  expect(location.pathname).toBe("/settings/admin");
+});
+
+test("the settings root sends visitors without a session to login first", async () => {
+  const response = await fetch(`${e2eBaseURL}/settings`, {
+    redirect: "manual",
+  });
+
+  expect(response.status).toBe(307);
+  const location = new URL(response.headers.get("location") ?? "/", e2eBaseURL);
+
+  expect(location.origin).toBe(new URL(e2eBaseURL).origin);
+  expect(location.pathname).toBe("/login");
+  expect(location.searchParams.get("redirect")).toBe("/settings");
+});
+
 test("the OpenAPI document publishes the token-write contract", async () => {
   const response = await fetch(`${e2eBaseURL}/api/openapi.json`);
   const payload: unknown = await response.json();
