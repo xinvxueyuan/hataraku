@@ -82,6 +82,13 @@ const GET = async (): Promise<Response> => {
     `    <link>${escapeXml(absoluteUrl(origin, "/"))}</link>`,
     `    <description>${escapeXml(site.description)}</description>`,
     `    <language>${escapeXml(SITE_LANGUAGE)}</language>`,
+    "    <image>",
+    `      <url>${escapeXml(absoluteUrl(origin, "/icons/icon-144.png"))}</url>`,
+    `      <title>${escapeXml(site.title)}</title>`,
+    `      <link>${escapeXml(absoluteUrl(origin, "/"))}</link>`,
+    "      <width>144</width>",
+    "      <height>144</height>",
+    "    </image>",
     "    <generator>hataraku</generator>",
     "    <ttl>60</ttl>",
   ];

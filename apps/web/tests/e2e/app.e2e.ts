@@ -622,6 +622,43 @@ test("the XML feeds are well-formed and typed", async ({ browser }) => {
     rssMatched: true,
     rssWellFormed: true,
   });
+
+  const icons = await browser.evaluate(async () => {
+    const rssResponse = await fetch("/rss.xml");
+    const atomResponse = await fetch("/atom.xml");
+    const rssText = await rssResponse.text();
+    const atomText = await atomResponse.text();
+    const rss = new DOMParser().parseFromString(rssText, "application/xml");
+    const atom = new DOMParser().parseFromString(atomText, "application/xml");
+
+    return {
+      atomIcon: atom.querySelectorAll("icon")[0]?.textContent ?? null,
+      rssIcon:
+        rss.querySelectorAll("image")[0]?.getElementsByTagName("url")[0]
+          ?.textContent ?? null,
+    };
+  });
+
+  expect(icons).toEqual({
+    atomIcon: `${e2eBaseURL}/icons/icon-144.png`,
+    rssIcon: `${e2eBaseURL}/icons/icon-144.png`,
+  });
+
+  const iconResponse = await fetch(`${e2eBaseURL}/icons/icon-144.png`);
+  const iconBytes = await iconResponse.arrayBuffer();
+  const iconView = new DataView(iconBytes);
+
+  expect({
+    contentType: iconResponse.headers.get("content-type"),
+    height: iconView.getUint32(20),
+    status: iconResponse.status,
+    width: iconView.getUint32(16),
+  }).toEqual({
+    contentType: "image/png",
+    height: 144,
+    status: 200,
+    width: 144,
+  });
 });
 
 test("the OpenSearch descriptor advertises the site search", async () => {
