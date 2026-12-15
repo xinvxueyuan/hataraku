@@ -1,0 +1,5 @@
+name: hataraku CodeQL config
+
+# artifacts/ keeps captured historical evidence and probe scripts; it is not shipped or executed.
+paths-ignore:
+  - artifacts/**

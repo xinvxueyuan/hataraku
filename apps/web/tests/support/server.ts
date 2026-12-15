@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -168,9 +168,8 @@ export const startTestServer = async (baseURL: string) => {
     throw error;
   }
 
-  const stopFile = path.join(tmpdir(), `hataraku-e2e-${String(webPort)}.stop`);
-
-  rmSync(stopFile, { force: true });
+  const stopDir = mkdtempSync(path.join(tmpdir(), "hataraku-e2e-"));
+  const stopFile = path.join(stopDir, "stop");
 
   const api: WatchCommand = {
     args: ["src/index.ts"],
@@ -216,6 +215,7 @@ export const startTestServer = async (baseURL: string) => {
   });
 
   if (build.status !== 0) {
+    rmSync(stopDir, { force: true, recursive: true });
     await database.remove();
     await closeTestHttp();
 
@@ -243,6 +243,7 @@ export const startTestServer = async (baseURL: string) => {
   watchdog.unref();
 
   if (watchdog.pid === undefined) {
+    rmSync(stopDir, { force: true, recursive: true });
     await database.remove();
     await closeTestHttp();
 
@@ -258,7 +259,7 @@ export const startTestServer = async (baseURL: string) => {
         writeFileSync(stopFile, "");
         await waitForWatchdog(watchdog, 10_000);
       } finally {
-        rmSync(stopFile, { force: true });
+        rmSync(stopDir, { force: true, recursive: true });
         await waitForPortsFree([webPort, Number(serverPort)], 10_000);
         await database.remove();
         await closeTestHttp();
