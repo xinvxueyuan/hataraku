@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { readingMinutesFor } from "@hataraku/api/reading-time";
+
 import { ArticleToc, ArticleTocMobile } from "#src/components/article-toc.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { PostCover } from "#src/components/post-cover.tsx";
@@ -18,7 +20,6 @@ import {
 } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { prepareBody } from "#src/lib/prepare-body.ts";
-import { estimateReadingMinutes } from "#src/lib/reading-time.ts";
 import { socialCardUrl } from "#src/lib/social-card.ts";
 import { articleSchema, breadcrumbSchema } from "#src/lib/structured-data.ts";
 import type { JsonLdDocument } from "#src/lib/structured-data.ts";
@@ -309,9 +310,7 @@ const PostPage = async ({ params }: PageProps) => {
   const headings = rendered?.headings ?? [];
   const articleUrl = absoluteUrl(origin, contentPath("/blog", post));
 
-  const readingMinutes =
-    post.readingMinutes ??
-    (post.bodyMd === null ? null : estimateReadingMinutes(post.bodyMd));
+  const readingMinutes = post.readingMinutes ?? readingMinutesFor(post.bodyMd);
 
   const displayPost = { ...post, readingMinutes };
 

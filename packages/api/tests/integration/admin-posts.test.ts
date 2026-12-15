@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
+import { posts } from "@hataraku/db/schema/posts";
 import { postTags } from "@hataraku/db/schema/taxonomy";
 
 import { createClient, db, signUp } from "../support/api.ts";
@@ -98,6 +99,55 @@ describe("posts write path", () => {
     await expect(
       anonymous.posts.byRef({ segment: post.slug ?? "" })
     ).resolves.toMatchObject({ bodyMd });
+  });
+
+  it("computes reading time on create and recomputes it when the body changes", async () => {
+    const owner = await signUp();
+    const post = draft();
+    const created = await owner.posts.create({ ...post, status: "published" });
+
+    await expect(
+      anonymous.posts.byRef({ segment: post.slug ?? "" })
+    ).resolves.toMatchObject({ readingMinutes: 1 });
+
+    await owner.posts.update({ bodyMd: "字".repeat(401), id: created.id });
+
+    await expect(
+      anonymous.posts.byRef({ segment: post.slug ?? "" })
+    ).resolves.toMatchObject({ readingMinutes: 2 });
+  });
+
+  it("stores no reading time for an empty body", async () => {
+    const owner = await signUp();
+    const slug = `empty-${crypto.randomUUID().slice(0, 8)}`;
+
+    await owner.posts.create({
+      bodyMd: "",
+      slug,
+      status: "published",
+      title: "Empty",
+    });
+
+    await expect(
+      anonymous.posts.byRef({ segment: slug })
+    ).resolves.toMatchObject({ readingMinutes: null });
+  });
+
+  it("fills a missing reading time when a legacy post is published", async () => {
+    const owner = await signUp();
+    const post = draft();
+    const created = await owner.posts.create(post);
+
+    await db
+      .update(posts)
+      .set({ readingMinutes: null })
+      .where(eq(posts.id, created.id));
+
+    await owner.posts.publish({ id: created.id });
+
+    await expect(
+      anonymous.posts.byRef({ segment: post.slug ?? "" })
+    ).resolves.toMatchObject({ readingMinutes: 1 });
   });
 
   it.each([
