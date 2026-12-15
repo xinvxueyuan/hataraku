@@ -9,6 +9,14 @@ import {
 } from "#src/components/site.ts";
 
 import { OG_FONT } from "./og-font.ts";
+import {
+  clamp,
+  graphemeCount,
+  MAX_CATEGORY,
+  MAX_DESCRIPTION,
+  MAX_TITLE,
+  sizeForTitle,
+} from "./og-text.ts";
 
 /**
  * /api/og — one share card for every page, 1200×630.
@@ -25,46 +33,19 @@ export const runtime = "nodejs";
 
 const SIZE = { height: 630, width: 1200 };
 const FONT_FAMILY = "OgCJK";
-const MAX_TITLE = 80;
-const MAX_DESCRIPTION = 84;
-const MAX_CATEGORY = 20;
 const ACCENT = "#6d78ff";
 const ACCENT_TEXT = "#9aa3ff";
 const ACCENT_SHADOW = "#3f47b8";
 const ACCENT_GLOW = "rgba(109, 120, 255, 0.13)";
 const ACCENT_GLOW_DEEP = "rgba(72, 58, 168, 0.12)";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
-const segmenter = new Intl.Segmenter("zh-CN", { granularity: "grapheme" });
 
 /**
- * Query text is untrusted: drop control characters and tag delimiters, then clamp by characters.
- *
- * A truncated title or description keeps the ellipsis inside the budget, so the card says it is a
- * teaser instead of ending mid-word.
+ * The middle block may use what the padding, the 66px brand row, the footer row and its own 20px
+ * top margin leave inside the fixed card. The clamps keep real content below this, so the cap only
+ * engages when a font metric changes and clipping is preferable to covering the footer.
  */
-const clamp = (raw: string | null, max: number, ellipsis = false): string => {
-  if (raw === null) {
-    return "";
-  }
-
-  const cleaned = raw
-    .replaceAll(/[\p{Cc}<>]/gu, " ")
-    .replaceAll(/\s+/gu, " ")
-    .trim();
-
-  const graphemes = [...segmenter.segment(cleaned)].map((part) => part.segment);
-
-  if (graphemes.length <= max) {
-    return graphemes.join("").trim();
-  }
-
-  return ellipsis
-    ? `${graphemes
-        .slice(0, max - 1)
-        .join("")
-        .trimEnd()}…`
-    : graphemes.slice(0, max).join("").trim();
-};
+const MIDDLE_MAX_HEIGHT = SIZE.height - 56 * 2 - 66 - 30 - 20;
 
 /** ImageResponse wants an ArrayBuffer; a Buffer can share a larger slab, so copy its exact range. */
 const toArrayBuffer = (bytes: Buffer): ArrayBuffer => {
@@ -76,18 +57,6 @@ const toArrayBuffer = (bytes: Buffer): ArrayBuffer => {
 };
 
 const OG_FONT_DATA = toArrayBuffer(OG_FONT);
-
-const sizeForTitle = (length: number): number => {
-  if (length > 64) {
-    return 46;
-  }
-
-  if (length > 40) {
-    return 52;
-  }
-
-  return length > 26 ? 60 : 70;
-};
 
 const GET = async (request: NextRequest): Promise<Response> => {
   const params = request.nextUrl.searchParams;
@@ -102,7 +71,7 @@ const GET = async (request: NextRequest): Promise<Response> => {
   const origin = await siteOrigin();
   const host = origin.replace(/^https?:\/\//u, "");
   const font = OG_FONT_DATA;
-  const titleSize = sizeForTitle(title.length);
+  const titleSize = sizeForTitle(graphemeCount(title));
 
   return new ImageResponse(
     <div
@@ -226,7 +195,7 @@ const GET = async (request: NextRequest): Promise<Response> => {
           display: "flex",
           flexDirection: "column",
           marginTop: "20px",
-          maxHeight: "400px",
+          maxHeight: `${MIDDLE_MAX_HEIGHT}px`,
           overflow: "hidden",
           paddingLeft: "30px",
           width: "100%",
@@ -252,7 +221,6 @@ const GET = async (request: NextRequest): Promise<Response> => {
             fontSize: "24px",
             lineHeight: 1.45,
             marginTop: "20px",
-            overflow: "hidden",
           }}
         >
           {description}
