@@ -2576,6 +2576,73 @@ test("an article shows a breadcrumb trail back to the writing index", async ({
   });
 });
 
+test("project, album and docs pages share the breadcrumb hierarchy", async ({
+  browser,
+}) => {
+  const { client } = await signUp();
+  const slug = `breadcrumb-project-${String(Date.now())}`;
+
+  await client.content.projects.create({
+    bodyMd: "## 细节\n\n面包屑项目正文。",
+    description: "面包屑项目摘要",
+    published: true,
+    slug,
+    title: "面包屑项目",
+  });
+
+  const readTrail = async () => {
+    const trail = await browser.evaluate(() => {
+      const nav = document.querySelector('nav[aria-label="面包屑"]');
+
+      return nav === null
+        ? null
+        : {
+            current:
+              nav.querySelector('[aria-current="page"]')?.textContent ?? null,
+            labels: [...nav.querySelectorAll("li:not([aria-hidden])")].map(
+              (item) => item.textContent ?? ""
+            ),
+            links: [...nav.querySelectorAll("a")].map((link) => ({
+              href: link.getAttribute("href") ?? "",
+              text: link.textContent ?? "",
+            })),
+          };
+    });
+
+    return trail;
+  };
+
+  await visit(browser, `/projects/${slug}`);
+  expect(await readTrail()).toEqual({
+    current: "面包屑项目",
+    labels: ["首页", "项目", "面包屑项目"],
+    links: [
+      { href: "/", text: "首页" },
+      { href: "/projects", text: "项目" },
+    ],
+  });
+
+  await visit(browser, "/albums/e2e-album");
+  expect(await readTrail()).toEqual({
+    current: "E2E 相册",
+    labels: ["首页", "相册", "E2E 相册"],
+    links: [
+      { href: "/", text: "首页" },
+      { href: "/albums", text: "相册" },
+    ],
+  });
+
+  await visit(browser, "/docs/getting-started");
+  expect(await readTrail()).toEqual({
+    current: "上手",
+    labels: ["首页", "文档", "入门", "上手"],
+    links: [
+      { href: "/", text: "首页" },
+      { href: "/docs", text: "文档" },
+    ],
+  });
+});
+
 test("an article shows a reading progress bar unless reduced motion is requested", async ({
   browser,
 }) => {
