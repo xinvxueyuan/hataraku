@@ -24,7 +24,7 @@ const TocDrawer = ({ headings }: { headings: readonly TocHeading[] }) => {
         本页目录
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </summary>
-      <div className="bg-popover absolute top-full left-0 z-30 mt-2 w-64 max-w-full rounded-lg border p-3 wrap-anywhere shadow-lg">
+      <div className="disclosure-panel bg-popover absolute top-full left-0 z-30 mt-2 w-64 max-w-full rounded-lg border p-3 wrap-anywhere shadow-lg">
         <TableOfContents
           headings={headings}
           label="本页目录（移动）"

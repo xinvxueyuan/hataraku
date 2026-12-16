@@ -144,7 +144,7 @@ const MobileDrawer = ({ current }: { current: AdminPath }) => {
         设置
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </summary>
-      <div className="bg-popover absolute top-full left-0 z-30 mt-2 max-h-[70vh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border p-3 shadow-lg">
+      <div className="disclosure-panel bg-popover absolute top-full left-0 z-30 mt-2 max-h-[70vh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border p-3 shadow-lg">
         <AdminNavList current={current} onNavigate={close} />
       </div>
     </details>
