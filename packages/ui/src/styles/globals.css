@@ -415,11 +415,17 @@
   display: none;
 }
 
-/* Article progress is docked inside the sticky header and only shown when the page contains an
-   article, so every other route keeps the bar hidden without route-name string matching. */
+/* Long-form progress is docked inside the sticky header and shown when the page contains an
+   article, docs detail, or project detail body; every other route keeps the bar hidden without
+   route-name string matching. */
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    body:has([data-slot="post"]) .reading-progress {
+    body:has(
+        [data-slot="post"],
+        [data-slot="doc-body"],
+        [data-slot="project-body"]
+      )
+      .reading-progress {
       animation: reading-progress linear both;
       animation-timeline: scroll(root block);
       display: block;
@@ -468,7 +474,12 @@
     transition: none;
   }
 
-  body:has([data-slot="post"]) .reading-progress {
+  body:has(
+      [data-slot="post"],
+      [data-slot="doc-body"],
+      [data-slot="project-body"]
+    )
+    .reading-progress {
     display: none;
   }
 }
@@ -531,7 +542,12 @@
     color: var(--shiki-light);
   }
 
-  body:has([data-slot="post"]) .reading-progress {
+  body:has(
+      [data-slot="post"],
+      [data-slot="doc-body"],
+      [data-slot="project-body"]
+    )
+    .reading-progress {
     display: none;
   }
 }
