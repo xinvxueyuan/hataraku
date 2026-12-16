@@ -3,7 +3,7 @@ title: 发布与部署
 description: 从本地门禁到线上的一次发布，包含构建与验证步骤。
 section: 运维
 order: 20
-updatedAt: 2026-12-15
+updatedAt: 2026-12-16
 ---
 
 ## 发布前
@@ -34,13 +34,14 @@ pnpm run ready
    再切换 `current` 并重启服务；release 内的代码不会以 root 执行。启动器只有在 `/api/health`
    和 `/REVISION` 都与本次 SHA 一致时才接受切换，失败会恢复上一个 release（首次部署没有可恢复的
    旧版本）。改动启动器后需要用 root 重新安装；工作流会拒绝缺少 `/REVISION` 校验、备份校验、
-   发布清理或 `# launcher-version: 4` 标记的旧启动器。上传步骤在解包后创建
+   发布清理或 `# launcher-version: 5` 标记的旧启动器。上传步骤在解包后创建
    `.next/cache/images` 并设置组写；启动器随后只对整棵发布树做不跟随符号链接的 `chgrp -R`
    与 `chmod -R`，保留组写供 Next 图片优化器缓存缩放结果。
    `/REVISION` 是公开的，SHA 本身已在仓库和部署日志中公开。切换成功后保留 current、上一个
    release 和最新 5 个目录，更旧的会被清理。应用迁移前会先写 gzip `pg_dump` 到
    `/srv/hataraku/backups`，并以 `hataraku` 角色恢复进临时库验证，保留最新 7 份；备份、恢复
-   失败或无法验证时则不迁移、不切换。
+   失败或无法验证时则不迁移、不切换。数据库连接凭据目录由 root 创建并写完凭据后才交给
+   `hataraku` 用户，避免服务用户在 root 写入期间替换文件或放置符号链接。
 4. **smoke**：从 VPS 上由无特权的 `smoke` 用户执行固定命令 `/usr/local/bin/hataraku-smoke`，
    以公开域名重试健康检查、OpenAPI 文档、首页、RSS/Atom/JSON 三套 feed、微言与日记 feed、
    `llms.txt`、manifest、图标与 Turnstile 文档，检查文章列表与文档页的 canonical、40 位
