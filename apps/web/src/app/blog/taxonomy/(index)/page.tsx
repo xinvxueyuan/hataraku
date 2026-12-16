@@ -5,6 +5,10 @@ import { Badge } from "@hataraku/ui/components/badge";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
+import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
+import { JsonLd } from "#src/components/structured-data.tsx";
+import { collectionPageSchema } from "#src/lib/structured-data.ts";
+import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
 
 /**
@@ -28,14 +32,43 @@ const focusRing =
   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
 
 const TaxonomyPage = async () => {
-  const { categories, tags, totalPosts } = await serverCall.taxonomy.overview();
+  const [origin, { categories, tags, totalPosts }] = await Promise.all([
+    siteOrigin(),
+    serverCall.taxonomy.overview(),
+  ]);
+
+  const description = `${totalPosts} 篇文章，分在 ${categories.length} 个分类、${tags.length} 个标签里。`;
+
+  const graph: JsonLdDocument = {
+    "@context": "https://schema.org",
+    "@graph": [
+      collectionPageSchema({
+        description,
+        items: [
+          ...categories.map((category) => ({
+            name: `分类：${category.name}`,
+            url: absoluteUrl(
+              origin,
+              `/blog/taxonomy/category/${category.slug}`
+            ),
+          })),
+          ...tags.map((tag) => ({
+            name: `标签：${tag.name}`,
+            url: absoluteUrl(origin, `/blog/taxonomy/tag/${tag.slug}`),
+          })),
+        ],
+        locale: SITE_LOCALE,
+        origin,
+        title: "分类与标签",
+        url: absoluteUrl(origin, "/blog/taxonomy"),
+      }),
+    ],
+  };
 
   return (
     <ContentFrame>
-      <PageHeading
-        description={`${totalPosts} 篇文章，分在 ${categories.length} 个分类、${tags.length} 个标签里。`}
-        title="分类与标签"
-      />
+      <JsonLd data={graph} />
+      <PageHeading description={description} title="分类与标签" />
 
       <section
         aria-labelledby="categories-heading"
