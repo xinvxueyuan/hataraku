@@ -581,6 +581,8 @@ test("robots.txt names the host and sitemap", async () => {
   expect(text).toContain(`Sitemap: ${e2eBaseURL}/sitemap.xml`);
   expect(text).toContain("Disallow: /forgot-password");
   expect(text).toContain("Disallow: /reset-password");
+  expect(text).toContain("Disallow: /settings");
+  expect(text).toContain("Disallow: /api/auth");
 });
 
 test("the XML feeds carry rendered article HTML", async () => {
