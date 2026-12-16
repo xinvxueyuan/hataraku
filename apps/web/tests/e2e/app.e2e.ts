@@ -2535,6 +2535,52 @@ test("an article lets a reader copy its link", async ({ browser, screen }) => {
   expect(copied).toBe(`${e2eBaseURL}/blog/${post.slug ?? String(post.id)}`);
 });
 
+test("an article shows a reading progress bar unless reduced motion is requested", async ({
+  browser,
+}) => {
+  const { client } = await signUp();
+
+  const post = await client.posts.create({
+    bodyMd: "这篇文章用来验证阅读进度条。",
+    publishedAt: "2026-01-01",
+    status: "published",
+    title: `阅读进度测试 ${Date.now()}`,
+  });
+
+  await visit(browser, `/blog/${post.slug ?? String(post.id)}`);
+
+  expect(
+    await browser.evaluate(() => {
+      const bar = document.querySelector('[data-slot="reading-progress"]');
+
+      return bar === null
+        ? null
+        : {
+            ariaHidden: bar.getAttribute("aria-hidden"),
+            display: getComputedStyle(bar).display,
+          };
+    })
+  ).toEqual({
+    ariaHidden: "true",
+    display: "block",
+  });
+
+  await browser.emulateMedia({ reducedMotion: "reduce" });
+  expect(
+    await browser.evaluate(() => {
+      const bar = document.querySelector('[data-slot="reading-progress"]');
+
+      return bar === null
+        ? null
+        : {
+            ariaHidden: bar.getAttribute("aria-hidden"),
+            display: getComputedStyle(bar).display,
+          };
+    })
+  ).toEqual({ ariaHidden: "true", display: "none" });
+  await browser.emulateMedia({ reducedMotion: "no-preference" });
+});
+
 test("album photos open a keyboard-friendly viewer", async ({
   browser,
   screen,
