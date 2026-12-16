@@ -2614,6 +2614,35 @@ test("an article shows a reading progress bar unless reduced motion is requested
   await browser.emulateMedia({ reducedMotion: "no-preference" });
 });
 
+test("an article lazy-loads images in its body", async ({ browser }) => {
+  const { client } = await signUp();
+
+  const post = await client.posts.create({
+    bodyMd:
+      '![示例图](/icon.svg)\n\n<img src="/icon.svg" alt="原生图" loading="eager" />',
+    publishedAt: "2026-01-01",
+    status: "published",
+    title: `图片加载测试 ${Date.now()}`,
+  });
+
+  await visit(browser, `/blog/${post.slug ?? String(post.id)}`);
+
+  expect(
+    await browser.evaluate(() =>
+      [...document.querySelectorAll('[data-slot="post-body"] img')].map(
+        (element) => ({
+          alt: element.getAttribute("alt"),
+          decoding: element.getAttribute("decoding"),
+          loading: element.getAttribute("loading"),
+        })
+      )
+    )
+  ).toEqual([
+    { alt: "示例图", decoding: "async", loading: "lazy" },
+    { alt: "原生图", decoding: "async", loading: "eager" },
+  ]);
+});
+
 test("album photos open a keyboard-friendly viewer", async ({
   browser,
   screen,
