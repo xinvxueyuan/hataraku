@@ -2614,6 +2614,41 @@ test("an article lets a reader copy its link", async ({ browser, screen }) => {
   expect(copied).toBe(`${e2eBaseURL}/blog/${post.slug ?? String(post.id)}`);
 });
 
+test("an article title shares its view transition name between the list and the detail", async ({
+  browser,
+}) => {
+  const { client } = await signUp();
+  const title = `转场标题 ${Date.now()}`;
+
+  const post = await client.posts.create({
+    bodyMd: "这篇文章用来验证标题转场。",
+    publishedAt: "2026-01-01",
+    status: "published",
+    title,
+  });
+
+  await visit(browser, "/blog");
+
+  const listName = await browser.evaluate((wantedTitle) => {
+    const link = [...document.querySelectorAll("a")].find(
+      (anchor) => anchor.textContent?.trim() === wantedTitle
+    );
+
+    return link?.querySelector("[vt-name]")?.getAttribute("vt-name") ?? null;
+  }, title);
+
+  await visit(browser, `/blog/${post.slug ?? String(post.id)}`);
+
+  const detailName = await browser.evaluate(() => {
+    const heading = document.querySelector("h1");
+
+    return heading?.querySelector("[vt-name]")?.getAttribute("vt-name") ?? null;
+  });
+
+  expect(listName).toBe(`post-title-${post.id}`);
+  expect(detailName).toBe(listName);
+});
+
 test("an article shows a breadcrumb trail back to the writing index", async ({
   browser,
 }) => {
