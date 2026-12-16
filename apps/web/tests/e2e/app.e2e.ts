@@ -838,9 +838,8 @@ test("OpenSearch suggestions return matching titles", async () => {
     published: true,
   });
 
-  const response = await fetch(
-    `${e2eBaseURL}/opensearch/suggestions?q=${encodeURIComponent(token)}`
-  );
+  const suggestionsUrl = `${e2eBaseURL}/opensearch/suggestions?q=${encodeURIComponent(token)}`;
+  const response = await fetch(suggestionsUrl);
 
   const payload: unknown = await response.json();
 
@@ -856,6 +855,18 @@ test("OpenSearch suggestions return matching titles", async () => {
   expect(
     suggestions.some((suggestion) => suggestion.includes(token))
   ).toBeTruthy();
+
+  const etag = response.headers.get("etag");
+
+  expect(etag).toBeTruthy();
+
+  const cached = await fetch(suggestionsUrl, {
+    headers: { "if-none-match": etag ?? "" },
+  });
+
+  expect(cached.status).toBe(304);
+  expect(cached.headers.get("access-control-allow-origin")).toBe("*");
+  expect(await cached.text()).toBe("");
 
   const empty = await fetch(`${e2eBaseURL}/opensearch/suggestions?q=`);
 
