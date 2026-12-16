@@ -2576,9 +2576,7 @@ test("an article shows a breadcrumb trail back to the writing index", async ({
   });
 });
 
-test("project, album and docs pages share the breadcrumb hierarchy", async ({
-  browser,
-}) => {
+test("detail pages share the breadcrumb hierarchy", async ({ browser }) => {
   const { client } = await signUp();
   const slug = `breadcrumb-project-${String(Date.now())}`;
 
@@ -2588,6 +2586,18 @@ test("project, album and docs pages share the breadcrumb hierarchy", async ({
     published: true,
     slug,
     title: "面包屑项目",
+  });
+
+  const note = await client.content.micro.create({
+    content: "面包屑微言",
+    published: true,
+  });
+
+  const entry = await client.media.diary.create({
+    content: "面包屑日记正文",
+    date: "2026-01-01",
+    published: true,
+    title: "面包屑日记",
   });
 
   const readTrail = async () => {
@@ -2639,6 +2649,26 @@ test("project, album and docs pages share the breadcrumb hierarchy", async ({
     links: [
       { href: "/", text: "首页" },
       { href: "/docs", text: "文档" },
+    ],
+  });
+
+  await visit(browser, `/notes/${note.slug}`);
+  expect(await readTrail()).toEqual({
+    current: "面包屑微言",
+    labels: ["首页", "微言", "面包屑微言"],
+    links: [
+      { href: "/", text: "首页" },
+      { href: "/notes", text: "微言" },
+    ],
+  });
+
+  await visit(browser, `/diary/${entry.slug}`);
+  expect(await readTrail()).toEqual({
+    current: "面包屑日记",
+    labels: ["首页", "日记", "面包屑日记"],
+    links: [
+      { href: "/", text: "首页" },
+      { href: "/diary", text: "日记" },
     ],
   });
 });

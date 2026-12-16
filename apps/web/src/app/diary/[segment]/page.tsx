@@ -6,6 +6,7 @@ import { cache } from "react";
 
 import { Badge } from "@hataraku/ui/components/badge";
 
+import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import {
   DiaryImages,
@@ -141,12 +142,13 @@ const DiaryEntryPage = async ({ params }: PageProps) => {
       <JsonLd data={graph} />
       <article className="flex flex-col gap-8" data-slot="diary-entry">
         <header className="flex flex-col gap-4">
-          <Link
-            className="text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline"
-            href="/diary"
-          >
-            ← 全部日记
-          </Link>
+          <Breadcrumbs
+            items={[
+              { href: "/", label: "首页" },
+              { href: "/diary", label: "日记" },
+              { label: title },
+            ]}
+          />
           <div className="text-muted-foreground flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
             {date === null ? null : <time dateTime={dateTime}>{date}</time>}
             {[
