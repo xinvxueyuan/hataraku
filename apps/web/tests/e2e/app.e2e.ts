@@ -2480,6 +2480,34 @@ test("the machine-readable indices list every content kind", async () => {
   expect(missing).toEqual([]);
 });
 
+test("the taxonomy index publishes a collection schema for its categories and tags", async () => {
+  const { client } = await signUp();
+  const stamp = String(Date.now());
+  const categorySlug = `schema-category-${stamp}`;
+  const tagSlug = `schema-tag-${stamp}`;
+
+  await client.posts.create({
+    categoryName: "结构测试分类",
+    categorySlug,
+    publishedAt: "2026-01-01",
+    status: "published",
+    tagSlugs: [tagSlug],
+    title: `结构测试文章 ${stamp}`,
+  });
+
+  const response = await fetch(`${e2eBaseURL}/blog/taxonomy`);
+  const html = await response.text();
+
+  expect(response.status).toBe(200);
+  expect(html).toContain('"@type":"CollectionPage"');
+  expect(html).toContain('"numberOfItems":');
+  expect(html).toContain(`"url":"${e2eBaseURL}/blog/taxonomy"`);
+  expect(html).toContain(
+    `${e2eBaseURL}/blog/taxonomy/category/${categorySlug}`
+  );
+  expect(html).toContain(`${e2eBaseURL}/blog/taxonomy/tag/${tagSlug}`);
+});
+
 test("a project opens its detail page with its body", async ({
   browser,
   screen,
