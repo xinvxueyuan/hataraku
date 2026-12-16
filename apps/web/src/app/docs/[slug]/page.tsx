@@ -121,7 +121,7 @@ const DocPage = async ({ params }: PageProps) => {
 
         <article className="flex flex-col gap-6">
           <header className="flex flex-col gap-2">
-            <h1 className="font-heading text-5xl leading-tight font-semibold tracking-tight">
+            <h1 className="font-heading text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
               {doc.title}
             </h1>
             {doc.description === undefined ? null : (

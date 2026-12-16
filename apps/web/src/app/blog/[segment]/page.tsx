@@ -368,7 +368,7 @@ const PostPage = async ({ params }: PageProps) => {
         />
 
         <header className="flex flex-col gap-3">
-          <h1 className="font-heading text-5xl leading-tight font-semibold tracking-tight">
+          <h1 className="font-heading text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
             {post.title}
           </h1>
           {post.description === null ? null : (

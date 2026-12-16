@@ -136,7 +136,7 @@ const AlbumPage = async ({ params }: PageProps) => {
             { label: album.title },
           ]}
         />
-        <h1 className="font-heading text-5xl leading-tight font-semibold tracking-tight">
+        <h1 className="font-heading text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
           {album.title}
         </h1>
         {album.description === null ? null : (
