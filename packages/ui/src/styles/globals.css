@@ -401,6 +401,33 @@
   will-change: transform;
 }
 
+@keyframes reading-progress {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.reading-progress {
+  display: none;
+}
+
+/* Article progress is docked inside the sticky header and only shown when the page contains an
+   article, so every other route keeps the bar hidden without route-name string matching. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    body:has([data-slot="post"]) .reading-progress {
+      animation: reading-progress linear both;
+      animation-timeline: scroll(root block);
+      display: block;
+      transform-origin: 0 50%;
+    }
+  }
+}
+
 @media (hover: hover) {
   .motion-lift:hover {
     transform: translateY(-1px);
@@ -439,6 +466,10 @@
   .magnetic-link {
     transform: none;
     transition: none;
+  }
+
+  body:has([data-slot="post"]) .reading-progress {
+    display: none;
   }
 }
 
@@ -498,6 +529,10 @@
   [data-theme*=" "] span,
   .dark [data-theme*=" "] span {
     color: var(--shiki-light);
+  }
+
+  body:has([data-slot="post"]) .reading-progress {
+    display: none;
   }
 }
 

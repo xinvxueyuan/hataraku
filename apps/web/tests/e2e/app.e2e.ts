@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "@e2e-dev/web";
 import type { Browser } from "@e2e-dev/web";
@@ -2533,6 +2534,84 @@ test("an article lets a reader copy its link", async ({ browser, screen }) => {
   );
 
   expect(copied).toBe(`${e2eBaseURL}/blog/${post.slug ?? String(post.id)}`);
+});
+
+test("an article shows a reading progress bar unless reduced motion is requested", async ({
+  browser,
+}) => {
+  const { client } = await signUp();
+
+  const post = await client.posts.create({
+    bodyMd: Array.from(
+      { length: 24 },
+      (_, index) =>
+        `## 第 ${index + 1} 节\n\n这一节用来让页面足够长，方便验证滚动进度。`
+    ).join("\n\n"),
+    publishedAt: "2026-01-01",
+    status: "published",
+    title: `阅读进度测试 ${Date.now()}`,
+  });
+
+  await visit(browser, `/blog/${post.slug ?? String(post.id)}`);
+
+  const readProgress = async () => {
+    const reading = await browser.evaluate(() => {
+      const page = document.documentElement;
+      const bar = document.querySelector('[data-slot="reading-progress"]');
+
+      return bar === null
+        ? null
+        : {
+            ariaHidden: bar.getAttribute("aria-hidden"),
+            display: getComputedStyle(bar).display,
+            progress: bar.getBoundingClientRect().width / page.clientWidth,
+            scrollable: page.scrollHeight > window.innerHeight,
+          };
+    });
+
+    return reading;
+  };
+
+  const start = await readProgress();
+  expect(start).toMatchObject({
+    ariaHidden: "true",
+    display: "block",
+    scrollable: true,
+  });
+  expect(start?.progress ?? 99).toBeLessThan(0.05);
+
+  await browser.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+
+    return true;
+  });
+
+  /* oxlint-disable no-await-in-loop -- wait for the compositor to advance the scroll timeline */
+  let end = await readProgress();
+
+  for (
+    let attempt = 0;
+    attempt < 30 && (end?.progress ?? 0) <= 0.95;
+    attempt += 1
+  ) {
+    await sleep(16);
+    end = await readProgress();
+  }
+  /* oxlint-enable no-await-in-loop */
+
+  expect(end).toMatchObject({
+    ariaHidden: "true",
+    display: "block",
+    scrollable: true,
+  });
+  expect(end?.progress ?? 0).toBeGreaterThan(0.95);
+
+  await browser.emulateMedia({ reducedMotion: "reduce" });
+  expect(await readProgress()).toMatchObject({
+    ariaHidden: "true",
+    display: "none",
+  });
+  await browser.emulateMedia({ reducedMotion: "no-preference" });
 });
 
 test("album photos open a keyboard-friendly viewer", async ({
