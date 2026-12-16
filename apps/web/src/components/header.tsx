@@ -24,7 +24,7 @@ export const Header = async () => {
 
   return (
     <header className="bg-background/80 sticky top-0 z-20 border-b backdrop-blur-md print:hidden">
-      <div className="mx-auto flex min-h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
+      <div className="mx-auto flex min-h-(--header-height) max-w-6xl items-center gap-2 px-4 sm:px-6">
         <Link
           className={`${focusRing} font-heading flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-2 text-lg font-semibold tracking-tight lg:flex-none`}
           href="/"

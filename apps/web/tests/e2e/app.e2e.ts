@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "@e2e-dev/web";
 import type { Browser } from "@e2e-dev/web";
@@ -2541,7 +2542,11 @@ test("an article shows a reading progress bar unless reduced motion is requested
   const { client } = await signUp();
 
   const post = await client.posts.create({
-    bodyMd: "这篇文章用来验证阅读进度条。",
+    bodyMd: Array.from(
+      { length: 24 },
+      (_, index) =>
+        `## 第 ${index + 1} 节\n\n这一节用来让页面足够长，方便验证滚动进度。`
+    ).join("\n\n"),
     publishedAt: "2026-01-01",
     status: "published",
     title: `阅读进度测试 ${Date.now()}`,
@@ -2549,8 +2554,17 @@ test("an article shows a reading progress bar unless reduced motion is requested
 
   await visit(browser, `/blog/${post.slug ?? String(post.id)}`);
 
-  expect(
-    await browser.evaluate(() => {
+  const readProgress = async (position: "start" | "end") => {
+    await browser.evaluate((where) => {
+      const page = document.documentElement;
+      window.scrollTo(0, where === "start" ? 0 : page.scrollHeight);
+
+      return true;
+    }, position);
+    await sleep(50);
+
+    return await browser.evaluate(() => {
+      const page = document.documentElement;
       const bar = document.querySelector('[data-slot="reading-progress"]');
 
       return bar === null
@@ -2558,26 +2572,33 @@ test("an article shows a reading progress bar unless reduced motion is requested
         : {
             ariaHidden: bar.getAttribute("aria-hidden"),
             display: getComputedStyle(bar).display,
+            progress: bar.getBoundingClientRect().width / page.clientWidth,
+            scrollable: page.scrollHeight > window.innerHeight,
           };
-    })
-  ).toEqual({
+    });
+  };
+
+  const start = await readProgress("start");
+  expect(start).toMatchObject({
     ariaHidden: "true",
     display: "block",
+    scrollable: true,
   });
+  expect(start?.progress ?? 99).toBeLessThan(0.05);
+
+  const end = await readProgress("end");
+  expect(end).toMatchObject({
+    ariaHidden: "true",
+    display: "block",
+    scrollable: true,
+  });
+  expect(end?.progress ?? 0).toBeGreaterThan(0.95);
 
   await browser.emulateMedia({ reducedMotion: "reduce" });
-  expect(
-    await browser.evaluate(() => {
-      const bar = document.querySelector('[data-slot="reading-progress"]');
-
-      return bar === null
-        ? null
-        : {
-            ariaHidden: bar.getAttribute("aria-hidden"),
-            display: getComputedStyle(bar).display,
-          };
-    })
-  ).toEqual({ ariaHidden: "true", display: "none" });
+  expect(await readProgress("end")).toMatchObject({
+    ariaHidden: "true",
+    display: "none",
+  });
   await browser.emulateMedia({ reducedMotion: "no-preference" });
 });
 

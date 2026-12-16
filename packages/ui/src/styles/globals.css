@@ -34,6 +34,8 @@
  *    so a light/dark swap needs no second bridge.
  * ---------------------------------------------------------------------------------------------- */
 @theme inline {
+  /* The sticky header and controls docked beneath it share one height token. */
+  --header-height: 3.5rem;
   /* Typography — the text scale exists as tokens so a primitive never writes a raw size. The
      compact control size sits between `text-xs` and `text-sm` and pairs 12.8px with the 19.2px
      leading those controls already inherited. */
@@ -415,6 +417,8 @@
   display: none;
 }
 
+/* Article progress follows the document scroller (root block), not a nested panel; the page itself
+   scrolls while the bar stays docked under the sticky header. */
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
     .reading-progress {
@@ -466,12 +470,6 @@
     transition: none;
   }
 
-  .reading-progress {
-    display: none;
-  }
-}
-
-@media print {
   .reading-progress {
     display: none;
   }
@@ -533,6 +531,10 @@
   [data-theme*=" "] span,
   .dark [data-theme*=" "] span {
     color: var(--shiki-light);
+  }
+
+  .reading-progress {
+    display: none;
   }
 }
 
