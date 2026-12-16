@@ -27,7 +27,7 @@ export const Breadcrumbs = ({
   return (
     <nav
       aria-label="面包屑"
-      className="text-muted-foreground text-sm print:hidden"
+      className="text-muted-foreground text-sm wrap-anywhere print:hidden"
     >
       <ol className="flex flex-wrap items-center gap-2">
         {items.map((item, index) => {
