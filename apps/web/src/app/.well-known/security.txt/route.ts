@@ -1,24 +1,33 @@
 import { describeSite, loadSiteProfile } from "#src/components/site-content.ts";
 import { absoluteUrl, siteOrigin } from "#src/components/site.ts";
+import { conditionalTextResponse } from "#src/lib/conditional-text-response.ts";
 
 /**
  * RFC 9116 security contact.
  *
- * The address comes from the same site profile the About page shows; `Expires` is one year ahead,
- * so a stale file is visibly stale rather than silently claiming to be current forever.
+ * The address comes from the same site profile the About page shows; `Expires` is the next UTC
+ * midnight one year ahead, stable for the whole day so the body agrees with its one-day cache
+ * lifetime and conditional validation can succeed.
  */
 export const dynamic = "force-dynamic";
 
-const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+const expiryForToday = (): string => {
+  const expires = new Date();
 
-const GET = async (): Promise<Response> => {
+  expires.setUTCHours(0, 0, 0, 0);
+  expires.setUTCFullYear(expires.getUTCFullYear() + 1);
+
+  return expires.toISOString();
+};
+
+const GET = async (request: Request): Promise<Response> => {
   const [origin, profile] = await Promise.all([
     siteOrigin(),
     loadSiteProfile(),
   ]);
 
   const site = describeSite(profile);
-  const expires = new Date(Date.now() + ONE_YEAR_MS).toISOString();
+  const expires = expiryForToday();
 
   const body = [
     `Contact: mailto:${site.email}`,
@@ -28,11 +37,9 @@ const GET = async (): Promise<Response> => {
     "",
   ].join("\n");
 
-  return new Response(body, {
-    headers: {
-      "cache-control": "public, max-age=86400",
-      "content-type": "text/plain; charset=utf-8",
-    },
+  return conditionalTextResponse(request, body, {
+    cacheControl: "public, max-age=86400",
+    contentType: "text/plain; charset=utf-8",
   });
 };
 

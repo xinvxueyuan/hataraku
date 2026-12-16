@@ -531,12 +531,25 @@ test("an empty taxonomy page is not indexable", async () => {
 });
 
 test("security.txt names a contact and the well-known change-password route redirects", async () => {
-  const security = await fetch(`${e2eBaseURL}/.well-known/security.txt`);
+  const securityUrl = `${e2eBaseURL}/.well-known/security.txt`;
+  const security = await fetch(securityUrl);
   const text = await security.text();
 
   expect(security.status).toBe(200);
   expect(text).toContain("Contact: mailto:");
   expect(text).toContain(`Canonical: ${e2eBaseURL}/.well-known/security.txt`);
+  expect(text).toMatch(/Expires: \d{4}-\d{2}-\d{2}T00:00:00\.000Z/u);
+
+  const etag = security.headers.get("etag");
+
+  expect(etag).toBeTruthy();
+
+  const cached = await fetch(securityUrl, {
+    headers: { "if-none-match": etag ?? "" },
+  });
+
+  expect(cached.status).toBe(304);
+  expect(cached.headers.get("etag")).toBe(etag);
 
   const changePassword = await fetch(
     `${e2eBaseURL}/.well-known/change-password`,
