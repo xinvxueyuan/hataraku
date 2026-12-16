@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { readingMinutesFor } from "@hataraku/api/reading-time";
 
 import { ArticleToc, ArticleTocMobile } from "#src/components/article-toc.tsx";
+import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { PostCover } from "#src/components/post-cover.tsx";
 import { ShareActions } from "#src/components/share-actions.tsx";
@@ -350,33 +351,13 @@ const PostPage = async ({ params }: PageProps) => {
       {headings.length > 0 ? <ArticleTocMobile headings={headings} /> : null}
 
       <article className="flex min-w-0 flex-1 flex-col gap-8 wrap-anywhere xl:max-w-3xl print:max-w-none">
-        <nav
-          aria-label="面包屑"
-          className="text-muted-foreground text-sm print:hidden"
-        >
-          <ol className="flex flex-wrap items-center gap-2">
-            <li>
-              <Link className="hover:text-foreground hover:underline" href="/">
-                首页
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li>
-              <Link
-                className="hover:text-foreground hover:underline"
-                href="/blog"
-              >
-                写作
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li>
-              <span aria-current="page" className="text-foreground">
-                {post.title}
-              </span>
-            </li>
-          </ol>
-        </nav>
+        <Breadcrumbs
+          items={[
+            { href: "/", label: "首页" },
+            { href: "/blog", label: "写作" },
+            { label: post.title },
+          ]}
+        />
 
         <PostCover
           aspectClassName="aspect-[2/1]"

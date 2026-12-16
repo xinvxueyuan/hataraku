@@ -1,12 +1,12 @@
 import { ORPCError } from "@orpc/client";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { Badge } from "@hataraku/ui/components/badge";
 
 import { assetUrl } from "#src/components/asset-url.ts";
+import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { MediaImage } from "#src/components/media-image.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
@@ -118,21 +118,13 @@ const ProjectPage = async ({ params }: PageProps) => {
   return (
     <ContentFrame width="reading">
       <JsonLd data={graph} />
-      <nav
-        aria-label="面包屑"
-        className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm print:hidden"
-      >
-        <Link
-          className="hover:text-foreground hover:underline"
-          href="/projects"
-        >
-          项目
-        </Link>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page" className="text-foreground">
-          {project.title}
-        </span>
-      </nav>
+      <Breadcrumbs
+        items={[
+          { href: "/", label: "首页" },
+          { href: "/projects", label: "项目" },
+          { label: project.title },
+        ]}
+      />
 
       <article className="flex flex-col gap-8" data-slot="project-detail">
         <header className="flex flex-col gap-5">

@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { TableOfContents } from "@hataraku/components/table-of-contents";
 
 import { ArticleTocMobile } from "#src/components/article-toc.tsx";
+import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
+import type { BreadcrumbItem } from "#src/components/breadcrumbs.tsx";
 import { orderedDocs } from "#src/components/docs-nav.ts";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
@@ -80,6 +82,13 @@ const DocPage = async ({ params }: PageProps) => {
   const origin = await siteOrigin();
   const docUrl = absoluteUrl(origin, `/docs/${doc.slug}`);
 
+  const breadcrumbs: readonly BreadcrumbItem[] = [
+    { href: "/", label: "首页" },
+    { href: "/docs", label: "文档" },
+    ...(doc.section === undefined ? [] : [{ label: doc.section }]),
+    { label: doc.title },
+  ];
+
   const docGraph: JsonLdDocument = {
     "@context": "https://schema.org",
     "@graph": [
@@ -108,33 +117,7 @@ const DocPage = async ({ params }: PageProps) => {
         {headings.length === 0 ? null : (
           <ArticleTocMobile headings={headings} />
         )}
-        <nav
-          aria-label="面包屑"
-          className="text-muted-foreground text-sm print:hidden"
-        >
-          <ol className="flex flex-wrap items-center gap-2">
-            <li>
-              <Link
-                className="hover:text-foreground hover:underline"
-                href="/docs"
-              >
-                文档
-              </Link>
-            </li>
-            {doc.section === undefined ? null : (
-              <>
-                <li aria-hidden="true">/</li>
-                <li>{doc.section}</li>
-              </>
-            )}
-            <li aria-hidden="true">/</li>
-            <li>
-              <span aria-current="page" className="text-foreground">
-                {doc.title}
-              </span>
-            </li>
-          </ol>
-        </nav>
+        <Breadcrumbs items={breadcrumbs} />
 
         <article className="flex flex-col gap-6">
           <header className="flex flex-col gap-2">
