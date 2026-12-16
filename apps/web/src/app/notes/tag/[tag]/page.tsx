@@ -5,6 +5,7 @@ import { cache } from "react";
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Pager } from "@hataraku/components/pager";
 
+import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { notesTagPath } from "#src/components/content-path.ts";
 import { hasMicroImages, MicroEntry } from "#src/components/micro-entry.tsx";
@@ -19,7 +20,10 @@ import {
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { readPage } from "#src/lib/search-params.ts";
 import type { SearchParam } from "#src/lib/search-params.ts";
-import { collectionPageSchema } from "#src/lib/structured-data.ts";
+import {
+  breadcrumbSchema,
+  collectionPageSchema,
+} from "#src/lib/structured-data.ts";
 import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { decodeSegment } from "#src/lib/url-segment.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -105,12 +109,26 @@ const MicroTagPage = async ({ params, searchParams }: PageProps) => {
         totalItems: result.total,
         url: feedUrl,
       }),
+      breadcrumbSchema({
+        items: [
+          { name: "首页", url: `${origin}/` },
+          { name: "微言", url: `${origin}/notes` },
+          { name: `标签：${tag}`, url: feedUrl },
+        ],
+      }),
     ],
   };
 
   return (
     <ContentFrame>
       <JsonLd data={feedGraph} />
+      <Breadcrumbs
+        items={[
+          { href: "/", label: "首页" },
+          { href: "/notes", label: "微言" },
+          { label: `标签：${tag}` },
+        ]}
+      />
       <PageHeading
         description={`微言中带有 #${tag} 的碎片，共 ${result.total} 条。`}
         title={`标签：${tag}`}
