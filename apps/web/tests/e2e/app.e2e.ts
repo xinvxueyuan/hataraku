@@ -2721,6 +2721,27 @@ test("an article shows a reading progress bar unless reduced motion is requested
   await browser.emulateMedia({ reducedMotion: "no-preference" });
 });
 
+test("a docs page shows the reading progress bar unless reduced motion is requested", async ({
+  browser,
+}) => {
+  await visit(browser, "/docs/getting-started");
+
+  const readDisplay = async () => {
+    const display = await browser.evaluate(() => {
+      const bar = document.querySelector('[data-slot="reading-progress"]');
+
+      return bar === null ? null : getComputedStyle(bar).display;
+    });
+
+    return display;
+  };
+
+  expect(await readDisplay()).toBe("block");
+  await browser.emulateMedia({ reducedMotion: "reduce" });
+  expect(await readDisplay()).toBe("none");
+  await browser.emulateMedia({ reducedMotion: "no-preference" });
+});
+
 test("an article lazy-loads images in its body", async ({ browser }) => {
   const { client } = await signUp();
 
