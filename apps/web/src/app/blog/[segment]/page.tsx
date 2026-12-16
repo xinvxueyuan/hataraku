@@ -350,6 +350,34 @@ const PostPage = async ({ params }: PageProps) => {
       {headings.length > 0 ? <ArticleTocMobile headings={headings} /> : null}
 
       <article className="flex min-w-0 flex-1 flex-col gap-8 wrap-anywhere xl:max-w-3xl print:max-w-none">
+        <nav
+          aria-label="面包屑"
+          className="text-muted-foreground text-sm print:hidden"
+        >
+          <ol className="flex flex-wrap items-center gap-2">
+            <li>
+              <Link className="hover:text-foreground hover:underline" href="/">
+                首页
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li>
+              <Link
+                className="hover:text-foreground hover:underline"
+                href="/blog"
+              >
+                写作
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li>
+              <span aria-current="page" className="text-foreground">
+                {post.title}
+              </span>
+            </li>
+          </ol>
+        </nav>
+
         <PostCover
           aspectClassName="aspect-[2/1]"
           coverKey={post.coverKey}

@@ -2538,6 +2538,44 @@ test("an article lets a reader copy its link", async ({ browser, screen }) => {
   expect(copied).toBe(`${e2eBaseURL}/blog/${post.slug ?? String(post.id)}`);
 });
 
+test("an article shows a breadcrumb trail back to the writing index", async ({
+  browser,
+}) => {
+  const { client } = await signUp();
+
+  const post = await client.posts.create({
+    bodyMd: "这篇文章用来验证面包屑。",
+    publishedAt: "2026-01-01",
+    status: "published",
+    title: `面包屑测试 ${Date.now()}`,
+  });
+
+  await visit(browser, `/blog/${post.slug ?? String(post.id)}`);
+
+  const breadcrumb = await browser.evaluate(() => {
+    const nav = document.querySelector('nav[aria-label="面包屑"]');
+
+    return nav === null
+      ? null
+      : {
+          current:
+            nav.querySelector('[aria-current="page"]')?.textContent ?? null,
+          links: [...nav.querySelectorAll("a")].map((link) => ({
+            href: link.getAttribute("href") ?? "",
+            text: link.textContent ?? "",
+          })),
+        };
+  });
+
+  expect(breadcrumb).toEqual({
+    current: post.title,
+    links: [
+      { href: "/", text: "首页" },
+      { href: "/blog", text: "写作" },
+    ],
+  });
+});
+
 test("an article shows a reading progress bar unless reduced motion is requested", async ({
   browser,
 }) => {
