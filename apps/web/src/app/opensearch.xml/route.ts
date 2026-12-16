@@ -1,10 +1,11 @@
 import { loadSiteIdentity } from "#src/components/site-content.ts";
 import { absoluteUrl, escapeXml, siteOrigin } from "#src/components/site.ts";
+import { conditionalTextResponse } from "#src/lib/conditional-text-response.ts";
 
 /** Browser-discoverable search description (OpenSearch 1.1). */
 export const dynamic = "force-dynamic";
 
-const GET = async (): Promise<Response> => {
+const GET = async (request: Request): Promise<Response> => {
   const [origin, site] = await Promise.all([siteOrigin(), loadSiteIdentity()]);
 
   const template = `${absoluteUrl(origin, "/search")}?q={searchTerms}`;
@@ -22,11 +23,9 @@ const GET = async (): Promise<Response> => {
     "",
   ].join("\n");
 
-  return new Response(body, {
-    headers: {
-      "cache-control": "public, max-age=3600, s-maxage=3600",
-      "content-type": "application/opensearchdescription+xml; charset=utf-8",
-    },
+  return conditionalTextResponse(request, body, {
+    cacheControl: "public, max-age=3600, s-maxage=3600",
+    contentType: "application/opensearchdescription+xml; charset=utf-8",
   });
 };
 

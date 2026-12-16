@@ -1,5 +1,6 @@
 import { loadSiteIdentity } from "#src/components/site-content.ts";
 import { absoluteUrl, excerptOf, siteOrigin } from "#src/components/site.ts";
+import { conditionalTextResponse } from "#src/lib/conditional-text-response.ts";
 import { microTitle } from "#src/lib/micro-title.ts";
 import { collectionFeed } from "#src/server/collection-feed.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const FEED_LIMIT = 20;
 
-const GET = async (): Promise<Response> => {
+const GET = async (request: Request): Promise<Response> => {
   const [origin, site, notes] = await Promise.all([
     siteOrigin(),
     loadSiteIdentity(),
@@ -30,11 +31,9 @@ const GET = async (): Promise<Response> => {
     title: `${site.title} · 微言`,
   });
 
-  return new Response(body, {
-    headers: {
-      "cache-control": "public, max-age=0, s-maxage=1800",
-      "content-type": "application/rss+xml; charset=utf-8",
-    },
+  return conditionalTextResponse(request, body, {
+    cacheControl: "public, max-age=0, s-maxage=1800",
+    contentType: "application/rss+xml; charset=utf-8",
   });
 };
 

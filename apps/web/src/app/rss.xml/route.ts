@@ -14,6 +14,7 @@ import {
   rfc822,
   SITE_LANGUAGE,
 } from "#src/components/site.ts";
+import { conditionalTextResponse } from "#src/lib/conditional-text-response.ts";
 import { renderFeedHtml } from "#src/server/feed-html.ts";
 
 /**
@@ -34,7 +35,7 @@ export const dynamic = "force-dynamic";
 const FEED_PATH = "/rss.xml";
 const FEED_ITEM_LIMIT = 20;
 
-const GET = async (): Promise<Response> => {
+const GET = async (request: Request): Promise<Response> => {
   const origin = await siteOrigin();
 
   const [posts, profile] = await Promise.all([
@@ -144,11 +145,9 @@ const GET = async (): Promise<Response> => {
 
   lines.push("  </channel>", "</rss>", "");
 
-  return new Response(lines.join("\n"), {
-    headers: {
-      "cache-control": "public, max-age=0, s-maxage=1800",
-      "content-type": "application/rss+xml; charset=utf-8",
-    },
+  return conditionalTextResponse(request, lines.join("\n"), {
+    cacheControl: "public, max-age=0, s-maxage=1800",
+    contentType: "application/rss+xml; charset=utf-8",
   });
 };
 
