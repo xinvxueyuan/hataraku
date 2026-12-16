@@ -6,12 +6,17 @@
     "version": "0.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
     "platforms": ["ios", "android"],
     "ios": {
       "bundleIdentifier": "com.hataraku.app"
     },
     "android": {
-      "package": "com.hataraku.app"
+      "package": "com.hataraku.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#11131f",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      }
     },
     "plugins": ["expo-router", "expo-secure-store"],
     "experiments": {
