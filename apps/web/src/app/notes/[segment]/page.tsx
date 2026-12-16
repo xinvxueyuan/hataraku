@@ -1,9 +1,9 @@
 import { ORPCError } from "@orpc/client";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { MicroEntry } from "#src/components/micro-entry.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
@@ -111,12 +111,13 @@ const MicroNotePage = async ({ params }: PageProps) => {
   return (
     <ContentFrame width="reading">
       <JsonLd data={graph} />
-      <Link
-        className="text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline"
-        href="/notes"
-      >
-        ← 微言
-      </Link>
+      <Breadcrumbs
+        items={[
+          { href: "/", label: "首页" },
+          { href: "/notes", label: "微言" },
+          { label: title },
+        ]}
+      />
       <MicroEntry entry={note} heading preload standalone />
       <ShareActions title={title} url={url} />
     </ContentFrame>
