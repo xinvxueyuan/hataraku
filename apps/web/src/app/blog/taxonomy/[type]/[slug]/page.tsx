@@ -11,6 +11,7 @@ import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { PostCover } from "#src/components/post-cover.tsx";
+import { PostTitleTransition } from "#src/components/post-title-transition.tsx";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { readPage } from "#src/lib/search-params.ts";
@@ -292,7 +293,9 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
                       className={`${focusRing} hover:underline`}
                       href={contentPath("/blog", post)}
                     >
-                      {post.title}
+                      <PostTitleTransition postId={post.id}>
+                        <span>{post.title}</span>
+                      </PostTitleTransition>
                     </Link>
                   </h2>
                   {post.description === null ? null : (

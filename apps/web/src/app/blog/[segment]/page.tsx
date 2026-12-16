@@ -9,6 +9,7 @@ import { ArticleToc, ArticleTocMobile } from "#src/components/article-toc.tsx";
 import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { PostCover } from "#src/components/post-cover.tsx";
+import { PostTitleTransition } from "#src/components/post-title-transition.tsx";
 import { ShareActions } from "#src/components/share-actions.tsx";
 import { loadSiteIdentity } from "#src/components/site-content.ts";
 import type { SiteIdentity } from "#src/components/site-content.ts";
@@ -369,7 +370,9 @@ const PostPage = async ({ params }: PageProps) => {
 
         <header className="flex flex-col gap-3">
           <h1 className="font-heading text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
-            {post.title}
+            <PostTitleTransition postId={post.id}>
+              <span>{post.title}</span>
+            </PostTitleTransition>
           </h1>
           {post.description === null ? null : (
             <p className="text-muted-foreground">{post.description}</p>

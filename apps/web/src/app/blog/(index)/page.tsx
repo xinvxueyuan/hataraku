@@ -8,6 +8,7 @@ import { contentPath } from "#src/components/content-path.ts";
 import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { hasCover, PostCover } from "#src/components/post-cover.tsx";
+import { PostTitleTransition } from "#src/components/post-title-transition.tsx";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { readFilter, readPage } from "#src/lib/search-params.ts";
@@ -250,7 +251,9 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                         } hover:text-primary`}
                         href={contentPath("/blog", post)}
                       >
-                        {post.title}
+                        <PostTitleTransition postId={post.id}>
+                          <span>{post.title}</span>
+                        </PostTitleTransition>
                       </Link>
                       {post.description === null ? null : (
                         <p className="text-muted-foreground text-sm">

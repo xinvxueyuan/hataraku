@@ -454,7 +454,23 @@
   }
 }
 
+/* Article titles morph from a list row into the detail heading; browsers without View Transitions
+   swap pages immediately. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(.morph) {
+    animation-duration: 320ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+
   .motion-rise,
   .motion-reveal {
     animation: none;
