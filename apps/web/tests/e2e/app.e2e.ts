@@ -2554,16 +2554,8 @@ test("an article shows a reading progress bar unless reduced motion is requested
 
   await visit(browser, `/blog/${post.slug ?? String(post.id)}`);
 
-  const readProgress = async (position: "start" | "end") => {
-    await browser.evaluate((where) => {
-      const page = document.documentElement;
-      window.scrollTo(0, where === "start" ? 0 : page.scrollHeight);
-
-      return true;
-    }, position);
-    await sleep(50);
-
-    return await browser.evaluate(() => {
+  const readProgress = async () => {
+    const reading = await browser.evaluate(() => {
       const page = document.documentElement;
       const bar = document.querySelector('[data-slot="reading-progress"]');
 
@@ -2576,9 +2568,11 @@ test("an article shows a reading progress bar unless reduced motion is requested
             scrollable: page.scrollHeight > window.innerHeight,
           };
     });
+
+    return reading;
   };
 
-  const start = await readProgress("start");
+  const start = await readProgress();
   expect(start).toMatchObject({
     ariaHidden: "true",
     display: "block",
@@ -2586,7 +2580,25 @@ test("an article shows a reading progress bar unless reduced motion is requested
   });
   expect(start?.progress ?? 99).toBeLessThan(0.05);
 
-  const end = await readProgress("end");
+  await browser.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+
+    return true;
+  });
+
+  /* oxlint-disable no-await-in-loop -- wait for the compositor to advance the scroll timeline */
+  let end = await readProgress();
+
+  for (
+    let attempt = 0;
+    attempt < 30 && (end?.progress ?? 0) <= 0.95;
+    attempt += 1
+  ) {
+    await sleep(16);
+    end = await readProgress();
+  }
+  /* oxlint-enable no-await-in-loop */
+
   expect(end).toMatchObject({
     ariaHidden: "true",
     display: "block",
@@ -2595,7 +2607,7 @@ test("an article shows a reading progress bar unless reduced motion is requested
   expect(end?.progress ?? 0).toBeGreaterThan(0.95);
 
   await browser.emulateMedia({ reducedMotion: "reduce" });
-  expect(await readProgress("end")).toMatchObject({
+  expect(await readProgress()).toMatchObject({
     ariaHidden: "true",
     display: "none",
   });

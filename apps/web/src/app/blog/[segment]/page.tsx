@@ -347,11 +347,6 @@ const PostPage = async ({ params }: PageProps) => {
       data-slot="post"
     >
       <JsonLd data={articleGraph} />
-      <div
-        aria-hidden="true"
-        className="reading-progress bg-primary/80 pointer-events-none fixed inset-x-0 top-(--header-height) z-30 h-0.5"
-        data-slot="reading-progress"
-      />
       {headings.length > 0 ? <ArticleTocMobile headings={headings} /> : null}
 
       <article className="flex min-w-0 flex-1 flex-col gap-8 wrap-anywhere xl:max-w-3xl print:max-w-none">
