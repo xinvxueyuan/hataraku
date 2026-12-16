@@ -142,7 +142,7 @@ const ProjectPage = async ({ params }: PageProps) => {
           )}
 
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-heading text-5xl leading-tight font-semibold tracking-tight">
+            <h1 className="font-heading text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
               {project.title}
             </h1>
             <Badge variant="secondary">

@@ -235,7 +235,7 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
             { label: `${label}：${detail.name}` },
           ]}
         />
-        <h1 className="font-heading text-5xl leading-tight font-semibold tracking-tight">
+        <h1 className="font-heading text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
           {label}：{detail.name}
         </h1>
         {detail.description === null ? null : (

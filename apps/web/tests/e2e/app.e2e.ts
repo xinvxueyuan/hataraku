@@ -189,7 +189,15 @@ test("key templates do not overflow at responsive breakpoints", async ({
   for (const width of [320, 375, 768, 1024, 1280]) {
     await browser.setViewport({ height: 900, width });
 
-    for (const path of ["/", "/docs", "/login"]) {
+    for (const path of [
+      "/",
+      "/blog",
+      "/docs",
+      "/docs/getting-started",
+      "/projects",
+      "/albums",
+      "/login",
+    ]) {
       await browser.goto(path, { waitUntil: "networkidle" });
 
       const metrics = await browser.evaluate(() => ({
