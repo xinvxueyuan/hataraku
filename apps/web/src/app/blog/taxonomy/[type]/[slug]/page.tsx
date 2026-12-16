@@ -6,6 +6,7 @@ import { cache } from "react";
 import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
 
+import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { pageMetadata } from "#src/components/page-metadata.ts";
@@ -227,12 +228,13 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
     <ContentFrame width="reading">
       <JsonLd data={listGraph} />
       <header className="flex flex-col gap-2">
-        <Link
-          className={`${focusRing} text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline`}
-          href="/blog/taxonomy"
-        >
-          ← 全部{label}
-        </Link>
+        <Breadcrumbs
+          items={[
+            { href: "/", label: "首页" },
+            { href: "/blog/taxonomy", label: "分类与标签" },
+            { label: `${label}：${detail.name}` },
+          ]}
+        />
         <h1 className="font-heading text-5xl leading-tight font-semibold tracking-tight">
           {label}：{detail.name}
         </h1>

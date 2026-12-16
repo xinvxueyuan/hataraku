@@ -2578,7 +2578,10 @@ test("an article shows a breadcrumb trail back to the writing index", async ({
 
 test("detail pages share the breadcrumb hierarchy", async ({ browser }) => {
   const { client } = await signUp();
-  const slug = `breadcrumb-project-${String(Date.now())}`;
+  const stamp = String(Date.now());
+  const slug = `breadcrumb-project-${stamp}`;
+  const categorySlug = `breadcrumb-category-${stamp}`;
+  const microTag = `breadcrumb-tag-${stamp}`;
 
   await client.content.projects.create({
     bodyMd: "## 细节\n\n面包屑项目正文。",
@@ -2588,9 +2591,18 @@ test("detail pages share the breadcrumb hierarchy", async ({ browser }) => {
     title: "面包屑项目",
   });
 
+  await client.posts.create({
+    categoryName: "面包屑分类",
+    categorySlug,
+    publishedAt: "2026-01-01",
+    status: "published",
+    title: "面包屑分类文章",
+  });
+
   const note = await client.content.micro.create({
     content: "面包屑微言",
     published: true,
+    tags: [microTag],
   });
 
   const entry = await client.media.diary.create({
@@ -2669,6 +2681,26 @@ test("detail pages share the breadcrumb hierarchy", async ({ browser }) => {
     links: [
       { href: "/", text: "首页" },
       { href: "/diary", text: "日记" },
+    ],
+  });
+
+  await visit(browser, `/blog/taxonomy/category/${categorySlug}`);
+  expect(await readTrail()).toEqual({
+    current: "分类：面包屑分类",
+    labels: ["首页", "分类与标签", "分类：面包屑分类"],
+    links: [
+      { href: "/", text: "首页" },
+      { href: "/blog/taxonomy", text: "分类与标签" },
+    ],
+  });
+
+  await visit(browser, `/notes/tag/${encodeURIComponent(microTag)}`);
+  expect(await readTrail()).toEqual({
+    current: `标签：${microTag}`,
+    labels: ["首页", "微言", `标签：${microTag}`],
+    links: [
+      { href: "/", text: "首页" },
+      { href: "/notes", text: "微言" },
     ],
   });
 });
