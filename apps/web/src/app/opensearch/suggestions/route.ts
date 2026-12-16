@@ -1,3 +1,4 @@
+import { conditionalTextResponse } from "#src/lib/conditional-text-response.ts";
 import { searchDocs } from "#src/lib/search-docs.ts";
 import { docs } from "#src/server/docs.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -17,14 +18,14 @@ const SUGGESTION_LIMIT = 6;
 const GET = async (request: Request): Promise<Response> => {
   const query = new URL(request.url).searchParams.get("q")?.trim() ?? "";
 
-  const headers = {
-    "access-control-allow-origin": "*",
-    "cache-control": "public, max-age=0, s-maxage=300",
-    "content-type": "application/x-suggestions+json; charset=utf-8",
+  const options = {
+    cacheControl: "public, max-age=0, s-maxage=300",
+    contentType: "application/x-suggestions+json; charset=utf-8",
+    extraHeaders: { "access-control-allow-origin": "*" },
   };
 
   if (query === "") {
-    return Response.json(["", []], { headers });
+    return conditionalTextResponse(request, JSON.stringify(["", []]), options);
   }
 
   const result = await serverCall.search.query({
@@ -41,7 +42,11 @@ const GET = async (request: Request): Promise<Response> => {
     ...new Set([...docTitles, ...result.items.map((hit) => hit.title)]),
   ].slice(0, SUGGESTION_LIMIT);
 
-  return Response.json([query, suggestions], { headers });
+  return conditionalTextResponse(
+    request,
+    JSON.stringify([query, suggestions]),
+    options
+  );
 };
 
 export { GET };

@@ -26,6 +26,17 @@ describe(conditionalTextResponse, () => {
     await expect(response.text()).resolves.toBe("<rss />");
   });
 
+  it("merges extra headers with the conditional headers", async () => {
+    const response = conditionalTextResponse(get(), "<rss />", {
+      ...options,
+      extraHeaders: { "access-control-allow-origin": "*" },
+    });
+
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+    expect(response.headers.get("etag")).toMatch(/^"[A-Za-z0-9_-]+"$/u);
+    await expect(response.text()).resolves.toBe("<rss />");
+  });
+
   it("answers 304 when If-None-Match matches strongly, weakly, in a list, or as a wildcard", async () => {
     const first = conditionalTextResponse(get(), "<rss />", options);
     const etag = first.headers.get("etag") ?? "";
