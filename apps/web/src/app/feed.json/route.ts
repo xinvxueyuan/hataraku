@@ -12,6 +12,7 @@ import {
   SITE_LANGUAGE,
   siteOrigin,
 } from "#src/components/site.ts";
+import { conditionalTextResponse } from "#src/lib/conditional-text-response.ts";
 
 /**
  * JSON Feed 1.1 over the same rows as the RSS and Atom feeds.
@@ -26,7 +27,7 @@ export const dynamic = "force-dynamic";
 const FEED_PATH = "/feed.json";
 const FEED_ITEM_LIMIT = 20;
 
-const GET = async (): Promise<Response> => {
+const GET = async (request: Request): Promise<Response> => {
   const origin = await siteOrigin();
 
   const [posts, profile] = await Promise.all([
@@ -71,25 +72,22 @@ const GET = async (): Promise<Response> => {
     };
   });
 
-  return Response.json(
-    {
-      authors: [{ name: site.author, url: origin }],
-      description: site.description,
-      feed_url: absoluteUrl(origin, FEED_PATH),
-      home_page_url: absoluteUrl(origin, "/"),
-      icon: absoluteUrl(origin, "/icons/icon-512.png"),
-      items,
-      language: SITE_LANGUAGE,
-      title: site.title,
-      version: "https://jsonfeed.org/version/1.1",
-    },
-    {
-      headers: {
-        "cache-control": "public, max-age=0, s-maxage=1800",
-        "content-type": "application/feed+json; charset=utf-8",
-      },
-    }
-  );
+  const payload = {
+    authors: [{ name: site.author, url: origin }],
+    description: site.description,
+    feed_url: absoluteUrl(origin, FEED_PATH),
+    home_page_url: absoluteUrl(origin, "/"),
+    icon: absoluteUrl(origin, "/icons/icon-512.png"),
+    items,
+    language: SITE_LANGUAGE,
+    title: site.title,
+    version: "https://jsonfeed.org/version/1.1",
+  };
+
+  return conditionalTextResponse(request, JSON.stringify(payload), {
+    cacheControl: "public, max-age=0, s-maxage=1800",
+    contentType: "application/feed+json; charset=utf-8",
+  });
 };
 
 export { GET };

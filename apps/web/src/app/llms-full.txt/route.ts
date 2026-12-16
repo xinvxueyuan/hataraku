@@ -20,6 +20,7 @@ import {
   SITE_LANGUAGE,
   siteOrigin,
 } from "#src/components/site.ts";
+import { conditionalTextResponse } from "#src/lib/conditional-text-response.ts";
 import { timelineCategoryLabel } from "#src/lib/content-labels.ts";
 import { admonitionsAsBlockquotes } from "#src/lib/markdown/admonitions.ts";
 import { docs } from "#src/server/docs.ts";
@@ -389,7 +390,7 @@ const toolboxLines = (
   return lines;
 };
 
-const GET = async (): Promise<Response> => {
+const GET = async (request: Request): Promise<Response> => {
   const origin = await siteOrigin();
 
   const [
@@ -519,11 +520,9 @@ const GET = async (): Promise<Response> => {
     lines.push(...changelogLines(entry));
   }
 
-  return new Response(lines.join("\n"), {
-    headers: {
-      "cache-control": "public, max-age=0, s-maxage=1800",
-      "content-type": "text/plain; charset=utf-8",
-    },
+  return conditionalTextResponse(request, lines.join("\n"), {
+    cacheControl: "public, max-age=0, s-maxage=1800",
+    contentType: "text/plain; charset=utf-8",
   });
 };
 

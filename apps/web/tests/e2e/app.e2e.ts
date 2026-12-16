@@ -571,6 +571,22 @@ test("the JSON feed is discoverable and well formed", async () => {
   expect(Array.isArray(feed.items)).toBeTruthy();
 });
 
+test("feeds answer conditional requests with 304", async () => {
+  const first = await fetch(`${e2eBaseURL}/rss.xml`);
+  const etag = first.headers.get("etag");
+
+  expect(etag).toBeTruthy();
+  await first.arrayBuffer();
+
+  const second = await fetch(`${e2eBaseURL}/rss.xml`, {
+    headers: { "if-none-match": etag ?? "" },
+  });
+
+  expect(second.status).toBe(304);
+  expect(second.headers.get("etag")).toBe(etag);
+  expect(await second.text()).toBe("");
+});
+
 test("robots.txt names the host and sitemap", async () => {
   const response = await fetch(`${e2eBaseURL}/robots.txt`);
   const text = await response.text();
