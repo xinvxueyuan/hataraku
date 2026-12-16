@@ -5,6 +5,7 @@ import { focusRing } from "@hataraku/components/focus-ring";
 import { contentPath } from "#src/components/content-path.ts";
 import { headingContainsName } from "#src/components/hero-name.ts";
 import { MagneticLink } from "#src/components/magnetic-link.tsx";
+import { PostTitleTransition } from "#src/components/post-title-transition.tsx";
 import { SearchForm } from "#src/components/search-form.tsx";
 import type { SitePost, SiteProfile } from "#src/components/site-content.ts";
 import { describeSite } from "#src/components/site-content.ts";
@@ -83,13 +84,15 @@ const RecentWriting = ({ posts }: { posts: readonly SitePost[] }) => (
                   <span>{post.readingMinutes} 分钟</span>
                 )}
               </span>
-              <span
-                className={`font-heading group-hover:text-primary leading-snug font-semibold tracking-tight wrap-anywhere ${
-                  index === 0 ? "text-xl" : "text-base"
-                }`}
-              >
-                {post.title}
-              </span>
+              <PostTitleTransition postId={post.id}>
+                <span
+                  className={`font-heading group-hover:text-primary leading-snug font-semibold tracking-tight wrap-anywhere ${
+                    index === 0 ? "text-xl" : "text-base"
+                  }`}
+                >
+                  {post.title}
+                </span>
+              </PostTitleTransition>
             </Link>
           </li>
         ))}

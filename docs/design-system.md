@@ -13,7 +13,7 @@
 3. 语义令牌 · 暗色：.dark 用同一组名字换值；下游不知道当前主题。
 4. base 层：只放元素默认值，不放应用结构选择器；components 层故意留空（原语用 cva 写 utility，应用才能用 utility 覆盖而不用打特异性战争）。
 
-文件还提供通用 `motion-*` 工具类、`magnetic-link` 与 `--ease-spring` 曲线：只做 transform，`prefers-reduced-motion` 下全部关闭。它们属于 utilities 层，不改变上面的令牌契约。
+文件还提供通用 `motion-*` 工具类、`magnetic-link` 与 `--ease-spring` 曲线：只做 transform，`prefers-reduced-motion` 下全部关闭。文章标题通过 React `ViewTransition` 在列表与详情间共享 `post-title-<id>` 名字做形变，CSS 只调整 `.morph` 的时长与缓动，同样在 `prefers-reduced-motion` 下关闭。它们属于 utilities 层，不改变上面的令牌契约。
 
 **改外观 = 只改这个文件里的令牌值**（必要时加一条令牌 + 一条桥）。不改组件、不改应用页面。
 
