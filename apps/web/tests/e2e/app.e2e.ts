@@ -1923,6 +1923,33 @@ test("the archive labels a category with its name and links to it", async ({
   ).toBeVisible();
 });
 
+test("archive month landmarks include their year", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+
+  await client.posts.create({
+    publishedAt: "2025-10-01",
+    status: "published",
+    title: "E2E 归档 2025 年 10 月",
+  });
+  await client.posts.create({
+    publishedAt: "2026-10-01",
+    status: "published",
+    title: "E2E 归档 2026 年 10 月",
+  });
+
+  await visit(browser, "/blog/archive");
+
+  await expect(
+    screen.getByRole("region", { name: "2025 年 10 月" })
+  ).toBeVisible();
+  await expect(
+    screen.getByRole("region", { name: "2026 年 10 月" })
+  ).toBeVisible();
+});
+
 test("a filtered article list keeps its category when a tag is opened", async ({
   browser,
   screen,
