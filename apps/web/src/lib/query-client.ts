@@ -4,24 +4,34 @@ import {
   QueryClient,
   environmentManager,
 } from "@tanstack/react-query";
-import { toast } from "sonner";
+
+const showError = async (
+  error: Error,
+  action?: { label: string; onClick: () => void }
+) => {
+  try {
+    const { toast } = await import("sonner");
+
+    toast.error(error.message, action === undefined ? undefined : { action });
+  } catch {
+    // A failed notification must not replace the original query error or become an unhandled rejection.
+  }
+};
 
 const createQueryClient = () => {
   const queryClient: QueryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: 60_000 } },
     mutationCache: new MutationCache({
       onError: (error) => {
-        toast.error(error.message);
+        void showError(error);
       },
     }),
     queryCache: new QueryCache({
       onError: (error) => {
-        toast.error(error.message, {
-          action: {
-            label: "Retry",
-            onClick: () => {
-              void queryClient.invalidateQueries();
-            },
+        void showError(error, {
+          label: "Retry",
+          onClick: () => {
+            void queryClient.invalidateQueries();
           },
         });
       },
