@@ -1142,6 +1142,39 @@ test("the skip link moves focus into a single main landmark", async ({
   expect(landmarks).toEqual({ activeId: "content", mainCount: 1 });
 });
 
+test("an out-of-range blog page hides the pager", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const stamp = Date.now();
+
+  const posts = await Promise.all(
+    Array.from({ length: 11 }, async (_, index) => {
+      const post = await client.posts.create({
+        bodyMd: `分页边界测试文章 ${index}。`,
+        publishedAt: `2099-01-${String(index + 1).padStart(2, "0")}`,
+        status: "published",
+        title: `分页边界 ${stamp} ${index}`,
+      });
+
+      return post;
+    })
+  );
+
+  try {
+    await visit(browser, "/blog?page=999999999");
+
+    await expect(screen.getByRole("navigation", { name: "分页" })).toBeHidden();
+  } finally {
+    await Promise.all(
+      posts.map(async (post) => {
+        await client.posts.remove({ id: post.id });
+      })
+    );
+  }
+});
+
 test("a new user signs up and manages todos that persist across reloads", async ({
   browser,
   screen,

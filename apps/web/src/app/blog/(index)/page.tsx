@@ -2,6 +2,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { focusRing } from "@hataraku/components/focus-ring";
+import { Pager } from "@hataraku/components/pager";
 
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
@@ -294,46 +295,12 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
         </ul>
       )}
 
-      {result.totalPages > 1 ? (
-        <nav
-          aria-label="分页"
-          className="flex items-center justify-between border-t pt-4 text-sm"
-        >
-          {page <= 1 ? (
-            <span
-              aria-disabled="true"
-              className="text-muted-foreground/60 pointer-events-none cursor-not-allowed opacity-30 select-none"
-            >
-              上一页
-            </span>
-          ) : (
-            <Link
-              className="hover:underline"
-              href={listHref({ category, page: page - 1, tag })}
-            >
-              上一页
-            </Link>
-          )}
-          <span className="text-muted-foreground">
-            第 {result.page} / {result.totalPages} 页
-          </span>
-          {page >= result.totalPages ? (
-            <span
-              aria-disabled="true"
-              className="text-muted-foreground/60 pointer-events-none cursor-not-allowed opacity-30 select-none"
-            >
-              下一页
-            </span>
-          ) : (
-            <Link
-              className="hover:underline"
-              href={listHref({ category, page: page + 1, tag })}
-            >
-              下一页
-            </Link>
-          )}
-        </nav>
-      ) : null}
+      <Pager
+        currentPage={result.page}
+        hrefFor={(targetPage) => listHref({ category, page: targetPage, tag })}
+        label="分页"
+        totalPages={result.totalPages}
+      />
     </ContentFrame>
   );
 };
