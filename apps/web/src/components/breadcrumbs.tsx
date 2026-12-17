@@ -46,7 +46,7 @@ export const Breadcrumbs = ({
                   </span>
                 ) : (
                   <Link
-                    className={`${focusRing} hover:text-foreground hover:underline`}
+                    className={`${focusRing} hover:text-foreground inline-flex min-h-6 items-center hover:underline`}
                     href={item.href}
                   >
                     {item.label}
