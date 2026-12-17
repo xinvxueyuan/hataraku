@@ -1,7 +1,6 @@
 import Link from "next/link";
 
 import { compactLink } from "@hataraku/components/compact-link";
-import { focusRing } from "@hataraku/components/focus-ring";
 import { Pager } from "@hataraku/components/pager";
 
 import { ContentFrame } from "#src/components/content-frame.tsx";
@@ -120,11 +119,14 @@ const MicroPage = async ({ searchParams }: PageProps) => {
             {result.total === 0 ? (
               <>
                 还没有微言。短句、代码与图片发出来后，会按时间排在这里——先去{" "}
-                <Link className={`${focusRing} underline`} href="/blog/archive">
+                <Link
+                  className={`${compactLink} underline`}
+                  href="/blog/archive"
+                >
                   归档
                 </Link>{" "}
                 读篇文章，或者回到{" "}
-                <Link className={`${focusRing} underline`} href="/">
+                <Link className={`${compactLink} underline`} href="/">
                   首页
                 </Link>
                 。
@@ -132,7 +134,7 @@ const MicroPage = async ({ searchParams }: PageProps) => {
             ) : (
               <>
                 这一页没有碎片了。{" "}
-                <Link className={`${focusRing} underline`} href="/notes">
+                <Link className={`${compactLink} underline`} href="/notes">
                   回到第一页
                 </Link>
                 。

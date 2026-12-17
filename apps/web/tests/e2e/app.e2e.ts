@@ -3524,6 +3524,13 @@ test("standalone public text actions keep the 24px target floor", async ({
         selector: '[data-slot="project-detail"] a[target="_blank"]',
       },
       { path: "/toolbox/friends", selector: 'a[target="_blank"]' },
+      {
+        path: "/toolbox/tools",
+        selector: '[data-slot="toolbox-section"] header nav a',
+      },
+      { path: "/blog/archive", selector: "main article h4 a" },
+      { path: "/blog/archive", selector: "main footer a" },
+      { path: "/blog/taxonomy", selector: "main footer a" },
     ];
 
     const failures: { heights: number[]; path: string; selector: string }[] =
