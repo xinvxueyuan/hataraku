@@ -24,7 +24,7 @@ const TocDrawer = ({ headings }: { headings: readonly TocHeading[] }) => {
         本页目录
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </summary>
-      <div className="disclosure-panel bg-popover absolute top-full left-0 z-30 mt-2 w-64 max-w-full rounded-lg border p-3 wrap-anywhere shadow-lg">
+      <div className="disclosure-panel bg-popover absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-var(--toc-panel-top,7.25rem)-1rem)] w-64 max-w-full overflow-y-auto overscroll-contain rounded-lg border p-3 wrap-anywhere shadow-lg">
         <TableOfContents
           headings={headings}
           label="本页目录（移动）"
@@ -36,16 +36,26 @@ const TocDrawer = ({ headings }: { headings: readonly TocHeading[] }) => {
   );
 };
 
-/** Narrow-screen entry; keyed by path so a new article starts closed. */
+/**
+ * Narrow-screen entry; keyed by path so a new article starts closed.
+ *
+ * The disclosure itself pins under the header so readers deep in an article can still open the
+ * directory. Its wrapper stretches to the column width, which is what anchors the dropdown's
+ * `max-w-full` width. `--toc-panel-top` is the panel's top edge below the viewport top: the
+ * wrapper's sticky offset plus the 2.75rem summary and its 0.5rem gap, which gives 7.25rem here.
+ * Callers with another sticky bar above it override both the pin and `--toc-panel-top`.
+ */
 export const ArticleTocMobile = ({
+  className = "sticky top-16 z-10 lg:hidden [--toc-panel-top:7.25rem]",
   headings,
 }: {
+  className?: string;
   headings: readonly TocHeading[];
 }) => {
   const pathname = usePathname();
 
   return (
-    <div className="xl:hidden print:hidden">
+    <div className={`${className} print:hidden`}>
       <TocDrawer headings={headings} key={pathname} />
     </div>
   );
@@ -62,7 +72,7 @@ export const ArticleToc = ({
 }: {
   headings: readonly TocHeading[];
 }) => (
-  <div className="hidden w-56 shrink-0 xl:block xl:self-stretch print:hidden">
+  <div className="hidden w-56 shrink-0 lg:block lg:self-stretch print:hidden">
     <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain pr-1">
       <TableOfContents headings={headings} />
     </div>

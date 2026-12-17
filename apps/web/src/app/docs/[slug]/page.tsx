@@ -115,7 +115,13 @@ const DocPage = async ({ params }: PageProps) => {
       <JsonLd data={docGraph} />
       <div className="flex min-w-0 flex-1 flex-col gap-8">
         {headings.length === 0 ? null : (
-          <ArticleTocMobile headings={headings} />
+          // The docs layout pins its mobile directory at 4rem; this control sits below that
+          // 2.75rem button and its 0.5rem gap. Its panel top is therefore 10.5rem, dropping to
+          // 7.25rem at lg once the docs mobile directory disappears.
+          <ArticleTocMobile
+            className="sticky top-[7.25rem] z-10 [--toc-panel-top:10.5rem] lg:top-16 lg:[--toc-panel-top:7.25rem] xl:hidden"
+            headings={headings}
+          />
         )}
         <Breadcrumbs items={breadcrumbs} />
 
@@ -138,7 +144,7 @@ const DocPage = async ({ params }: PageProps) => {
           </header>
 
           <div
-            className="prose prose-neutral dark:prose-invert max-w-none print:max-w-none [&_h2]:scroll-mt-20 [&_h3]:scroll-mt-20 [&_h4]:scroll-mt-20"
+            className="prose prose-neutral dark:prose-invert max-w-none print:max-w-none [&_h2]:scroll-mt-44 lg:[&_h2]:scroll-mt-32 xl:[&_h2]:scroll-mt-20 [&_h3]:scroll-mt-44 lg:[&_h3]:scroll-mt-32 xl:[&_h3]:scroll-mt-20 [&_h4]:scroll-mt-44 lg:[&_h4]:scroll-mt-32 xl:[&_h4]:scroll-mt-20"
             data-slot="doc-body"
           >
             {content}
@@ -176,7 +182,7 @@ const DocPage = async ({ params }: PageProps) => {
         )}
       </div>
 
-      <div className="hidden w-48 shrink-0 xl:block print:hidden">
+      <div className="hidden w-48 shrink-0 xl:block xl:self-stretch print:hidden">
         <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain pr-1">
           <TableOfContents headings={headings} />
         </div>

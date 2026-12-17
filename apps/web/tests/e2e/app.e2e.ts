@@ -1817,6 +1817,34 @@ test("a doc exposes its mobile table of contents", async ({
 }) => {
   await browser.setViewport({ height: 844, width: 390 });
   await visit(browser, "/docs/authoring");
+  await browser.evaluate(() => {
+    window.scrollTo(0, 900);
+
+    return window.scrollY;
+  });
+  await sleep(100);
+
+  const railTops = await browser.evaluate(() => {
+    const summaries = [...document.querySelectorAll("main details summary")];
+
+    const docsSummary = summaries.find((summary) =>
+      summary.textContent?.includes("文档目录")
+    );
+
+    const tocSummary = summaries.find((summary) =>
+      summary.textContent?.includes("本页目录")
+    );
+
+    return {
+      docsTop: docsSummary?.getBoundingClientRect().top ?? -1,
+      scrollY: window.scrollY,
+      tocTop: tocSummary?.getBoundingClientRect().top ?? -1,
+    };
+  });
+
+  expect(railTops.scrollY).toBeGreaterThan(0);
+  expect(Math.abs(railTops.docsTop - 64)).toBeLessThanOrEqual(1);
+  expect(Math.abs(railTops.tocTop - 116)).toBeLessThanOrEqual(1);
 
   await browser.locator("main details summary").last().tap();
   await expect(
@@ -1824,8 +1852,9 @@ test("a doc exposes its mobile table of contents", async ({
   ).toBeVisible();
 });
 
-test("desktop table-of-contents rails stay pinned while reading", async ({
+test("table-of-contents rails stay pinned and track the reading position", async ({
   browser,
+  screen,
 }) => {
   await browser.setViewport({ height: 900, width: 1280 });
 
@@ -1846,28 +1875,142 @@ test("desktop table-of-contents rails stay pinned while reading", async ({
   });
 
   try {
-    await visit(browser, `/blog/${post.slug ?? String(post.id)}`);
+    const url = `/blog/${post.slug ?? String(post.id)}`;
 
-    const articleToc = await browser.evaluate(() => {
-      const toc = document.querySelector('nav[aria-label="本页目录"]');
+    const expectPinnedRail = async (width: number) => {
+      await browser.setViewport({ height: 900, width });
+      await visit(browser, url);
+      await browser.evaluate(() => {
+        window.scrollTo(0, 1200);
 
-      if (!(toc instanceof HTMLElement)) {
+        return window.scrollY;
+      });
+      await sleep(100);
+
+      const articleToc = await browser.evaluate(() => {
+        const toc = document.querySelector('nav[aria-label="本页目录"]');
+
+        if (!(toc instanceof HTMLElement)) {
+          return null;
+        }
+
+        return {
+          after: toc.getBoundingClientRect().top,
+          scrollY: window.scrollY,
+          visible: getComputedStyle(toc).display !== "none",
+        };
+      });
+
+      expect(articleToc?.scrollY).toBeGreaterThan(0);
+      expect(articleToc?.visible).toBe(true);
+      expect(Math.abs((articleToc?.after ?? 0) - 96)).toBeLessThanOrEqual(1);
+    };
+
+    await expectPinnedRail(1280);
+    await expectPinnedRail(1100);
+
+    await browser.setViewport({ height: 900, width: 1280 });
+    await visit(browser, url);
+    await browser.evaluate(() => {
+      const target = document
+        .querySelectorAll('[data-slot="post-body"] h2')
+        .item(2);
+
+      if (!(target instanceof HTMLElement)) {
         return null;
       }
 
-      const before = toc.getBoundingClientRect().top;
+      window.scrollTo(
+        0,
+        window.scrollY + target.getBoundingClientRect().top - 80
+      );
 
-      window.scrollTo(0, 1200);
+      return window.scrollY;
+    });
+    await sleep(100);
+
+    const tracking = await browser.evaluate(() => {
+      const toc = document.querySelector('nav[aria-label="本页目录"]');
+
+      const target = document
+        .querySelectorAll('[data-slot="post-body"] h2')
+        .item(2);
+
+      if (!(toc instanceof HTMLElement) || !(target instanceof HTMLElement)) {
+        return null;
+      }
+
+      const current = toc.querySelector('a[aria-current="location"]');
+      const activeHref = current?.getAttribute("href") ?? null;
+      const activeText = current?.textContent?.trim() ?? null;
+
+      const currentCount = toc.querySelectorAll(
+        'a[aria-current="location"]'
+      ).length;
 
       return {
-        after: toc.getBoundingClientRect().top,
-        before,
-        scrollY: window.scrollY,
+        activeHref,
+        activeText,
+        currentCount,
+        targetHref: `#${target.id}`,
+        targetText: target.textContent?.trim() ?? null,
       };
     });
 
-    expect(articleToc?.scrollY).toBeGreaterThan(0);
-    expect(Math.abs((articleToc?.after ?? 0) - 96)).toBeLessThanOrEqual(1);
+    expect(tracking?.activeHref).toBe(tracking?.targetHref);
+    expect(tracking?.activeText).toBe(tracking?.targetText);
+    expect(tracking?.currentCount).toBe(1);
+
+    await browser.evaluate(() => {
+      window.scrollTo(0, 0);
+
+      return window.scrollY;
+    });
+    await sleep(100);
+
+    const topActiveCount = await browser.evaluate(() => {
+      const toc = document.querySelector('nav[aria-label="本页目录"]');
+
+      return toc?.querySelectorAll('a[aria-current="location"]').length ?? -1;
+    });
+
+    expect(topActiveCount).toBe(0);
+
+    await browser.setViewport({ height: 844, width: 390 });
+    await visit(browser, url);
+    await browser.evaluate(() => {
+      window.scrollTo(0, 1200);
+
+      return window.scrollY;
+    });
+    await sleep(100);
+
+    const mobileToc = await browser.evaluate(() => {
+      const details = document.querySelector(
+        'section[data-slot="post"] details'
+      );
+
+      if (!(details instanceof HTMLDetailsElement)) {
+        return null;
+      }
+
+      const summary = details.querySelector("summary");
+
+      return {
+        scrollY: window.scrollY,
+        top: summary?.getBoundingClientRect().top ?? -1,
+        visible: getComputedStyle(details).display !== "none",
+      };
+    });
+
+    expect(mobileToc?.scrollY).toBeGreaterThan(0);
+    expect(mobileToc?.visible).toBe(true);
+    expect(Math.abs((mobileToc?.top ?? 0) - 64)).toBeLessThanOrEqual(1);
+
+    await browser.locator('section[data-slot="post"] details summary').tap();
+    await expect(
+      screen.getByRole("navigation", { name: "本页目录（移动）" })
+    ).toBeVisible();
   } finally {
     await client.posts.remove({ id: post.id });
   }
