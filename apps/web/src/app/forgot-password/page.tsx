@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 
 import { ForgotPasswordForm } from "#src/components/forgot-password-form.tsx";
+import { QueryProvider } from "#src/components/query-provider.tsx";
 
 export const metadata: Metadata = {
   description: "通过邮箱重置登录密码。",
@@ -16,7 +17,9 @@ const ForgotPasswordPage = async () => {
 
   return (
     <div className="grid gap-4">
-      <ForgotPasswordForm nonce={nonce} />
+      <QueryProvider>
+        <ForgotPasswordForm nonce={nonce} />
+      </QueryProvider>
       <p className="text-muted-foreground text-center text-sm">
         <Link className="underline underline-offset-4" href="/login">
           返回登录

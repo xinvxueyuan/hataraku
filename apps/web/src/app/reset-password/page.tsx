@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { PASSWORD_MIN_LENGTH } from "@hataraku/auth";
 
+import { QueryProvider } from "#src/components/query-provider.tsx";
 import { ResetPasswordForm } from "#src/components/reset-password-form.tsx";
 
 export const metadata: Metadata = {
@@ -33,10 +34,12 @@ const ResetPasswordPage = async ({
   const token = parsed.success ? parsed.data.token : undefined;
 
   return (
-    <ResetPasswordForm
-      minLength={PASSWORD_MIN_LENGTH}
-      token={error === undefined ? (token ?? "") : ""}
-    />
+    <QueryProvider>
+      <ResetPasswordForm
+        minLength={PASSWORD_MIN_LENGTH}
+        token={error === undefined ? (token ?? "") : ""}
+      />
+    </QueryProvider>
   );
 };
 

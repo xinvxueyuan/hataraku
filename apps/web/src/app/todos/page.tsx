@@ -2,6 +2,7 @@ import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { QueryProvider } from "#src/components/query-provider.tsx";
 import { TodoList } from "#src/components/todo-list.tsx";
 import { getQueryClient, serverApi } from "#src/server/query.ts";
 import { getSession } from "#src/server/session.ts";
@@ -20,9 +21,11 @@ const TodosPage = async () => {
   await queryClient.query(serverApi.todos.list.queryOptions());
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <TodoList />
-    </HydrationBoundary>
+    <QueryProvider>
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <TodoList />
+      </HydrationBoundary>
+    </QueryProvider>
   );
 };
 

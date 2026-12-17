@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { SettingsSidebar } from "#src/components/admin-nav.tsx";
+import { QueryProvider } from "#src/components/query-provider.tsx";
 import { loadSiteIdentity } from "#src/components/site-content.ts";
 import { settingsTitleFor } from "#src/lib/settings-title.ts";
 import { requireSession } from "#src/server/admin.ts";
@@ -57,7 +58,7 @@ const SettingsLayout = async ({ children }: { children: ReactNode }) => {
           className="grid min-w-0 gap-6 [&_[data-slot=settings-page]]:min-w-0 [&_[data-slot=settings-page]>*]:min-w-0 [&>*]:min-w-0"
           data-slot="admin-content"
         >
-          {children}
+          <QueryProvider>{children}</QueryProvider>
         </div>
       </div>
     </section>

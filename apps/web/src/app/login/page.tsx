@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { PASSWORD_MIN_LENGTH } from "@hataraku/auth";
 
 import { AuthForm } from "#src/components/auth-form.tsx";
+import { QueryProvider } from "#src/components/query-provider.tsx";
 import { getSession } from "#src/server/session.ts";
 
 export const metadata: Metadata = {
@@ -89,11 +90,13 @@ const LoginPage = async ({ searchParams }: PageProps<"/login">) => {
   }
 
   return (
-    <AuthForm
-      minPasswordLength={PASSWORD_MIN_LENGTH}
-      nonce={nonce}
-      redirectTo={redirectTo}
-    />
+    <QueryProvider>
+      <AuthForm
+        minPasswordLength={PASSWORD_MIN_LENGTH}
+        nonce={nonce}
+        redirectTo={redirectTo}
+      />
+    </QueryProvider>
   );
 };
 
