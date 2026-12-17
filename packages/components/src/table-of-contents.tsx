@@ -19,55 +19,62 @@ interface TableOfContentsProps {
   showTitle?: boolean;
 }
 
+interface TocTarget {
+  element: HTMLElement;
+  id: string;
+  threshold: number;
+}
+
+const DEFAULT_THRESHOLD = 96;
+
 const findHeading = (id: string): HTMLElement | null =>
   document.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
 
-/**
- * Returns the heading the reader is currently under. The threshold comes from the rendered
- * headings' own scroll-margin-top, so anchor jumps and scroll highlighting line up at every
- * breakpoint, including the extra sticky controls on narrow screens.
- */
-const readActiveHeading = (headings: readonly TocHeading[]): string | null => {
-  let threshold = 112;
-  let active: string | null = null;
-  let activeTop = Number.NEGATIVE_INFINITY;
-
-  for (const heading of headings) {
+const resolveTargets = (headings: readonly TocHeading[]): TocTarget[] =>
+  headings.flatMap((heading) => {
     const element = findHeading(heading.id);
 
     if (element === null) {
-      continue;
+      return [];
     }
 
     const margin = Number(
       getComputedStyle(element).scrollMarginTop.replace(/px$/u, "")
     );
 
-    if (Number.isFinite(margin)) {
-      threshold = margin;
-      break;
-    }
-  }
+    return [
+      {
+        element,
+        id: heading.id,
+        threshold: Number.isFinite(margin) ? margin : DEFAULT_THRESHOLD,
+      },
+    ];
+  });
+
+/**
+ * Returns the heading the reader is currently under. Each heading's threshold comes from its own
+ * scroll-margin-top, so anchor jumps and scroll highlighting line up at every breakpoint,
+ * including the extra sticky controls on narrow screens.
+ */
+const readActiveHeading = (targets: readonly TocTarget[]): string | null => {
+  const bottomTolerance = Math.max(2, window.innerHeight * 0.01);
 
   if (
     window.scrollY > 0 &&
     window.scrollY + window.innerHeight >=
-      document.documentElement.scrollHeight - 2
+      document.documentElement.scrollHeight - bottomTolerance
   ) {
-    return headings.at(-1)?.id ?? null;
+    return targets.at(-1)?.id ?? null;
   }
 
-  for (const heading of headings) {
-    const element = findHeading(heading.id);
+  let active: string | null = null;
+  let activeTop = Number.NEGATIVE_INFINITY;
 
-    if (element === null) {
-      continue;
-    }
+  for (const target of targets) {
+    const { top } = target.element.getBoundingClientRect();
 
-    const { top } = element.getBoundingClientRect();
-
-    if (top <= threshold + 1 && top > activeTop) {
-      active = heading.id;
+    if (top <= target.threshold + 1 && top > activeTop) {
+      active = target.id;
       activeTop = top;
     }
   }
@@ -92,10 +99,11 @@ export const TableOfContents = ({
 
   useEffect(() => {
     let frame = 0;
+    let targets = resolveTargets(headings);
 
     const update = () => {
       frame = 0;
-      setActiveId(readActiveHeading(headings));
+      setActiveId(readActiveHeading(targets));
     };
 
     const schedule = () => {
@@ -104,14 +112,19 @@ export const TableOfContents = ({
       }
     };
 
+    const remeasure = () => {
+      targets = resolveTargets(headings);
+      schedule();
+    };
+
     update();
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
+    window.addEventListener("resize", remeasure);
     window.addEventListener("hashchange", schedule);
 
     return () => {
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", remeasure);
       window.removeEventListener("hashchange", schedule);
 
       if (frame !== 0) {

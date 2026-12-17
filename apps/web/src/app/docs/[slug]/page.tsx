@@ -115,6 +115,8 @@ const DocPage = async ({ params }: PageProps) => {
       <JsonLd data={docGraph} />
       <div className="flex min-w-0 flex-1 flex-col gap-8">
         {headings.length === 0 ? null : (
+          // The docs layout pins its mobile directory at 4rem; this control sits below that
+          // 2.75rem button and its 0.5rem gap.
           <ArticleTocMobile
             className="sticky top-[7.25rem] z-10 lg:top-16 xl:hidden"
             headings={headings}
