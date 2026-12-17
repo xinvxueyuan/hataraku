@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
@@ -17,11 +18,7 @@ import { apiUrl } from "#src/env.ts";
 import { api } from "#src/lib/api.ts";
 import { authClient } from "#src/lib/auth-client.ts";
 import { openPortalUrl } from "#src/lib/browser.ts";
-import {
-  buildPortalHome,
-  portalUrl,
-  searchPortalUrl,
-} from "#src/lib/portal-home.ts";
+import { buildPortalHome, portalUrl } from "#src/lib/portal-home.ts";
 
 const HOME_QUERY = {
   retry: false,
@@ -38,11 +35,8 @@ const openPath = (href: string) => {
   void openPortalUrl(target);
 };
 
-const search = (query: string) => {
-  void openPortalUrl(searchPortalUrl(apiUrl, query));
-};
-
 const Home = () => {
+  const router = useRouter();
   const { data: session } = authClient.useSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -113,7 +107,25 @@ const Home = () => {
       return;
     }
 
+    if (href === "/search") {
+      router.push("/search");
+
+      return;
+    }
+
     openPath(href);
+  };
+
+  const search = (query: string) => {
+    const next = query.trim();
+
+    if (next === "") {
+      router.push("/search");
+
+      return;
+    }
+
+    router.push({ params: { q: next }, pathname: "/search" });
   };
 
   return (
