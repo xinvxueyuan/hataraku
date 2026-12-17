@@ -3225,6 +3225,33 @@ test("the home hero renders the owner's headline, CTA, and footnote", async ({
 
     await expect(cta).toBeVisible();
     expect(await cta.getAttribute("href")).toBe("/blog/archive");
+
+    const actionBackgrounds = await browser.evaluate(() => {
+      const hero = document.querySelector('[data-slot="portal-hero"]');
+
+      const search = [...(hero?.querySelectorAll("button") ?? [])].find(
+        (button) => button.textContent?.trim() === "搜索"
+      );
+
+      const action = [...(hero?.querySelectorAll("a") ?? [])].find(
+        (link) => link.textContent?.trim() === "浏览归档"
+      );
+
+      return {
+        action:
+          action instanceof HTMLElement
+            ? getComputedStyle(action).backgroundColor
+            : null,
+        search:
+          search instanceof HTMLElement
+            ? getComputedStyle(search).backgroundColor
+            : null,
+      };
+    });
+
+    expect(actionBackgrounds.search).not.toBeNull();
+    expect(actionBackgrounds.action).not.toBeNull();
+    expect(actionBackgrounds.search).not.toBe(actionBackgrounds.action);
   } finally {
     await client.site.updateProfile(profileInput(EMPTY_HERO));
   }
