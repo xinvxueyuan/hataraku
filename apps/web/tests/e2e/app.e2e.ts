@@ -3271,6 +3271,8 @@ test("the about page links internal social entries", async ({
   browser,
   screen,
 }) => {
+  await browser.setViewport({ height: 844, width: 390 });
+
   const { client } = await signUp();
 
   await client.site.updateProfile({
@@ -3332,36 +3334,48 @@ test("standalone public text actions keep the 24px target floor", async ({
   const stamp = Date.now();
   const tag = `touch-${stamp}`;
   const projectSlug = `touch-project-${stamp}`;
-
-  const diary = await client.media.diary.create({
-    content: "触控目标日记正文",
-    date: "2026-01-01",
-    published: true,
-    tags: [tag],
-    title: `触控日记 ${stamp}`,
-  });
-
-  const project = await client.content.projects.create({
-    bodyMd: "触控目标项目正文",
-    link: "https://example.com",
-    published: true,
-    repo: "https://github.com/example/repo",
-    slug: projectSlug,
-    title: `触控项目 ${stamp}`,
-  });
-
-  const friend = await client.content.friends.create({
-    name: `触控友链 ${stamp}`,
-    published: true,
-    url: "https://example.com",
-  });
+  let diaryId: string | undefined;
+  let projectId: string | undefined;
+  let friendId: string | undefined;
 
   try {
+    const diary = await client.media.diary.create({
+      content: "触控目标日记正文",
+      date: "2026-01-01",
+      published: true,
+      tags: [tag],
+      title: `触控日记 ${stamp}`,
+    });
+
+    diaryId = diary.id;
+
+    const project = await client.content.projects.create({
+      bodyMd: "触控目标项目正文",
+      link: "https://example.com",
+      published: true,
+      repo: "https://github.com/example/repo",
+      slug: projectSlug,
+      title: `触控项目 ${stamp}`,
+    });
+
+    projectId = project.id;
+
+    const friend = await client.content.friends.create({
+      name: `触控友链 ${stamp}`,
+      published: true,
+      url: "https://example.com",
+    });
+
+    friendId = friend.id;
+
     const targets = [
       { path: "/blog", selector: 'a[href="/rss.xml"]' },
       { path: "/notes", selector: 'a[href="/notes/feed.xml"]' },
       { path: "/diary", selector: 'a[href="/diary/feed.xml"]' },
-      { path: "/diary", selector: 'a[href^="/diary?tag="]' },
+      {
+        path: `/diary?tag=${encodeURIComponent(tag)}`,
+        selector: 'a[href^="/diary?tag="]',
+      },
       {
         path: `/projects/${projectSlug}`,
         selector: '[data-slot="project-detail"] a[target="_blank"]',
@@ -3392,10 +3406,16 @@ test("standalone public text actions keep the 24px target floor", async ({
 
     expect(failures).toEqual([]);
   } finally {
-    await Promise.all([
-      client.media.diary.remove({ id: diary.id }),
-      client.content.projects.remove({ id: project.id }),
-      client.content.friends.remove({ id: friend.id }),
+    await Promise.allSettled([
+      ...(diaryId === undefined
+        ? []
+        : [client.media.diary.remove({ id: diaryId })]),
+      ...(projectId === undefined
+        ? []
+        : [client.content.projects.remove({ id: projectId })]),
+      ...(friendId === undefined
+        ? []
+        : [client.content.friends.remove({ id: friendId })]),
     ]);
   }
 });
