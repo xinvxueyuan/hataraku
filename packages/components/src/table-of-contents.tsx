@@ -64,13 +64,25 @@ const readActiveHeading = (targets: readonly TocTarget[]): string | null => {
     window.scrollY + window.innerHeight >=
       document.documentElement.scrollHeight - bottomTolerance
   ) {
-    return targets.at(-1)?.id ?? null;
+    for (let index = targets.length - 1; index >= 0; index -= 1) {
+      const target = targets[index];
+
+      if (target !== undefined && target.element.getClientRects().length > 0) {
+        return target.id;
+      }
+    }
+
+    return null;
   }
 
   let active: string | null = null;
   let activeTop = Number.NEGATIVE_INFINITY;
 
   for (const target of targets) {
+    if (target.element.getClientRects().length === 0) {
+      continue;
+    }
+
     const { top } = target.element.getBoundingClientRect();
 
     if (top <= target.threshold + 1 && top > activeTop) {

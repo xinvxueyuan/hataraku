@@ -15,7 +15,13 @@ import { ChevronDown } from "@hataraku/ui/icons";
  * and activating a heading all close it. The list itself is the shared component — the same one
  * the docs pages use.
  */
-const TocDrawer = ({ headings }: { headings: readonly TocHeading[] }) => {
+const TocDrawer = ({
+  headings,
+  panelClassName,
+}: {
+  headings: readonly TocHeading[];
+  panelClassName: string;
+}) => {
   const { close, detailsRef, onToggle } = useDisclosure();
 
   return (
@@ -24,7 +30,9 @@ const TocDrawer = ({ headings }: { headings: readonly TocHeading[] }) => {
         本页目录
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </summary>
-      <div className="disclosure-panel bg-popover absolute top-full left-0 z-30 mt-2 max-h-[60dvh] w-64 max-w-full overflow-y-auto overscroll-contain rounded-lg border p-3 wrap-anywhere shadow-lg">
+      <div
+        className={`disclosure-panel bg-popover absolute top-full left-0 z-30 mt-2 w-64 max-w-full overflow-y-auto overscroll-contain rounded-lg border p-3 wrap-anywhere shadow-lg ${panelClassName}`}
+      >
         <TableOfContents
           headings={headings}
           label="本页目录（移动）"
@@ -46,15 +54,21 @@ const TocDrawer = ({ headings }: { headings: readonly TocHeading[] }) => {
 export const ArticleTocMobile = ({
   className = "sticky top-16 z-10 lg:hidden",
   headings,
+  panelClassName = "max-h-[calc(100dvh-8.25rem)]",
 }: {
   className?: string;
   headings: readonly TocHeading[];
+  panelClassName?: string;
 }) => {
   const pathname = usePathname();
 
   return (
     <div className={`${className} print:hidden`}>
-      <TocDrawer headings={headings} key={pathname} />
+      <TocDrawer
+        headings={headings}
+        key={pathname}
+        panelClassName={panelClassName}
+      />
     </div>
   );
 };

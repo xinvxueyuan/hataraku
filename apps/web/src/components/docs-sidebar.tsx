@@ -77,7 +77,7 @@ const MobileDrawer = ({ docs }: { docs: readonly DocLink[] }) => {
         文档目录
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </summary>
-      <div className="disclosure-panel bg-popover absolute top-full left-0 z-30 mt-2 max-h-[70vh] w-64 max-w-full overflow-y-auto rounded-lg border p-3 shadow-lg">
+      <div className="disclosure-panel bg-popover absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-8.25rem)] w-64 max-w-full overflow-y-auto rounded-lg border p-3 shadow-lg">
         <SidebarNav
           groups={docsBySection(docs)}
           label="文档目录（移动）"

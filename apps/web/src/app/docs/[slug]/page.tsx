@@ -120,6 +120,7 @@ const DocPage = async ({ params }: PageProps) => {
           <ArticleTocMobile
             className="sticky top-[7.25rem] z-10 lg:top-16 xl:hidden"
             headings={headings}
+            panelClassName="max-h-[calc(100dvh-11.5rem)] lg:max-h-[calc(100dvh-8.25rem)]"
           />
         )}
         <Breadcrumbs items={breadcrumbs} />
