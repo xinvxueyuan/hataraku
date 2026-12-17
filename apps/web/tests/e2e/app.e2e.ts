@@ -18,6 +18,10 @@ const visit = async (browser: Browser, path: string) => {
 const fetchAboutHtml = async () => {
   const response = await fetch(`${e2eBaseURL}/about`);
 
+  if (!response.ok) {
+    throw new Error(`GET /about returned ${String(response.status)}`);
+  }
+
   return await response.text();
 };
 
