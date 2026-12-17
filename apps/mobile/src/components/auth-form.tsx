@@ -1,16 +1,20 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Turnstile } from "#src/components/turnstile.tsx";
 import type { CaptchaState } from "#src/components/turnstile.tsx";
 import { Button } from "#src/components/ui/button.tsx";
 import { Input } from "#src/components/ui/input.tsx";
 import { Text } from "#src/components/ui/text.tsx";
+import { apiUrl } from "#src/env.ts";
 import {
   authClient,
   setTwoFactorRequiredHandler,
 } from "#src/lib/auth-client.ts";
+import { readableAuthFailure } from "#src/lib/auth-error.ts";
+import { openPortalUrl } from "#src/lib/browser.ts";
+import { portalUrl } from "#src/lib/portal-home.ts";
 
 type Step = "credentials" | "two-factor";
 
@@ -35,42 +39,40 @@ const TwoFactorStep = ({
 }) => (
   <View className="gap-3">
     <View className="mb-3 gap-1">
-      <Text className="text-3xl font-semibold tracking-tight">
-        Two-factor authentication
-      </Text>
+      <Text className="text-3xl font-semibold tracking-tight">两步验证</Text>
       <Text className="text-muted-foreground">
         {useBackupCode
-          ? "Enter one of the backup codes you saved when you enabled two-factor authentication."
-          : "Enter the 6-digit code from your authenticator app."}
+          ? "输入注册两步验证时保存的备用验证码。"
+          : "输入验证器应用中的六位验证码。"}
       </Text>
     </View>
     <Input
-      accessibilityLabel={useBackupCode ? "Backup code" : "Authenticator code"}
+      accessibilityLabel={useBackupCode ? "备用验证码" : "验证码"}
       autoCapitalize="none"
       autoComplete="one-time-code"
       keyboardType={useBackupCode ? "default" : "number-pad"}
       maxLength={useBackupCode ? undefined : 6}
       onChangeText={onCodeChange}
-      placeholder={useBackupCode ? "Backup code" : "123456"}
+      placeholder={useBackupCode ? "备用验证码" : "123456"}
       value={code}
     />
     {error === null ? null : <Text className="text-destructive">{error}</Text>}
     <Button
       disabled={isPending || code.trim() === ""}
-      label="Verify"
+      label="验证"
       onPress={() => {
         onSubmit(code.trim());
       }}
     />
     <Button
       disabled={isPending}
-      label={useBackupCode ? "Use authenticator code" : "Use a backup code"}
+      label={useBackupCode ? "使用验证器验证码" : "使用备用验证码"}
       onPress={onToggleBackup}
       variant="outline"
     />
     <Button
       disabled={isPending}
-      label="Back to sign in"
+      label="返回登录"
       onPress={onBack}
       variant="outline"
     />
@@ -117,7 +119,7 @@ export const AuthForm = () => {
             });
 
       if (result.error) {
-        throw new Error(result.error.message ?? result.error.statusText);
+        throw new Error(readableAuthFailure(result.error));
       }
     },
     // A captcha token is consumed by every credential attempt, including one that starts 2FA.
@@ -192,56 +194,67 @@ export const AuthForm = () => {
     <View className="gap-3">
       <View className="mb-3 gap-1">
         <Text className="text-3xl font-semibold tracking-tight">
-          {mode === "sign-in" ? "Welcome back" : "Create your account"}
+          {mode === "sign-in" ? "登录" : "创建账号"}
         </Text>
         <Text className="text-muted-foreground">
           {mode === "sign-in"
-            ? "Sign in with your email and password."
-            : "Sign up with your email and a password."}
+            ? "使用邮箱和密码继续。"
+            : "使用邮箱和密码创建账号。"}
         </Text>
       </View>
       {mode === "sign-up" && (
         <Input
-          accessibilityLabel="Name"
+          accessibilityLabel="姓名"
           autoComplete="name"
           onChangeText={setName}
-          placeholder="Name"
+          placeholder="姓名"
           value={name}
         />
       )}
       <Input
-        accessibilityLabel="Email"
+        accessibilityLabel="邮箱"
         autoCapitalize="none"
         autoComplete="email"
         keyboardType="email-address"
         onChangeText={setEmail}
-        placeholder="Email"
+        placeholder="邮箱"
         value={email}
       />
       <Input
-        accessibilityLabel="Password"
+        accessibilityLabel="密码"
         autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
         onChangeText={setPassword}
-        placeholder="Password"
+        placeholder="密码"
         secureTextEntry
         value={password}
       />
+      {mode === "sign-in" ? (
+        <Pressable
+          accessibilityRole="link"
+          className="min-h-11 justify-center self-end active:opacity-60"
+          onPress={() => {
+            void openPortalUrl(portalUrl(apiUrl, "/forgot-password"));
+          }}
+        >
+          <Text className="text-muted-foreground text-sm underline">
+            忘记密码？
+          </Text>
+        </Pressable>
+      ) : null}
       <Turnstile attempt={captchaAttempt} onChange={setCaptcha} />
       {error !== null && (
         <Text className="text-destructive">{error.message}</Text>
       )}
       <Button
         disabled={isPending || !canSubmit}
-        label={mode === "sign-in" ? "Sign in" : "Create account"}
+        label={mode === "sign-in" ? "登录" : "注册"}
         onPress={() => {
           mutate();
         }}
       />
       <Button
         disabled={isPending}
-        label={
-          mode === "sign-in" ? "Create an account instead" : "Sign in instead"
-        }
+        label={mode === "sign-in" ? "没有账号？注册" : "已有账号？登录"}
         onPress={() => {
           reset();
           setMode(mode === "sign-in" ? "sign-up" : "sign-in");

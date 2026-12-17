@@ -29,10 +29,10 @@ const RootLayout = () => {
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="search" options={{ headerShown: false }} />
           <Stack.Protected guard={signedIn}>
-            <Stack.Screen name="todos" options={{ title: "Todos" }} />
+            <Stack.Screen name="todos" options={{ title: "待办" }} />
           </Stack.Protected>
           <Stack.Protected guard={!signedIn}>
-            <Stack.Screen name="login" options={{ title: "Sign in" }} />
+            <Stack.Screen name="login" options={{ title: "登录" }} />
           </Stack.Protected>
         </Stack>
         <StatusBar style="auto" />
