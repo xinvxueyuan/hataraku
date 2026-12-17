@@ -1,44 +1,164 @@
-import { Link } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
-import { Pressable, ScrollView, View } from "react-native";
+import { useQuery } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { ScrollView, View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { ApiStatus } from "#src/components/api-status.tsx";
-import { Card } from "#src/components/ui/card.tsx";
-import { Text } from "#src/components/ui/text.tsx";
-import { UserMenu } from "#src/components/user-menu.tsx";
+import { PortalHeader } from "#src/components/portal-header.tsx";
+import { PortalMenu } from "#src/components/portal-menu.tsx";
+import {
+  ContentIndex,
+  PortalFooter,
+  PortalHero,
+  RecentDocument,
+  RecentWriting,
+} from "#src/components/portal-sections.tsx";
+import { apiUrl } from "#src/env.ts";
+import { api } from "#src/lib/api.ts";
 import { authClient } from "#src/lib/auth-client.ts";
+import { openPortalUrl } from "#src/lib/browser.ts";
+import {
+  buildPortalHome,
+  portalUrl,
+  searchPortalUrl,
+} from "#src/lib/portal-home.ts";
+
+const HOME_QUERY = {
+  retry: false,
+  staleTime: 60_000,
+} as const;
+
+const openPath = (href: string) => {
+  if (href === "/") {
+    return;
+  }
+
+  const target = /^https?:\/\//u.test(href) ? href : portalUrl(apiUrl, href);
+
+  void openPortalUrl(target);
+};
+
+const search = (query: string) => {
+  void openPortalUrl(searchPortalUrl(apiUrl, query));
+};
 
 const Home = () => {
   const { data: session } = authClient.useSession();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+
+  const profile = useQuery({
+    ...api.site.profile.queryOptions(),
+    ...HOME_QUERY,
+  });
+
+  const writing = useQuery({
+    ...api.posts.list.queryOptions({ input: { page: 1, pageSize: 3 } }),
+    ...HOME_QUERY,
+  });
+
+  const projects = useQuery({
+    ...api.content.projects.list.queryOptions({
+      input: { page: 1, pageSize: 1 },
+    }),
+    ...HOME_QUERY,
+  });
+
+  const albums = useQuery({
+    ...api.media.albums.list.queryOptions({
+      input: { page: 1, pageSize: 1 },
+    }),
+    ...HOME_QUERY,
+  });
+
+  const tools = useQuery({
+    ...api.content.tools.list.queryOptions({
+      input: { page: 1, pageSize: 1 },
+    }),
+    ...HOME_QUERY,
+  });
+
+  const devices = useQuery({
+    ...api.media.devices.list.queryOptions({
+      input: { page: 1, pageSize: 1 },
+    }),
+    ...HOME_QUERY,
+  });
+
+  const skills = useQuery({
+    ...api.content.skills.list.queryOptions(),
+    ...HOME_QUERY,
+  });
+
+  const friends = useQuery({
+    ...api.content.friends.list.queryOptions(),
+    ...HOME_QUERY,
+  });
+
+  const home = buildPortalHome({
+    albums: albums.data,
+    devices: devices.data,
+    friends: friends.data,
+    profile: profile.data,
+    projects: projects.data,
+    skills: skills.data,
+    tools: tools.data,
+    writing: writing.data,
+  });
+
+  const handleOpen = (href: string) => {
+    if (href === "/") {
+      scrollRef.current?.scrollTo({ y: 0 });
+
+      return;
+    }
+
+    openPath(href);
+  };
 
   return (
-    <ScrollView
-      className="bg-background"
-      contentContainerClassName="gap-6 px-5 py-8"
+    <SafeAreaView
+      className="bg-background flex-1"
+      edges={["top", "right", "bottom", "left"]}
     >
-      <View className="gap-3">
-        <Text className="text-4xl font-semibold tracking-tight">hataraku</Text>
-        <Text className="text-muted-foreground leading-6">
-          Next.js, Hono, oRPC, PostgreSQL, Drizzle, Better Auth and Expo on
-          Vite+.
-        </Text>
-        <ApiStatus />
-      </View>
-      <Card>
-        <UserMenu />
-        <Link asChild href={session === null ? "/login" : "/todos"}>
-          <Pressable
-            accessibilityRole="link"
-            className="flex-row items-center justify-between active:opacity-60"
-          >
-            <Text className="text-primary font-semibold">
-              {session === null ? "Sign in to keep todos" : "Open your todos"}
-            </Text>
-            <ChevronRight className="text-primary" size={18} />
-          </Pressable>
-        </Link>
-      </Card>
-    </ScrollView>
+      <PortalHeader
+        name={home.brand.name}
+        onOpenMenu={() => {
+          setMenuOpen(true);
+        }}
+      />
+      <ScrollView
+        className="bg-background flex-1"
+        contentContainerClassName="bg-background pt-6 pb-12"
+        ref={scrollRef}
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="w-full max-w-2xl gap-9 self-center px-4">
+          <View className="border-border gap-8 border-b pb-8">
+            <PortalHero
+              hero={home.hero}
+              onOpen={handleOpen}
+              onSearch={search}
+            />
+            <View className="gap-7">
+              <RecentWriting onOpen={handleOpen} posts={home.writing.posts} />
+              {home.recentDoc === null ? null : (
+                <RecentDocument doc={home.recentDoc} onOpen={handleOpen} />
+              )}
+            </View>
+          </View>
+          <ContentIndex modules={home.modules} onOpen={handleOpen} />
+          <PortalFooter home={home} onOpen={handleOpen} />
+        </View>
+      </ScrollView>
+      <PortalMenu
+        onClose={() => {
+          setMenuOpen(false);
+        }}
+        signedIn={session !== null}
+        visible={menuOpen}
+      />
+    </SafeAreaView>
   );
 };
 

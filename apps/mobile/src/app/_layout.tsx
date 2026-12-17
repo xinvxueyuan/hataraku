@@ -26,7 +26,7 @@ const RootLayout = () => {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <Stack>
-          <Stack.Screen name="index" options={{ title: "hataraku" }} />
+          <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Protected guard={signedIn}>
             <Stack.Screen name="todos" options={{ title: "Todos" }} />
           </Stack.Protected>

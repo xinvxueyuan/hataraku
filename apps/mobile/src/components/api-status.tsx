@@ -2,32 +2,56 @@ import { useQuery } from "@tanstack/react-query";
 import { View } from "react-native";
 
 import { Text } from "#src/components/ui/text.tsx";
-import { apiUrl } from "#src/env.ts";
 import { api } from "#src/lib/api.ts";
+
+type ApiState = "error" | "ok" | "pending";
+
+const StatusPill = ({ label, state }: { label: string; state: ApiState }) => {
+  if (state === "pending") {
+    return (
+      <View
+        accessibilityLabel={label}
+        className="border-border bg-background flex-row items-center gap-1.5 self-start rounded-full border px-2.5 py-1"
+      >
+        <View className="bg-muted-foreground size-1.5 rounded-full" />
+        <Text className="text-muted-foreground text-xs">{label}</Text>
+      </View>
+    );
+  }
+
+  if (state === "ok") {
+    return (
+      <View
+        accessibilityLabel={label}
+        className="border-border bg-background flex-row items-center gap-1.5 self-start rounded-full border px-2.5 py-1"
+      >
+        <View className="bg-success size-1.5 rounded-full" />
+        <Text className="text-foreground text-xs">{label}</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View
+      accessibilityLabel={label}
+      className="border-border bg-background flex-row items-center gap-1.5 self-start rounded-full border px-2.5 py-1"
+    >
+      <View className="bg-destructive size-1.5 rounded-full" />
+      <Text className="text-destructive text-xs">{label}</Text>
+    </View>
+  );
+};
 
 export const ApiStatus = () => {
   const health = useQuery(api.health.queryOptions());
 
   if (health.isPending) {
-    return (
-      <View className="flex-row items-center gap-2">
-        <View className="bg-muted-foreground size-2 rounded-full" />
-        <Text className="text-muted-foreground text-sm">Checking the API…</Text>
-      </View>
-    );
+    return <StatusPill label="API 连接中" state="pending" />;
   }
 
-  return health.isSuccess ? (
-    <View className="flex-row items-center gap-2">
-      <View className="bg-success size-2 rounded-full" />
-      <Text className="text-sm">API connected</Text>
-    </View>
-  ) : (
-    <View className="flex-row items-center gap-2">
-      <View className="bg-destructive size-2 rounded-full" />
-      <Text className="text-destructive flex-1 text-sm">
-        API unreachable at {apiUrl}
-      </Text>
-    </View>
-  );
+  if (health.isSuccess) {
+    return <StatusPill label="API 已连接" state="ok" />;
+  }
+
+  return <StatusPill label="API 不可用" state="error" />;
 };

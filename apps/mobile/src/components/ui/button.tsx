@@ -30,11 +30,15 @@ const labelVariants = cva("text-base font-semibold", {
 });
 
 type ButtonProps = PressableProps &
-  VariantProps<typeof buttonVariants> & { readonly label: string };
+  VariantProps<typeof buttonVariants> & {
+    readonly label: string;
+    readonly labelClassName?: string;
+  };
 
 export const Button = ({
   className,
   label,
+  labelClassName,
   variant,
   ...props
 }: ButtonProps) => (
@@ -43,6 +47,8 @@ export const Button = ({
     className={cn(buttonVariants({ variant }), className)}
     {...props}
   >
-    <Text className={labelVariants({ variant })}>{label}</Text>
+    <Text className={cn(labelVariants({ variant }), labelClassName)}>
+      {label}
+    </Text>
   </Pressable>
 );
