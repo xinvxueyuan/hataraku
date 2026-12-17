@@ -16,6 +16,7 @@ import {
 } from "@hataraku/ui/components/dropdown-menu";
 import { UserRound } from "@hataraku/ui/icons";
 
+import { QueryProvider } from "#src/components/query-provider.tsx";
 import { authClient } from "#src/lib/auth-client.ts";
 
 interface UserMenuAccountProps {
@@ -30,7 +31,7 @@ interface UserMenuAccountProps {
  * Kept behind its own client chunk: a public reader only needs the login button, so the dropdown,
  * session mutation and toast code should not be part of the first page load.
  */
-export const UserMenuAccount = ({ isAdmin, user }: UserMenuAccountProps) => {
+const UserMenuAccountContent = ({ isAdmin, user }: UserMenuAccountProps) => {
   const queryClient = useQueryClient();
 
   const signOut = useMutation({
@@ -115,3 +116,9 @@ export const UserMenuAccount = ({ isAdmin, user }: UserMenuAccountProps) => {
     </DropdownMenu>
   );
 };
+
+export const UserMenuAccount = (props: UserMenuAccountProps) => (
+  <QueryProvider devtools={false}>
+    <UserMenuAccountContent {...props} />
+  </QueryProvider>
+);
