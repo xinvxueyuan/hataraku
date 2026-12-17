@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { toast } from "sonner";
+import { useState } from "react";
 
 import { Button } from "@hataraku/ui/components/button";
 import {
@@ -29,17 +29,21 @@ interface UserMenuAccountProps {
  * The signed-in account menu.
  *
  * Kept behind its own client chunk: a public reader only needs the login button, so the dropdown,
- * session mutation and toast code should not be part of the first page load.
+ * session mutation should not be part of the first page load.
  */
 const UserMenuAccountContent = ({ isAdmin, user }: UserMenuAccountProps) => {
   const queryClient = useQueryClient();
+  const [signOutFailed, setSignOutFailed] = useState(false);
 
   const signOut = useMutation({
     mutationFn: async () => {
       await authClient.signOut();
     },
     onError: () => {
-      toast.error("退出失败，请重试");
+      setSignOutFailed(true);
+    },
+    onMutate: () => {
+      setSignOutFailed(false);
     },
     onSuccess: () => {
       queryClient.clear();
@@ -52,6 +56,14 @@ const UserMenuAccountContent = ({ isAdmin, user }: UserMenuAccountProps) => {
       window.location.assign("/");
     },
   });
+
+  let signOutLabel = "退出登录";
+
+  if (signOut.isPending) {
+    signOutLabel = "正在退出…";
+  } else if (signOutFailed) {
+    signOutLabel = "退出失败，请重试";
+  }
 
   return (
     <DropdownMenu>
@@ -110,7 +122,7 @@ const UserMenuAccountContent = ({ isAdmin, user }: UserMenuAccountProps) => {
           }}
           variant="destructive"
         >
-          退出登录
+          {signOutLabel}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -118,7 +130,7 @@ const UserMenuAccountContent = ({ isAdmin, user }: UserMenuAccountProps) => {
 };
 
 export const UserMenuAccount = (props: UserMenuAccountProps) => (
-  <QueryProvider devtools={false}>
+  <QueryProvider devtools={false} toaster={false}>
     <UserMenuAccountContent {...props} />
   </QueryProvider>
 );

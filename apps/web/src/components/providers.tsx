@@ -1,16 +1,7 @@
 "use client";
 
-import { ThemeProvider, useTheme } from "next-themes";
+import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
-
-import { Toaster } from "@hataraku/ui/components/sonner";
-
-const ThemedToaster = () => {
-  const { theme } = useTheme();
-  const toasterTheme = theme === "light" || theme === "dark" ? theme : "system";
-
-  return <Toaster richColors theme={toasterTheme} />;
-};
 
 export const Providers = ({
   children,
@@ -26,6 +17,5 @@ export const Providers = ({
     nonce={nonce}
   >
     {children}
-    <ThemedToaster />
   </ThemeProvider>
 );

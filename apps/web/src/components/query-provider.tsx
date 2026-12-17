@@ -14,6 +14,15 @@ const loadReactQueryDevtools = async () => {
 
 const ReactQueryDevtools = dynamic(loadReactQueryDevtools, { ssr: false });
 
+const ThemedToaster = dynamic(
+  async () => {
+    const toasterModule = await import("#src/components/themed-toaster.tsx");
+
+    return toasterModule.ThemedToaster;
+  },
+  { ssr: false }
+);
+
 /**
  * Client cache for interactive surfaces.
  *
@@ -23,14 +32,17 @@ const ReactQueryDevtools = dynamic(loadReactQueryDevtools, { ssr: false });
 export const QueryProvider = ({
   children,
   devtools = true,
+  toaster = true,
 }: {
   children: ReactNode;
   devtools?: boolean;
+  toaster?: boolean;
 }) => (
   <QueryClientProvider client={getQueryClient()}>
     {children}
     {process.env.NODE_ENV === "development" && devtools ? (
       <ReactQueryDevtools buttonPosition="bottom-right" />
     ) : null}
+    {toaster ? <ThemedToaster /> : null}
   </QueryClientProvider>
 );
