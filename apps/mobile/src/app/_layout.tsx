@@ -27,6 +27,7 @@ const RootLayout = () => {
       <QueryClientProvider client={queryClient}>
         <Stack>
           <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen name="search" options={{ headerShown: false }} />
           <Stack.Protected guard={signedIn}>
             <Stack.Screen name="todos" options={{ title: "Todos" }} />
           </Stack.Protected>

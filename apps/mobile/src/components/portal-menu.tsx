@@ -41,6 +41,12 @@ export const PortalMenu = ({
       return;
     }
 
+    if (href === "/search") {
+      router.push("/search");
+
+      return;
+    }
+
     void openPortalUrl(portalUrl(apiUrl, href));
   };
 
