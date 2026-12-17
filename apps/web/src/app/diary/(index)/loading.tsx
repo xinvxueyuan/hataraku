@@ -7,7 +7,7 @@ import { ContentFrame } from "#src/components/content-frame.tsx";
 const DiaryLoading = () => (
   <ContentFrame>
     <div
-      className="flex animate-pulse flex-col gap-8"
+      className="flex flex-col gap-8 motion-safe:animate-pulse"
       data-slot="diary-loading"
     >
       <div className="grid gap-3">
