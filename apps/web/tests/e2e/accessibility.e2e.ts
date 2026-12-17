@@ -49,7 +49,8 @@ test("public and admin templates have no automated accessibility violations", as
   );
 
   const post = await client.posts.create({
-    bodyMd: "## 可访问性文章\n\n这段正文用来验证文章模板。",
+    bodyMd:
+      '## 可访问性文章\n\n<h2 role="presentation">标题示例 H2</h2>\n\n<h6 role="presentation">标题示例 H6</h6>\n\n### 三级标题\n\n这段正文用来验证文章模板。',
     publishedAt: "2026-01-01",
     status: "published",
     title: `可访问性测试 ${Date.now()}`,
