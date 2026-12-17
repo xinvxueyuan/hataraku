@@ -177,7 +177,7 @@ const MoreMenu = ({ currentPath }: { currentPath: string }) => {
         更多
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </summary>
-      <div className="bg-popover absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-40 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border p-2 shadow-lg">
+      <div className="disclosure-panel bg-popover absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-40 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border p-2 shadow-lg">
         <ul className="flex flex-col gap-1 text-sm">
           {BROWSE.map((link) => (
             <li key={link.href}>
@@ -270,7 +270,7 @@ const MobileDisclosure = ({
         <Menu aria-hidden="true" className="size-4" />
         <span className="max-[360px]:sr-only">菜单</span>
       </summary>
-      <div className="bg-popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border p-2 shadow-lg">
+      <div className="disclosure-panel bg-popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border p-2 shadow-lg">
         <NavLinks label="主导航（移动）" onNavigate={close} variant="menu" />
         <div className="border-border mt-2 flex items-center justify-between gap-2 border-t p-2 pt-3">
           <UserMenu isAdmin={isAdmin} user={user} />
