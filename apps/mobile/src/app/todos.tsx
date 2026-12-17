@@ -18,10 +18,10 @@ const emptyTitle = ({
   isPending: boolean;
 }) => {
   if (isError) {
-    return "Could not load the todos.";
+    return "加载待办失败。";
   }
 
-  return isPending ? "Loading…" : "No todos yet.";
+  return isPending ? "加载中…" : "还没有待办。";
 };
 
 const Todos = () => {
@@ -56,15 +56,15 @@ const Todos = () => {
     <View className="bg-background flex-1 gap-4 px-5 pt-5">
       <View className="flex-row items-center gap-2">
         <Input
-          accessibilityLabel="New todo"
+          accessibilityLabel="新待办"
           className="flex-1"
           onChangeText={setTitle}
-          placeholder="What needs to be done?"
+          placeholder="接下来要做什么？"
           value={title}
         />
         <Button
           disabled={createTodo.isPending || title.trim() === ""}
-          label="Add"
+          label="添加"
           onPress={() => {
             createTodo.mutate(
               { title },
@@ -84,7 +84,7 @@ const Todos = () => {
       )}
       {todos.data !== undefined && todos.data.length > 0 && (
         <Text className="text-muted-foreground text-sm">
-          {done} of {todos.data.length} done
+          已完成 {done} / {todos.data.length}
         </Text>
       )}
       <FlatList
@@ -103,7 +103,7 @@ const Todos = () => {
             </Text>
             {todos.isSuccess && (
               <Text className="text-muted-foreground text-center text-sm">
-                Each one you add is saved through the API.
+                新添加的待办会通过 API 保存。
               </Text>
             )}
           </View>
@@ -134,7 +134,7 @@ const Todos = () => {
               </Text>
             </Pressable>
             <Pressable
-              accessibilityLabel={`Delete ${item.title}`}
+              accessibilityLabel={`删除 ${item.title}`}
               accessibilityRole="button"
               className="size-10 items-center justify-center rounded-full active:opacity-60"
               hitSlop={4}
