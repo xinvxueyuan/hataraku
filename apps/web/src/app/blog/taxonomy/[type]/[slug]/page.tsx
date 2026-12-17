@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { compactLink } from "@hataraku/components/compact-link";
 import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
 
@@ -311,7 +312,7 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
                     )}
                     {post.categorySlug === null ? null : (
                       <Link
-                        className={`${focusRing} inline-flex`}
+                        className={compactLink}
                         href={`/blog/taxonomy/category/${post.categorySlug}`}
                       >
                         <Badge variant="secondary">
@@ -322,7 +323,7 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
                     )}
                     {post.tags.map((tag) => (
                       <Link
-                        className={`${focusRing} hover:underline`}
+                        className={`${compactLink} hover:underline`}
                         href={`/blog/taxonomy/tag/${tag}`}
                         key={tag}
                       >

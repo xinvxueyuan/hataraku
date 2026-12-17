@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { readingMinutesFor } from "@hataraku/api/reading-time";
+import { compactLink } from "@hataraku/components/compact-link";
 
 import { ArticleToc, ArticleTocMobile } from "#src/components/article-toc.tsx";
 import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
@@ -118,7 +119,7 @@ const ArticleByline = ({
         )}
         {post.category === null ? null : (
           <Link
-            className="hover:text-foreground hover:underline"
+            className={`${compactLink} hover:text-foreground hover:underline`}
             href={`/blog/taxonomy/category/${post.category.slug}`}
           >
             {post.category.name}
@@ -138,7 +139,7 @@ const ArticleByline = ({
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           {post.tags.map((tag) => (
             <Link
-              className="hover:text-foreground max-w-full hover:underline"
+              className={`${compactLink} hover:text-foreground hover:underline`}
               href={`/blog/taxonomy/tag/${tag}`}
               key={tag}
             >

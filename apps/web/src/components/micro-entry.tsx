@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { compactLink } from "@hataraku/components/compact-link";
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Badge } from "@hataraku/ui/components/badge";
 
@@ -145,7 +146,7 @@ export const MicroEntry = ({
           {entry.tags.map((tag) => (
             <li key={tag}>
               <Link
-                className={`${focusRing} hover:underline`}
+                className={`${compactLink} hover:underline`}
                 href={notesTagPath(tag)}
               >
                 #{tag}

@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 
+import { compactLink } from "@hataraku/components/compact-link";
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Pager } from "@hataraku/components/pager";
 
@@ -264,7 +265,7 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                       <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                         {post.tags.slice(0, 3).map((slug) => (
                           <Link
-                            className="max-w-full hover:underline"
+                            className={`${compactLink} hover:underline`}
                             href={listHref({ category, tag: slug })}
                             key={slug}
                           >

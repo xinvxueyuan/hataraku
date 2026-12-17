@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { compactLink } from "@hataraku/components/compact-link";
 import { Badge } from "@hataraku/ui/components/badge";
 
 import { ContentFrame } from "#src/components/content-frame.tsx";
@@ -188,7 +189,7 @@ const ArchiveEntry = ({
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           {post.categorySlug === null || categoryName === null ? null : (
             <Link
-              className={`${focusRing} inline-flex`}
+              className={compactLink}
               href={`/blog/taxonomy/category/${post.categorySlug}`}
             >
               <Badge variant="secondary">{categoryName}</Badge>
@@ -196,7 +197,7 @@ const ArchiveEntry = ({
           )}
           {post.tags.map((tag) => (
             <Link
-              className={`${focusRing} hover:underline`}
+              className={`${compactLink} hover:underline`}
               href={`/blog/taxonomy/tag/${tag}`}
               key={tag}
             >
