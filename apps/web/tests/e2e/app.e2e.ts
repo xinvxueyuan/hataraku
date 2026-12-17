@@ -3102,6 +3102,45 @@ test("an unusable password reset link explains the next step", async ({
   await expect(screen.getByRole("link", { name: "忘记密码" })).toBeVisible();
 });
 
+test("analytics renders into public HTML only when enabled", async () => {
+  const { client } = await signUp();
+  const siteId = `analytics-${Date.now()}`;
+  const scriptSrc = "https://example.invalid/analytics.js";
+  const profile = profileInput(EMPTY_HERO);
+
+  const analytics = {
+    provider: "custom" as const,
+    respectDnt: false,
+    scriptSrc,
+    siteId,
+  };
+
+  await client.site.updateProfile({
+    ...profile,
+    analytics: { ...analytics, enabled: false },
+  });
+
+  try {
+    const disabledResponse = await fetch(`${e2eBaseURL}/about`);
+    const disabledHtml = await disabledResponse.text();
+
+    expect(disabledHtml).not.toContain(siteId);
+
+    await client.site.updateProfile({
+      ...profile,
+      analytics: { ...analytics, enabled: true },
+    });
+
+    const enabledResponse = await fetch(`${e2eBaseURL}/about`);
+    const enabledHtml = await enabledResponse.text();
+
+    expect(enabledHtml).toContain(`data-site-id="${siteId}"`);
+    expect(enabledHtml).toContain(scriptSrc);
+  } finally {
+    await client.site.updateProfile(profile);
+  }
+});
+
 test("the about page links internal social entries", async ({
   browser,
   screen,
