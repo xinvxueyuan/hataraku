@@ -51,8 +51,11 @@ test("public and admin templates have no automated accessibility violations", as
   const post = await client.posts.create({
     bodyMd:
       '## 可访问性文章\n\n<h2 role="presentation">标题示例 H2</h2>\n\n<h6 role="presentation">标题示例 H6</h6>\n\n### 三级标题\n\n这段正文用来验证文章模板。',
+    categoryName: "可访问性",
+    categorySlug: "accessibility",
     publishedAt: "2026-01-01",
     status: "published",
+    tagSlugs: ["a11y"],
     title: `可访问性测试 ${Date.now()}`,
   });
 
@@ -120,16 +123,50 @@ test("dark public templates have no automated accessibility violations", async (
 
 test("mobile public templates have no automated accessibility violations", async ({
   browser,
+  screen,
 }) => {
   await browser.setViewport({ height: 844, width: 390 });
+  const { client } = await signUp();
+
+  await client.posts.create({
+    categoryName: "移动端可访问性",
+    categorySlug: "mobile-accessibility",
+    publishedAt: "2026-01-01",
+    status: "published",
+    tagSlugs: ["mobile-a11y"],
+    title: `移动端可访问性文章 ${Date.now()}`,
+  });
 
   /* oxlint-disable no-await-in-loop -- the browser has one active tab, so audits run in order */
-  for (const path of ["/", "/blog", "/docs", "/login"]) {
+  for (const path of ["/", "/blog", "/blog/archive", "/docs", "/login"]) {
     await browser.goto(path, { waitUntil: "networkidle" });
 
     const violations = await browser.evaluate(AXE_RUN, axe.source);
 
     expect({ path, violations }).toEqual({ path, violations: [] });
+
+    if (path === "/blog/archive") {
+      await expect(
+        screen.getByRole("link", { name: "移动端可访问性" }).first()
+      ).toBeVisible();
+      await expect(
+        screen.getByRole("link", { name: "#mobile-a11y" }).first()
+      ).toBeVisible();
+
+      const heights = await browser.evaluate(() => [
+        document
+          .querySelector(
+            'a[href="/blog/taxonomy/category/mobile-accessibility"]'
+          )
+          ?.getBoundingClientRect().height ?? 0,
+        document
+          .querySelector('a[href="/blog/taxonomy/tag/mobile-a11y"]')
+          ?.getBoundingClientRect().height ?? 0,
+      ]);
+
+      expect(heights[0]).toBeGreaterThanOrEqual(24);
+      expect(heights[1]).toBeGreaterThanOrEqual(24);
+    }
   }
   /* oxlint-enable no-await-in-loop */
 });

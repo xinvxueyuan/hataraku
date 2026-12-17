@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 
+import { compactLink } from "@hataraku/components/compact-link";
 import { highlightMatches } from "@hataraku/components/highlight";
 import { Pager } from "@hataraku/components/pager";
 
@@ -290,7 +291,7 @@ const HitTags = ({ hit }: { hit: SearchHitData }) => (
       if (hit.kind === "post") {
         return (
           <Link
-            className="max-w-full hover:underline"
+            className={`${compactLink} hover:underline`}
             href={`/blog?tag=${encodeURIComponent(tag)}`}
             key={tag}
           >
@@ -302,7 +303,7 @@ const HitTags = ({ hit }: { hit: SearchHitData }) => (
       if (hit.kind === "note") {
         return (
           <Link
-            className="max-w-full hover:underline"
+            className={`${compactLink} hover:underline`}
             href={notesTagPath(tag)}
             key={tag}
           >
