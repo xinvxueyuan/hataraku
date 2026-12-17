@@ -36,7 +36,13 @@ const targetOf = (value: string): Route => {
     : `/search?q=${encodeURIComponent(trimmed)}`;
 };
 
-export const SearchForm = ({ query }: { query: string }) => {
+export const SearchForm = ({
+  query,
+  submitVariant = "default",
+}: {
+  query: string;
+  submitVariant?: "default" | "outline";
+}) => {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(query);
@@ -165,7 +171,7 @@ export const SearchForm = ({ query }: { query: string }) => {
           type="search"
           value={value}
         />
-        <Button className="h-10 min-w-16" type="submit">
+        <Button className="h-10 min-w-16" type="submit" variant={submitVariant}>
           搜索
         </Button>
       </form>

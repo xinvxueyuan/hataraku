@@ -221,7 +221,7 @@ export const PortalHero = ({
           <p className="text-muted-foreground leading-relaxed">{lead}</p>
         </div>
         <div className="motion-rise motion-rise-3 max-w-xl">
-          <SearchForm query="" />
+          <SearchForm query="" submitVariant="outline" />
         </div>
         <HeroActions cta={hero.cta} ctaHref={hero.ctaHref} meta={heroMeta} />
       </div>
