@@ -14,7 +14,7 @@ export interface TocHeading {
  */
 interface HastNode {
   children?: HastNode[];
-  properties?: { id?: string };
+  properties?: { id?: string; role?: string | string[] };
   tagName?: string;
   type: string;
   value?: string;
@@ -45,7 +45,22 @@ const depthOf = (tagName: string | undefined): 0 | 2 | 3 => {
   return 0;
 };
 
+const isPresentational = (node: HastNode): boolean => {
+  const { role } = node.properties ?? {};
+
+  if (Array.isArray(role)) {
+    return role.includes("presentation") || role.includes("none");
+  }
+
+  return role === "presentation" || role === "none";
+};
+
 const walk = (node: HastNode, visit: (node: HastNode) => void) => {
+  // Quoted content is not part of the document outline.
+  if (node.tagName === "blockquote") {
+    return;
+  }
+
   visit(node);
 
   for (const child of node.children ?? []) {
@@ -70,7 +85,12 @@ export const collectHeadings =
         const depth = depthOf(current.tagName);
         const id = current.properties?.id;
 
-        if (depth === 0 || id === undefined || id === "") {
+        if (
+          depth === 0 ||
+          id === undefined ||
+          id === "" ||
+          isPresentational(current)
+        ) {
           return;
         }
 
