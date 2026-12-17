@@ -1824,6 +1824,55 @@ test("a doc exposes its mobile table of contents", async ({
   ).toBeVisible();
 });
 
+test("desktop table-of-contents rails stay pinned while reading", async ({
+  browser,
+}) => {
+  await browser.setViewport({ height: 900, width: 1280 });
+
+  const { client } = await signUp();
+  const title = `目录固定测试 ${Date.now()}`;
+
+  const bodyMd = Array.from(
+    { length: 16 },
+    (_, index) =>
+      `## 小节 ${String(index + 1)}\n\n${"这是一段用于验证目录固定滚动的正文。".repeat(18)}`
+  ).join("\n\n");
+
+  const post = await client.posts.create({
+    bodyMd,
+    publishedAt: "2026-01-01",
+    status: "published",
+    title,
+  });
+
+  try {
+    await visit(browser, `/blog/${post.slug ?? String(post.id)}`);
+
+    const articleToc = await browser.evaluate(() => {
+      const toc = document.querySelector('nav[aria-label="本页目录"]');
+
+      if (!(toc instanceof HTMLElement)) {
+        return null;
+      }
+
+      const before = toc.getBoundingClientRect().top;
+
+      window.scrollTo(0, 1200);
+
+      return {
+        after: toc.getBoundingClientRect().top,
+        before,
+        scrollY: window.scrollY,
+      };
+    });
+
+    expect(articleToc?.scrollY).toBeGreaterThan(0);
+    expect(Math.abs((articleToc?.after ?? 0) - 96)).toBeLessThanOrEqual(1);
+  } finally {
+    await client.posts.remove({ id: post.id });
+  }
+});
+
 test("docs expose callouts as notes and name their task checkboxes", async ({
   browser,
   screen,

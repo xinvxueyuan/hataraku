@@ -51,14 +51,19 @@ export const ArticleTocMobile = ({
   );
 };
 
-/** Desktop sticky rail. */
+/**
+ * Desktop sticky rail.
+ *
+ * The page aligns its columns to the start, so this rail must stretch itself to the article's
+ * height; otherwise the inner sticky element has no travel and scrolls away with the text.
+ */
 export const ArticleToc = ({
   headings,
 }: {
   headings: readonly TocHeading[];
 }) => (
-  <div className="hidden w-56 shrink-0 xl:block print:hidden">
-    <div className="sticky top-24">
+  <div className="hidden w-56 shrink-0 xl:block xl:self-stretch print:hidden">
+    <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain pr-1">
       <TableOfContents headings={headings} />
     </div>
   </div>

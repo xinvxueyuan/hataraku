@@ -177,7 +177,7 @@ const DocPage = async ({ params }: PageProps) => {
       </div>
 
       <div className="hidden w-48 shrink-0 xl:block print:hidden">
-        <div className="sticky top-24">
+        <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain pr-1">
           <TableOfContents headings={headings} />
         </div>
       </div>
