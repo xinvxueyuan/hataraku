@@ -15,6 +15,12 @@ const visit = async (browser: Browser, path: string) => {
   await browser.goto(path, { waitUntil: "networkidle" });
 };
 
+const fetchAboutHtml = async () => {
+  const response = await fetch(`${e2eBaseURL}/about`);
+
+  return await response.text();
+};
+
 // `browser.reload()` takes no `waitUntil`, so a reload is a visit to the current URL.
 const reload = async (browser: Browser) => {
   await visit(browser, await browser.url());
@@ -3104,38 +3110,93 @@ test("an unusable password reset link explains the next step", async ({
 
 test("analytics renders into public HTML only when enabled", async () => {
   const { client } = await signUp();
-  const siteId = `analytics-${Date.now()}`;
+  const token = Date.now();
+  const siteId = `analytics-${token}`;
   const scriptSrc = "https://example.invalid/analytics.js";
   const profile = profileInput(EMPTY_HERO);
 
-  const analytics = {
-    provider: "custom" as const,
-    respectDnt: false,
-    scriptSrc,
-    siteId,
-  };
-
   await client.site.updateProfile({
     ...profile,
-    analytics: { ...analytics, enabled: false },
+    analytics: {
+      enabled: false,
+      provider: "custom",
+      respectDnt: false,
+      scriptSrc,
+      siteId,
+    },
   });
 
   try {
-    const disabledResponse = await fetch(`${e2eBaseURL}/about`);
-    const disabledHtml = await disabledResponse.text();
+    const disabledHtml = await fetchAboutHtml();
 
     expect(disabledHtml).not.toContain(siteId);
 
     await client.site.updateProfile({
       ...profile,
-      analytics: { ...analytics, enabled: true },
+      analytics: {
+        enabled: true,
+        provider: "custom",
+        respectDnt: false,
+        scriptSrc,
+        siteId,
+      },
     });
 
-    const enabledResponse = await fetch(`${e2eBaseURL}/about`);
-    const enabledHtml = await enabledResponse.text();
+    const customHtml = await fetchAboutHtml();
 
-    expect(enabledHtml).toContain(`data-site-id="${siteId}"`);
-    expect(enabledHtml).toContain(scriptSrc);
+    expect(customHtml).toContain(`data-site-id="${siteId}"`);
+    expect(customHtml).toContain(scriptSrc);
+
+    await client.site.updateProfile({
+      ...profile,
+      analytics: {
+        enabled: true,
+        provider: "umami",
+        respectDnt: false,
+        scriptSrc: "",
+        siteId,
+      },
+    });
+
+    const umamiHtml = await fetchAboutHtml();
+
+    expect(umamiHtml).toContain(`data-website-id="${siteId}"`);
+    expect(umamiHtml).toContain("https://cloud.umami.is/script.js");
+
+    await client.site.updateProfile({
+      ...profile,
+      analytics: {
+        enabled: true,
+        provider: "plausible",
+        respectDnt: false,
+        scriptSrc: "",
+        siteId,
+      },
+    });
+
+    const plausibleHtml = await fetchAboutHtml();
+
+    expect(plausibleHtml).toContain(`data-domain="${siteId}"`);
+    expect(plausibleHtml).toContain("https://plausible.io/js/script.js");
+
+    const googleId = `G-${token}`;
+
+    await client.site.updateProfile({
+      ...profile,
+      analytics: {
+        enabled: true,
+        provider: "google",
+        respectDnt: false,
+        scriptSrc: "",
+        siteId: googleId,
+      },
+    });
+
+    const googleHtml = await fetchAboutHtml();
+
+    expect(googleHtml).toContain(
+      `https://www.googletagmanager.com/gtag/js?id=${googleId}`
+    );
   } finally {
     await client.site.updateProfile(profile);
   }
