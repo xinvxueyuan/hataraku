@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { compactLink } from "@hataraku/components/compact-link";
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Badge } from "@hataraku/ui/components/badge";
 
@@ -117,7 +118,7 @@ const DeviceCard = ({
 
         {device.link === null ? null : (
           <a
-            className={`${focusRing} mt-auto text-sm underline underline-offset-4`}
+            className={`${compactLink} mt-auto text-sm underline underline-offset-4`}
             href={device.link}
             rel="noopener noreferrer"
             target="_blank"

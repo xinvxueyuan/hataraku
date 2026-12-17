@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { compactLink } from "@hataraku/components/compact-link";
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
@@ -113,7 +114,7 @@ const ProjectCard = ({
             {links.map((link) => (
               <li key={link.href}>
                 <a
-                  className={`${focusRing} underline underline-offset-4`}
+                  className={`${compactLink} underline underline-offset-4`}
                   href={link.href}
                   rel="noopener noreferrer"
                   target="_blank"

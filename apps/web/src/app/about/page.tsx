@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/client";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { compactLink } from "@hataraku/components/compact-link";
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Badge } from "@hataraku/ui/components/badge";
 
@@ -279,7 +280,7 @@ const AboutPage = async () => {
                     )}
                     {entry.link === null ? null : (
                       <a
-                        className={`${focusRing} w-fit text-sm underline underline-offset-4`}
+                        className={`${compactLink} w-fit text-sm underline underline-offset-4`}
                         href={entry.link}
                         rel="noopener noreferrer"
                         target="_blank"
@@ -336,7 +337,7 @@ const AboutPage = async () => {
                 {profile.email === null ? null : (
                   <li>
                     <a
-                      className={`${focusRing} underline-offset-4 hover:underline`}
+                      className={`${compactLink} underline-offset-4 hover:underline`}
                       href={`mailto:${profile.email}`}
                     >
                       {profile.email}
@@ -346,7 +347,7 @@ const AboutPage = async () => {
                 {socials.map(([key, url]) => (
                   <li key={key}>
                     <a
-                      className={`${focusRing} underline-offset-4 hover:underline`}
+                      className={`${compactLink} underline-offset-4 hover:underline`}
                       href={url}
                       rel="noopener noreferrer"
                       target="_blank"
@@ -360,7 +361,7 @@ const AboutPage = async () => {
                     {/* A profile can point at a feed route handler; a plain anchor keeps that a
                         document request instead of a client navigation with no page to render. */}
                     <a
-                      className={`${focusRing} underline-offset-4 hover:underline`}
+                      className={`${compactLink} underline-offset-4 hover:underline`}
                       href={url}
                     >
                       {labelForSocial(key)}

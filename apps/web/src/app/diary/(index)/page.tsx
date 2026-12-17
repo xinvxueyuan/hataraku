@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { focusRing } from "@hataraku/components/focus-ring";
+import { compactLink } from "@hataraku/components/compact-link";
 import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
 
@@ -142,7 +142,7 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
           aside={
             // eslint-disable-next-line next/no-html-link-for-pages -- a feed route is not a page
             <a
-              className={`${focusRing} text-muted-foreground text-sm underline-offset-4 hover:underline`}
+              className={`${compactLink} text-muted-foreground text-sm underline-offset-4 hover:underline`}
               href="/diary/feed.xml"
             >
               RSS 订阅
@@ -246,6 +246,7 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
                     {entry.tags.map((entryTag) => (
                       <li key={entryTag}>
                         <Link
+                          className={compactLink}
                           href={`/diary?tag=${encodeURIComponent(entryTag)}`}
                         >
                           <Badge variant="secondary">{entryTag}</Badge>

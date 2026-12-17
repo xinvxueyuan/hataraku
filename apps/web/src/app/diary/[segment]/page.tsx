@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { compactLink } from "@hataraku/components/compact-link";
 import { Badge } from "@hataraku/ui/components/badge";
 
 import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
@@ -168,7 +169,10 @@ const DiaryEntryPage = async ({ params }: PageProps) => {
             <ul className="flex flex-wrap gap-1">
               {entry.tags.map((tag) => (
                 <li key={tag}>
-                  <Link href={`/diary?tag=${encodeURIComponent(tag)}`}>
+                  <Link
+                    className={compactLink}
+                    href={`/diary?tag=${encodeURIComponent(tag)}`}
+                  >
                     <Badge variant="secondary">{tag}</Badge>
                   </Link>
                 </li>

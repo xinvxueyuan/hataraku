@@ -2,7 +2,6 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { compactLink } from "@hataraku/components/compact-link";
-import { focusRing } from "@hataraku/components/focus-ring";
 import { Pager } from "@hataraku/components/pager";
 
 import { ContentFrame } from "#src/components/content-frame.tsx";
@@ -185,13 +184,16 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
         aside={
           <div className="flex flex-wrap items-center gap-3">
             {category === undefined && tag === undefined ? null : (
-              <Link className="text-sm hover:underline" href="/blog">
+              <Link
+                className={`${compactLink} text-sm hover:underline`}
+                href="/blog"
+              >
                 清除筛选
               </Link>
             )}
             {/* eslint-disable-next-line next/no-html-link-for-pages -- a feed route is not a page */}
             <a
-              className={`${focusRing} text-muted-foreground text-sm underline-offset-4 hover:underline`}
+              className={`${compactLink} text-muted-foreground text-sm underline-offset-4 hover:underline`}
               href="/rss.xml"
             >
               RSS 订阅

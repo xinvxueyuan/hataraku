@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { compactLink } from "@hataraku/components/compact-link";
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
@@ -69,7 +70,7 @@ const ToolCard = ({ tool }: { tool: Tool }) => (
       )}
       {tool.link === null ? null : (
         <a
-          className={`${focusRing} text-sm underline underline-offset-4`}
+          className={`${compactLink} text-sm underline underline-offset-4`}
           href={tool.link}
           rel="noopener noreferrer"
           target="_blank"

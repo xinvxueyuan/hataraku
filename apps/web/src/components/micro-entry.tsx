@@ -110,7 +110,7 @@ export const MicroEntry = ({
       {music?.url === undefined ? null : (
         <p className="text-xs">
           <a
-            className={`${focusRing} underline underline-offset-4`}
+            className={`${compactLink} underline underline-offset-4`}
             href={music.url}
             rel="noopener noreferrer"
             target="_blank"
