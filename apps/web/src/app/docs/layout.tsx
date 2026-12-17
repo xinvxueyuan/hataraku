@@ -19,7 +19,7 @@ const DocsLayout = ({ children }: { children: ReactNode }) => (
           <DocsSidebar docs={docs} />
         </div>
       </div>
-      <div className="sticky top-16 z-20 lg:hidden print:hidden">
+      <div className="sticky top-16 z-20 [--toc-panel-top:7.25rem] lg:hidden print:hidden">
         <DocsMobileNav docs={docs} />
       </div>
       <div className="min-w-0 flex-1">{children}</div>

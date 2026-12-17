@@ -15,13 +15,7 @@ import { ChevronDown } from "@hataraku/ui/icons";
  * and activating a heading all close it. The list itself is the shared component — the same one
  * the docs pages use.
  */
-const TocDrawer = ({
-  headings,
-  panelClassName,
-}: {
-  headings: readonly TocHeading[];
-  panelClassName: string;
-}) => {
+const TocDrawer = ({ headings }: { headings: readonly TocHeading[] }) => {
   const { close, detailsRef, onToggle } = useDisclosure();
 
   return (
@@ -30,9 +24,7 @@ const TocDrawer = ({
         本页目录
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </summary>
-      <div
-        className={`disclosure-panel bg-popover absolute top-full left-0 z-30 mt-2 w-64 max-w-full overflow-y-auto overscroll-contain rounded-lg border p-3 wrap-anywhere shadow-lg ${panelClassName}`}
-      >
+      <div className="disclosure-panel bg-popover absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-var(--toc-panel-top,7.25rem)-1rem)] w-64 max-w-full overflow-y-auto overscroll-contain rounded-lg border p-3 wrap-anywhere shadow-lg">
         <TableOfContents
           headings={headings}
           label="本页目录（移动）"
@@ -49,26 +41,22 @@ const TocDrawer = ({
  *
  * The disclosure itself pins under the header so readers deep in an article can still open the
  * directory. Its wrapper stretches to the column width, which is what anchors the dropdown's
- * `max-w-full` width. Callers with another sticky bar above it pass a matching `className`.
+ * `max-w-full` width. `--toc-panel-top` is the panel's top edge below the viewport top: the
+ * wrapper's sticky offset plus the 2.75rem summary and its 0.5rem gap, which gives 7.25rem here.
+ * Callers with another sticky bar above it override both the pin and `--toc-panel-top`.
  */
 export const ArticleTocMobile = ({
-  className = "sticky top-16 z-10 lg:hidden",
+  className = "sticky top-16 z-10 lg:hidden [--toc-panel-top:7.25rem]",
   headings,
-  panelClassName = "max-h-[calc(100dvh-8.25rem)]",
 }: {
   className?: string;
   headings: readonly TocHeading[];
-  panelClassName?: string;
 }) => {
   const pathname = usePathname();
 
   return (
     <div className={`${className} print:hidden`}>
-      <TocDrawer
-        headings={headings}
-        key={pathname}
-        panelClassName={panelClassName}
-      />
+      <TocDrawer headings={headings} key={pathname} />
     </div>
   );
 };

@@ -116,11 +116,11 @@ const DocPage = async ({ params }: PageProps) => {
       <div className="flex min-w-0 flex-1 flex-col gap-8">
         {headings.length === 0 ? null : (
           // The docs layout pins its mobile directory at 4rem; this control sits below that
-          // 2.75rem button and its 0.5rem gap.
+          // 2.75rem button and its 0.5rem gap. Its panel top is therefore 10.5rem, dropping to
+          // 7.25rem at lg once the docs mobile directory disappears.
           <ArticleTocMobile
-            className="sticky top-[7.25rem] z-10 lg:top-16 xl:hidden"
+            className="sticky top-[7.25rem] z-10 [--toc-panel-top:10.5rem] lg:top-16 lg:[--toc-panel-top:7.25rem] xl:hidden"
             headings={headings}
-            panelClassName="max-h-[calc(100dvh-11.5rem)] lg:max-h-[calc(100dvh-8.25rem)]"
           />
         )}
         <Breadcrumbs items={breadcrumbs} />

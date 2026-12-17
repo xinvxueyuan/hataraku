@@ -25,7 +25,9 @@ interface TocTarget {
   threshold: number;
 }
 
-const DEFAULT_THRESHOLD = 96;
+const BOTTOM_TOLERANCE_MIN_PX = 2;
+const BOTTOM_TOLERANCE_RATIO = 0.01;
+const SUBPIXEL_TOLERANCE_PX = 1;
 
 const findHeading = (id: string): HTMLElement | null =>
   document.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
@@ -46,7 +48,7 @@ const resolveTargets = (headings: readonly TocHeading[]): TocTarget[] =>
       {
         element,
         id: heading.id,
-        threshold: Number.isFinite(margin) ? margin : DEFAULT_THRESHOLD,
+        threshold: Number.isFinite(margin) ? margin : 0,
       },
     ];
   });
@@ -57,7 +59,12 @@ const resolveTargets = (headings: readonly TocHeading[]): TocTarget[] =>
  * including the extra sticky controls on narrow screens.
  */
 const readActiveHeading = (targets: readonly TocTarget[]): string | null => {
-  const bottomTolerance = Math.max(2, window.innerHeight * 0.01);
+  // Scroll positions can be fractional; these tolerances absorb rounding without moving the
+  // active heading early.
+  const bottomTolerance = Math.max(
+    BOTTOM_TOLERANCE_MIN_PX,
+    window.innerHeight * BOTTOM_TOLERANCE_RATIO
+  );
 
   if (
     window.scrollY > 0 &&
@@ -85,7 +92,7 @@ const readActiveHeading = (targets: readonly TocTarget[]): string | null => {
 
     const { top } = target.element.getBoundingClientRect();
 
-    if (top <= target.threshold + 1 && top > activeTop) {
+    if (top <= target.threshold + SUBPIXEL_TOLERANCE_PX && top > activeTop) {
       active = target.id;
       activeTop = top;
     }
@@ -131,7 +138,7 @@ export const TableOfContents = ({
 
     update();
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", remeasure);
+    window.addEventListener("resize", remeasure, { passive: true });
     window.addEventListener("hashchange", schedule);
 
     return () => {
