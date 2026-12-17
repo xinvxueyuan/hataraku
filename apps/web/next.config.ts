@@ -47,8 +47,7 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    value:
-      "camera=(), geolocation=(), microphone=(), payment=(), usb=(), browsing-topics=(), interest-cohort=()",
+    value: "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
   },
   { key: "X-DNS-Prefetch-Control", value: "on" },
 ] as const;
