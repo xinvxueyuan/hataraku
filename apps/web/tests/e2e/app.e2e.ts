@@ -110,8 +110,8 @@ test("public pages carry the baseline security headers", async () => {
   expect(response.headers.get("referrer-policy")).toBe(
     "strict-origin-when-cross-origin"
   );
-  expect(response.headers.get("permissions-policy")).toContain(
-    "browsing-topics=()"
+  expect(response.headers.get("permissions-policy")).toBe(
+    "camera=(), geolocation=(), microphone=(), payment=(), usb=()"
   );
   expect(policy).toContain("object-src 'none'");
   expect(policy).toContain("script-src 'self' 'nonce-");
