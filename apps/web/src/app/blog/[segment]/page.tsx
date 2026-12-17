@@ -346,13 +346,13 @@ const PostPage = async ({ params }: PageProps) => {
 
   return (
     <section
-      className="flex w-full flex-col gap-6 xl:flex-row xl:items-start xl:gap-10"
+      className="flex w-full flex-col gap-6 lg:flex-row lg:items-start lg:gap-10"
       data-slot="post"
     >
       <JsonLd data={articleGraph} />
       {headings.length > 0 ? <ArticleTocMobile headings={headings} /> : null}
 
-      <article className="flex min-w-0 flex-1 flex-col gap-8 wrap-anywhere xl:max-w-3xl print:max-w-none">
+      <article className="flex min-w-0 flex-1 flex-col gap-8 wrap-anywhere lg:max-w-3xl print:max-w-none">
         <Breadcrumbs
           items={[
             { href: "/", label: "首页" },
@@ -385,7 +385,7 @@ const PostPage = async ({ params }: PageProps) => {
           <p className="text-muted-foreground">这篇文章还没有正文。</p>
         ) : (
           <div
-            className="prose prose-neutral dark:prose-invert max-w-prose print:max-w-none [&_h2]:scroll-mt-20 [&_h3]:scroll-mt-20 [&_h4]:scroll-mt-20"
+            className="prose prose-neutral dark:prose-invert max-w-prose print:max-w-none [&_h2]:scroll-mt-32 lg:[&_h2]:scroll-mt-20 [&_h3]:scroll-mt-32 lg:[&_h3]:scroll-mt-20 [&_h4]:scroll-mt-32 lg:[&_h4]:scroll-mt-20"
             data-slot="post-body"
           >
             {rendered.content}
