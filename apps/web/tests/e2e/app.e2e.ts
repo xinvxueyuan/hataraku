@@ -2771,6 +2771,8 @@ test("an article title shares its view transition name between the list and the 
 test("an article shows a breadcrumb trail back to the writing index", async ({
   browser,
 }) => {
+  await browser.setViewport({ height: 844, width: 390 });
+
   const { client } = await signUp();
 
   const post = await client.posts.create({
@@ -2804,6 +2806,16 @@ test("an article shows a breadcrumb trail back to the writing index", async ({
       { href: "/blog", text: "写作" },
     ],
   });
+
+  const targetHeights = await browser.evaluate(() =>
+    [...document.querySelectorAll('nav[aria-label="面包屑"] a')].map(
+      (link) => link.getBoundingClientRect().height
+    )
+  );
+
+  expect(
+    targetHeights.length > 0 && targetHeights.every((height) => height >= 24)
+  ).toBeTruthy();
 });
 
 test("detail pages share the breadcrumb hierarchy", async ({ browser }) => {
