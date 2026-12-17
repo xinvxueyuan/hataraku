@@ -145,7 +145,7 @@ const Search = () => {
     if (hits.length === 0) {
       return (
         <Text className="text-muted-foreground text-sm leading-6">
-          没有找到与「{submitted}」匹配的内容。
+          {`没有找到与「${submitted}」匹配的内容。`}
         </Text>
       );
     }

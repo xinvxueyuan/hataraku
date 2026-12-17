@@ -76,4 +76,30 @@ describe(searchHitHref, () => {
       "/projects/xinvstar"
     );
   });
+
+  it("encodes user-visible characters in every slug-based destination", () => {
+    const encoded = "%E6%97%A5%E5%B8%B8%20%E8%AE%B0%E5%BD%95";
+
+    expect([
+      searchHitHref({ ...base, kind: "note", slug: "日常 记录" }),
+      searchHitHref({ ...base, kind: "project", slug: "日常 记录" }),
+      searchHitHref({
+        ...base,
+        albumId: 1,
+        kind: "album",
+        slug: "日常 记录",
+      }),
+      searchHitHref({
+        ...base,
+        kind: "post",
+        postId: 1,
+        slug: "日常 记录",
+      }),
+    ]).toStrictEqual([
+      `/notes/${encoded}`,
+      `/projects/${encoded}`,
+      `/albums/${encoded}`,
+      `/blog/${encoded}`,
+    ]);
+  });
 });

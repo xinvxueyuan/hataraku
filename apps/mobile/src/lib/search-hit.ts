@@ -64,7 +64,7 @@ const contentPath = (base: string, id: number | null, slug: string | null) => {
   const cleanSlug = segment(slug);
 
   if (cleanSlug !== null) {
-    return `${base}/${cleanSlug}`;
+    return `${base}/${encodeURIComponent(cleanSlug)}`;
   }
 
   return id === null ? base : `${base}/${String(id)}`;
@@ -96,11 +96,13 @@ export const searchHitHref = (hit: SearchHit): string => {
   }
 
   if (hit.kind === "note") {
-    return slug === null ? "/notes" : `/notes/${slug}`;
+    return slug === null ? "/notes" : `/notes/${encodeURIComponent(slug)}`;
   }
 
   if (hit.kind === "project") {
-    return slug === null ? "/projects" : `/projects/${slug}`;
+    return slug === null
+      ? "/projects"
+      : `/projects/${encodeURIComponent(slug)}`;
   }
 
   return contentPath("/blog", hit.postId, slug);
