@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { compactLink } from "@hataraku/components/compact-link";
 import { Badge } from "@hataraku/ui/components/badge";
 
 import { assetUrl } from "#src/components/asset-url.ts";
@@ -171,7 +172,7 @@ const ProjectPage = async ({ params }: PageProps) => {
               {links.map((link) => (
                 <li key={link.href}>
                   <a
-                    className="underline underline-offset-4"
+                    className={`${compactLink} underline underline-offset-4`}
                     href={link.href}
                     rel="noopener noreferrer"
                     target="_blank"

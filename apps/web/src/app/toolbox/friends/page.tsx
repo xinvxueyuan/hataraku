@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { compactLink } from "@hataraku/components/compact-link";
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Badge } from "@hataraku/ui/components/badge";
 
@@ -79,7 +80,7 @@ const FriendCard = ({ friend }: { friend: Friend }) => {
       )}
 
       <a
-        className={`${focusRing} mt-auto text-sm underline underline-offset-4`}
+        className={`${compactLink} mt-auto text-sm underline underline-offset-4`}
         href={friend.url}
         rel="noopener noreferrer"
         target="_blank"

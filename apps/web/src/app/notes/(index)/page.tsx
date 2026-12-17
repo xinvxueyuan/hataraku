@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { compactLink } from "@hataraku/components/compact-link";
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Pager } from "@hataraku/components/pager";
 
@@ -103,7 +104,7 @@ const MicroPage = async ({ searchParams }: PageProps) => {
         aside={
           // eslint-disable-next-line next/no-html-link-for-pages -- a feed route is not a page
           <a
-            className={`${focusRing} text-muted-foreground text-sm underline-offset-4 hover:underline`}
+            className={`${compactLink} text-muted-foreground text-sm underline-offset-4 hover:underline`}
             href="/notes/feed.xml"
           >
             RSS 订阅
