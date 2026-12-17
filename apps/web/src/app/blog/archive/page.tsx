@@ -307,7 +307,7 @@ const ArchivePage = async () => {
               </h2>
               {year.months.map((month) => (
                 <section
-                  aria-labelledby={`month-${month.key}-heading`}
+                  aria-label={`${year.label} ${month.label}`}
                   className="flex flex-col gap-2"
                   id={`month-${month.key}`}
                   key={month.key}
