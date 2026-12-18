@@ -36,10 +36,77 @@ describe(searchDocs, () => {
     expect(searchDocs(docs, "PNPM")[0]?.slug).toBe("deploying");
   });
 
+  it("requires every whitespace-separated token across the searchable fields", () => {
+    const hits = searchDocs(
+      [
+        {
+          body: "先配置 API，再运行部署脚本。",
+          description: "接口说明",
+          slug: "spread",
+          title: "上线",
+        },
+        {
+          body: "这里只提到 API。",
+          description: "接口说明",
+          slug: "partial",
+          title: "说明",
+        },
+      ],
+      "API 部署"
+    );
+
+    expect(hits.map((hit) => hit.slug)).toStrictEqual(["spread"]);
+    expect(hits[0]?.snippet).toContain("API");
+    expect(hits[0]?.snippet).toContain("部署");
+  });
+
+  it("scores each token by the strongest field it appears in", () => {
+    const hits = searchDocs(
+      [
+        {
+          body: "API 说明",
+          description: "",
+          slug: "title-plus-body",
+          title: "部署",
+        },
+        {
+          body: "正文",
+          description: "",
+          slug: "title-only",
+          title: "部署 API",
+        },
+      ],
+      "API 部署"
+    );
+
+    expect(hits.map((hit) => hit.slug)).toStrictEqual([
+      "title-only",
+      "title-plus-body",
+    ]);
+    expect(hits[0]?.score).toBe(6);
+    expect(hits[1]?.score).toBe(4);
+  });
+
   it("returns a compact snippet around a body hit", () => {
     const [hit] = searchDocs(docs, "ready");
 
     expect(hit?.snippet).toContain("pnpm run ready");
+  });
+
+  it("never trims a snippet before the matched token", () => {
+    const [hit] = searchDocs(
+      [
+        {
+          body: `甲。API${"的".repeat(100)}部署`,
+          description: "",
+          slug: "long-token-gap",
+          title: "长正文",
+        },
+      ],
+      "API 部署"
+    );
+
+    expect(hit?.snippet).toContain("API");
   });
 
   it("strips list markers from the snippet", () => {

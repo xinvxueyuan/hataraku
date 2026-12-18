@@ -45,9 +45,14 @@ const escapeRegExp = (value: string): string =>
 
 const SNIPPET_BREAK = /[。！？；：，、\s.!?;:,]/u;
 
-/** Ends a truncated fragment at a natural break instead of the middle of a word. */
-const trimToBreak = (text: string): string => {
-  for (let index = text.length - 1; index >= 0; index -= 1) {
+/**
+ * Ends a truncated fragment at a natural break instead of the middle of a word.
+ *
+ * `minEnd` is the end offset of the matched query token inside `text`: trimming never cuts
+ * before it, so the snippet always keeps the evidence that earned the hit.
+ */
+const trimToBreak = (text: string, minEnd = 0): string => {
+  for (let index = text.length - 1; index >= minEnd; index -= 1) {
     if (SNIPPET_BREAK.test(text[index] ?? "")) {
       return text.slice(0, index + 1).trimEnd();
     }
@@ -65,7 +70,8 @@ const snippetAround = (
   const end = Math.min(body.length, index + queryLength + 90);
   const text = body.slice(start, end);
   const truncated = end < body.length;
-  const tail = truncated ? trimToBreak(text) : text;
+  const matchedEnd = index - start + queryLength;
+  const tail = truncated ? trimToBreak(text, matchedEnd) : text;
 
   return `${start > 0 ? "…" : ""}${tail}${truncated ? "…" : ""}`;
 };
@@ -75,33 +81,56 @@ export const searchDocs = (
   query: string,
   limit = 6
 ): DocSearchHit[] => {
-  const needle = query.trim().toLowerCase();
+  const tokens = [
+    ...new Set(
+      query
+        .trim()
+        .split(/\s+/u)
+        .filter((token) => token !== "")
+    ),
+  ].map((token) => [token, new RegExp(escapeRegExp(token), "iu")] as const);
 
-  if (needle === "") {
+  if (tokens.length === 0) {
     return [];
   }
 
   const hits: DocSearchHit[] = [];
 
   for (const doc of docs) {
-    const title = doc.title.toLowerCase();
-    const description = doc.description?.toLowerCase() ?? "";
-    const body = plainBodyOf(doc);
-    const bodyMatch = new RegExp(escapeRegExp(needle), "iu").exec(body);
-    const bodyIndex = bodyMatch?.index ?? -1;
-    const inTitle = title.includes(needle);
-    const inDescription = description.includes(needle);
+    const { title } = doc;
+    const description = doc.description ?? "";
+    const bodyText = plainBodyOf(doc);
+    let score = 0;
+    let bodyIndex = -1;
+    let bodyMatchLength = 0;
+    let matched = true;
 
-    if (!inTitle && !inDescription && bodyIndex === -1) {
-      continue;
+    for (const [token, pattern] of tokens) {
+      const inTitle = pattern.test(title);
+      const inDescription = pattern.test(description);
+      const bodyMatch = pattern.exec(bodyText)?.index ?? -1;
+
+      if (!inTitle && !inDescription && bodyMatch === -1) {
+        matched = false;
+        break;
+      }
+
+      if (inTitle) {
+        score += 3;
+      } else if (inDescription) {
+        score += 2;
+      } else {
+        score += 1;
+      }
+
+      if (bodyMatch !== -1 && (bodyIndex === -1 || bodyMatch < bodyIndex)) {
+        bodyIndex = bodyMatch;
+        bodyMatchLength = token.length;
+      }
     }
 
-    let score = 1;
-
-    if (inTitle) {
-      score = 3;
-    } else if (inDescription) {
-      score = 2;
+    if (!matched) {
+      continue;
     }
 
     hits.push({
@@ -109,9 +138,9 @@ export const searchDocs = (
       score,
       slug: doc.slug,
       snippet:
-        bodyMatch === null
+        bodyIndex === -1
           ? undefined
-          : snippetAround(body, bodyIndex, bodyMatch[0].length),
+          : snippetAround(bodyText, bodyIndex, bodyMatchLength),
       title: doc.title,
     });
   }
