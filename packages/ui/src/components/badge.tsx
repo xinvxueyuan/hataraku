@@ -6,20 +6,21 @@ import { focusRing, invalidState } from "../lib/recipes.ts";
 import { cn } from "../lib/utils.ts";
 
 const badgeVariants = cva(
-  `group/badge ${focusRing} ${invalidState} inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:pointer-events-none [&>svg]:size-3!`,
+  `group/badge ${focusRing} ${invalidState} inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:pointer-events-none [&>svg]:size-3!`,
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
+        default:
+          "border-ba-line/70 bg-primary text-primary-foreground [a]:hover:bg-primary/85",
         secondary:
-          "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
+          "border-ba-line/70 bg-secondary text-secondary-foreground [a]:hover:bg-secondary/90",
         destructive:
-          "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
+          "border-destructive/30 bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/15 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/15",
         outline:
-          "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
+          "border-ba-line bg-button-white text-button-white-foreground [a]:hover:bg-secondary [a]:hover:text-secondary-foreground",
         ghost:
-          "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
-        link: "text-primary hover:text-primary/80",
+          "text-muted-foreground hover:bg-accent hover:text-accent-foreground border-transparent bg-transparent",
+        link: "text-ring hover:text-ring/80 border-transparent bg-transparent",
       },
     },
     defaultVariants: {

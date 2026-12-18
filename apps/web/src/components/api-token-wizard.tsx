@@ -10,7 +10,9 @@ import { Checkbox } from "@hataraku/ui/components/checkbox";
 import { Input } from "@hataraku/ui/components/input";
 import { Label } from "@hataraku/ui/components/label";
 
+import { checkboxClass } from "#src/components/admin-styles.ts";
 import { CopyButton } from "#src/components/api-token-copy.tsx";
+import { baFocusRing } from "#src/components/ba-focus.ts";
 import { api } from "#src/lib/api.ts";
 
 const SCOPES = [
@@ -76,13 +78,13 @@ const syncStep = (step: number) => {
 
 const stepButtonClass = (active: boolean, done: boolean, disabled: boolean) => {
   const state = active
-    ? "border-primary/50 bg-primary/5"
-    : "border-border/60 text-muted-foreground";
+    ? "border-ring/60 bg-accent text-accent-foreground"
+    : "border-border text-muted-foreground";
 
   const completed = done && !active ? "hover:bg-muted border-border" : "";
   const cursor = disabled ? "cursor-not-allowed" : "cursor-pointer";
 
-  return `flex w-full min-w-0 flex-col gap-1 rounded-lg border p-2 text-left transition-colors ${state} ${completed} ${cursor}`;
+  return `${baFocusRing} flex w-full min-w-0 flex-col gap-1 rounded-lg border p-2 text-left transition-colors ${state} ${completed} ${cursor}`;
 };
 
 const StepIndicator = ({
@@ -213,7 +215,9 @@ const StepScopes = ({
         return (
           <label
             className={`flex min-w-0 cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
-              checked ? "border-primary/50 bg-primary/5" : "hover:bg-muted/50"
+              checked
+                ? "border-ring/60 bg-accent text-accent-foreground"
+                : "hover:bg-muted/50"
             }`}
             htmlFor={`scope-${scope.value}`}
             key={scope.value}
@@ -270,7 +274,7 @@ const StepExpiry = ({
         <div className="flex items-center gap-2" key={option.value}>
           <input
             checked={expiry === option.value}
-            className="accent-primary size-4"
+            className={checkboxClass}
             id={`api-token-expiry-${option.value}`}
             name="api-token-expiry"
             onChange={() => {
@@ -370,9 +374,9 @@ const StepResult = ({
       <output
         aria-live="polite"
 
-        className="border-primary/30 bg-primary/5 flex flex-col gap-3 rounded-xl border p-4"
+        className="border-ring/40 bg-accent text-accent-foreground flex flex-col gap-3 rounded-xl border p-4"
       >
-        <code className="bg-background rounded-md border p-3 font-mono text-sm break-all">
+        <code className="bg-card border-border rounded-lg border p-3 font-mono text-sm break-all">
           {token}
         </code>
         <div>
@@ -411,15 +415,18 @@ const LeaveDialog = ({
   return (
     <dialog
       aria-labelledby="leave-token-title"
-      className="backdrop:bg-background/95 m-auto w-full max-w-md border-0 bg-transparent p-4"
+      className="backdrop:bg-overlay m-auto w-full max-w-md border-0 bg-transparent p-4"
       onCancel={(event) => {
         event.preventDefault();
         onCancel();
       }}
       ref={dialogRef}
     >
-      <div className="bg-card grid gap-4 rounded-xl border p-5 shadow-lg">
-        <h2 className="text-lg font-semibold" id="leave-token-title">
+      <div className="bg-card text-card-foreground border-border shadow-ba grid gap-4 rounded-2xl border p-5">
+        <h2
+          className="ba-section-title font-heading text-lg font-bold tracking-tight"
+          id="leave-token-title"
+        >
           离开后无法再次查看该令牌
         </h2>
         <p className="text-muted-foreground text-sm">

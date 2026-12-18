@@ -77,7 +77,7 @@ const BackupCodeRotation = ({
 }) => {
   if (codes !== null) {
     return (
-      <div className="grid gap-2 rounded-lg border p-4">
+      <div className="border-border bg-muted/40 grid gap-2 rounded-lg border p-4">
         <p className="text-sm font-medium">新的备用验证码</p>
         <p className="text-muted-foreground text-sm">
           旧验证码已失效。每个新验证码只能使用一次，且只显示这一次。
@@ -337,7 +337,7 @@ export const TwoFactorSetup = ({
           <div className="grid gap-6">
             <div className="flex justify-center">
               {/* A camera needs a light quiet zone, so the code keeps its own background in every theme. */}
-              <div className="bg-white p-3" data-testid="totp-qr">
+              <div className="bg-button-white p-3" data-testid="totp-qr">
                 <QRCode
                   level="M"
                   size={192}

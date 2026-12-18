@@ -138,9 +138,9 @@ const DocPage = async ({ params }: PageProps) => {
         )}
         <Breadcrumbs items={breadcrumbs} />
 
-        <article className="flex flex-col gap-6">
+        <article className="border-border bg-card text-card-foreground shadow-ba rounded-card flex flex-col gap-6 p-5 sm:p-8 print:border-0 print:p-0 print:shadow-none">
           <header className="flex flex-col gap-2">
-            <h1 className="font-heading text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
+            <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
               {doc.title}
             </h1>
             {doc.description === undefined ? null : (
@@ -167,13 +167,13 @@ const DocPage = async ({ params }: PageProps) => {
         {previous === undefined && next === undefined ? null : (
           <nav
             aria-label="上一篇与下一篇"
-            className="grid gap-3 border-t pt-6 text-sm sm:grid-cols-2 print:hidden"
+            className="border-border grid gap-3 border-t pt-6 text-sm sm:grid-cols-2 print:hidden"
           >
             {previous === undefined ? (
               <span />
             ) : (
               <Link
-                className="hover:bg-accent flex flex-col gap-1 rounded-lg border p-3 transition-colors"
+                className="ba-content-row flex flex-col gap-1 p-3"
                 href={`/docs/${previous.slug}`}
                 rel="prev"
               >
@@ -183,7 +183,7 @@ const DocPage = async ({ params }: PageProps) => {
             )}
             {next === undefined ? null : (
               <Link
-                className="hover:bg-accent flex flex-col gap-1 rounded-lg border p-3 text-right transition-colors sm:col-start-2"
+                className="ba-content-row flex flex-col gap-1 p-3 text-right sm:col-start-2"
                 href={`/docs/${next.slug}`}
                 rel="next"
               >

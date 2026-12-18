@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useDisclosure } from "@hataraku/components/use-disclosure";
 import { ChevronDown, Menu } from "@hataraku/ui/icons";
 
+import { baFocusRing } from "#src/components/ba-focus.ts";
 import { docsBySection } from "#src/components/docs-nav.ts";
 import type { DocLink } from "#src/components/docs-nav.ts";
 
@@ -47,9 +48,9 @@ const SidebarNav = ({
               <li key={doc.slug}>
                 <Link
                   aria-current={active === doc.slug ? "page" : undefined}
-                  className={`flex min-h-11 items-center rounded-md px-2 py-1.5 transition-colors lg:block lg:min-h-0 ${
+                  className={`${baFocusRing} flex min-h-11 items-center rounded-lg px-2 py-1.5 transition-colors lg:block lg:min-h-0 ${
                     active === doc.slug
-                      ? "bg-muted text-foreground font-medium"
+                      ? "bg-accent text-accent-foreground shadow-ba-control font-medium"
                       : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                   }`}
                   href={`/docs/${doc.slug}`}
@@ -72,12 +73,14 @@ const MobileDrawer = ({ docs }: { docs: readonly DocLink[] }) => {
 
   return (
     <details className="relative" onToggle={onToggle} ref={detailsRef}>
-      <summary className="border-border bg-background text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md border px-3 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+      <summary
+        className={`${baFocusRing} border-border bg-card text-foreground shadow-ba-control inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border px-3 py-1.5 text-sm [&::-webkit-details-marker]:hidden`}
+      >
         <Menu aria-hidden="true" className="size-4" />
         文档目录
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </summary>
-      <div className="disclosure-panel bg-popover absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-var(--toc-panel-top,7.25rem)-1rem)] w-64 max-w-full overflow-y-auto rounded-lg border p-3 shadow-lg">
+      <div className="disclosure-panel bg-popover text-popover-foreground border-border shadow-ba absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-var(--toc-panel-top,7.25rem)-1rem)] w-64 max-w-full overflow-y-auto rounded-xl border p-3">
         <SidebarNav
           groups={docsBySection(docs)}
           label="文档目录（移动）"

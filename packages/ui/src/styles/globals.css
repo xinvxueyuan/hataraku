@@ -22,8 +22,8 @@
  *
  * Token contract: a component never names a raw colour or a raw size. It uses a semantic token
  * bridged into a Tailwind namespace below (`--color-*` → `bg-*`/`text-*`/`border-*`,
- * `--radius-*` → `rounded-*`, `--text-*` → `text-*`, `--font-*` → `font-*`). Re-skinning means
- * editing the token values in this file, nothing else.
+ * `--radius-*` → `rounded-*`, `--text-*` → `text-*`, `--font-*` → `font-*`). Re-skinning starts
+ * by editing the token values in this file; shared shape changes stay in the BA utilities below.
  *
  * Adding a token: add the value under `:root` and `.dark`, then add its bridge in `@theme inline`.
  * A token without a bridge is invisible to Tailwind; a utility without a token hardcodes a colour.
@@ -37,8 +37,12 @@
   /* Typography — the text scale exists as tokens so a primitive never writes a raw size. The
      compact control size sits between `text-xs` and `text-sm` and pairs 12.8px with the 19.2px
      leading those controls already inherited. */
-  --font-heading: var(--font-sans);
-  --font-sans: "Geist Variable", sans-serif;
+  --font-heading:
+    "Geist Variable", "PingFang SC", "Microsoft YaHei", ui-sans-serif,
+    sans-serif;
+  --font-sans:
+    "Geist Variable", "PingFang SC", "Microsoft YaHei", ui-sans-serif,
+    sans-serif;
   --text-control: 0.8rem;
   /* A text utility always writes a line-height; 1.5 is the leading the compact buttons already
      inherited (12.8px × 1.5 = 19.2px), so making the pair explicit keeps every control where it
@@ -57,8 +61,24 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-button: 0.75rem;
+  --radius-row: 0.75rem;
+  --radius-card: 0.875rem;
+
+  /* Bordered surfaces and controls use a soft blue bottom edge instead of a neutral drop shadow. */
+  --shadow-ba: 0 2px 0 0 var(--ba-shadow), 0 12px 28px -18px var(--ba-shadow);
+  --shadow-ba-control: 0 2px 0 0 var(--ba-shadow);
 
   /* State — the colours every surface is built from. */
+  --color-ba-yellow: var(--ba-yellow);
+  --color-ba-sky: var(--ba-sky);
+  --color-ba-cyan: var(--ba-cyan);
+  --color-ba-navy: var(--ba-navy);
+  --color-ba-line: var(--ba-line);
+  --color-button-white-foreground: var(--button-white-foreground);
+  --color-button-white: var(--button-white);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-highlight: var(--highlight);
   --color-overlay: var(--overlay);
   --color-success: var(--success);
   --color-destructive: var(--destructive);
@@ -82,8 +102,9 @@
 }
 
 /* ------------------------------------------------------------------------------------------------
- * 2. Semantic tokens — light theme. Values are oklch; a theme is a value swap, never a component
- *    change.
+ * 2. Semantic tokens — light theme. The BA palette uses fixed art-directed values so the cyan,
+ *    yellow and navy accents stay consistent across surfaces; a theme is a value swap, never a
+ *    component change.
  * ---------------------------------------------------------------------------------------------- */
 :root {
   color-scheme: light;
@@ -117,37 +138,55 @@
   );
 
   /* Surfaces: the page, raised content, and things that float above it. */
-  --background: oklch(0.99 0.003 264);
-  --card: oklch(1 0 0);
-  --popover: oklch(1 0 0);
+  --background: #eaf4ff;
+  --card: #ffffff;
+  --popover: #ffffff;
 
   /* Text: the default ink, and the ink on each surface. */
-  --foreground: oklch(0.21 0.024 268);
-  --card-foreground: oklch(0.21 0.024 268);
-  --popover-foreground: oklch(0.21 0.024 268);
+  --foreground: #2d4664;
+  --card-foreground: #2d4664;
+  --popover-foreground: #2d4664;
 
   /* Actions: the one brand colour, its quiet alternative, the hover wash, and the muted layer. */
-  --primary: oklch(0.51 0.2 274);
-  --primary-foreground: oklch(0.985 0.006 274);
-  --secondary: oklch(0.962 0.007 268);
-  --secondary-foreground: oklch(0.26 0.03 268);
-  --accent: oklch(0.955 0.022 274);
-  --accent-foreground: oklch(0.36 0.13 274);
-  --muted: oklch(0.962 0.006 268);
-  --muted-foreground: oklch(0.5 0.02 268);
+  --primary: #72daff;
+  --primary-foreground: #16324f;
+  --secondary: #eaf4ff;
+  --secondary-foreground: #2d4664;
+  --accent: #d7f2ff;
+  --accent-foreground: #16324f;
+  --muted: #e3effa;
+  --muted-foreground: #52667d;
 
   /* Feedback. Both light values are dark enough for text on their own 10–15% wash (WCAG AA). */
-  --destructive: oklch(0.52 0.22 25);
-  --success: oklch(0.48 0.15 158);
+  --destructive: #b42318;
+  --success: #187150;
 
   /* Lines and the focus ring. */
-  --border: oklch(0.915 0.008 268);
-  --input: oklch(0.885 0.011 268);
-  --ring: oklch(0.51 0.2 274);
+  --border: #b8d4ea;
+  --input: #5c8fb8;
+  --ring: #1f6e9c;
 
   /* The veil behind a modal. A dimmed foreground in light mode and black in dark mode, so the
      dialog stays legible without a white sheet washing out the page in either theme. */
-  --overlay: oklch(0.21 0.024 268 / 80%);
+  --overlay: rgb(11 27 51 / 55%);
+
+  /* BA accents and surface constants. */
+  --highlight: #ffd340;
+  --highlight-foreground: #2d4664;
+  --button-white: #ffffff;
+  --button-white-foreground: #2d4664;
+  --ba-line: #77b7df;
+  --ba-shadow: rgb(45 76 114 / 16%);
+  --ba-navy: #2d4664;
+  --ba-cyan: #72daff;
+  --ba-sky: #eaf4ff;
+  --ba-yellow: #ffd340;
+
+  /* Backdrop geometry: a pale-blue grid, navy intersection marks, and one light diagonal band. */
+  --ba-grid: rgb(119 183 223 / 22%);
+  --ba-cross: rgb(31 110 156 / 30%);
+  --ba-band: rgb(255 255 255 / 65%);
+  --ba-press-duration: 167ms;
 
   /* Shape: every radius in the system derives from this one value. */
   --radius: 0.75rem;
@@ -161,36 +200,63 @@
   color-scheme: dark;
 
   /* Surfaces */
-  --background: oklch(0.165 0.013 270);
-  --card: oklch(0.2 0.015 270);
-  --popover: oklch(0.21 0.016 270);
+  --background: #0f1d31;
+  --card: #16273f;
+  --popover: #182b46;
 
   /* Text */
-  --foreground: oklch(0.96 0.005 270);
-  --card-foreground: oklch(0.96 0.005 270);
-  --popover-foreground: oklch(0.96 0.005 270);
+  --foreground: #eaf4ff;
+  --card-foreground: #eaf4ff;
+  --popover-foreground: #eaf4ff;
 
   /* Actions */
-  --primary: oklch(0.72 0.15 276);
-  --primary-foreground: oklch(0.18 0.04 276);
-  --secondary: oklch(0.26 0.016 270);
-  --secondary-foreground: oklch(0.96 0.005 270);
-  --accent: oklch(0.28 0.045 276);
-  --accent-foreground: oklch(0.92 0.04 276);
-  --muted: oklch(0.25 0.015 270);
-  --muted-foreground: oklch(0.7 0.016 270);
+  --primary: #72daff;
+  --primary-foreground: #0f2137;
+  --secondary: #eaf4ff;
+  --secondary-foreground: #2d4664;
+  --accent: #284a6d;
+  --accent-foreground: #eaf4ff;
+  --muted: #1b314d;
+  --muted-foreground: #a9c3da;
 
   /* Feedback */
-  --destructive: oklch(0.7 0.19 22);
-  --success: oklch(0.75 0.15 158);
+  --destructive: #ff8a7a;
+  --success: #6be0b3;
 
   /* Lines and the focus ring */
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.72 0.15 276);
+  --border: rgb(154 206 240 / 22%);
+  --input: rgb(154 206 240 / 38%);
+  --ring: #72daff;
 
   /* The veil behind a modal. */
-  --overlay: oklch(0 0 0 / 80%);
+  --overlay: rgb(4 12 24 / 72%);
+
+  /* BA accents and surface constants. Secondary chips keep their light-blue face in dark mode. */
+  --highlight: #ffd340;
+  --highlight-foreground: #16273f;
+  --button-white: #ffffff;
+  --button-white-foreground: #2d4664;
+  --ba-line: #4c86b0;
+  --ba-shadow: rgb(0 0 0 / 35%);
+  --ba-navy: #eaf4ff;
+  --ba-cyan: #72daff;
+  --ba-sky: #eaf4ff;
+  --ba-yellow: #ffd340;
+
+  /* Dimmer navy/cyan geometry for the night surface. */
+  --ba-grid: rgb(114 218 255 / 16%);
+  --ba-cross: rgb(114 218 255 / 24%);
+  --ba-band: rgb(114 218 255 / 12%);
+}
+
+@keyframes ba-breathe {
+  from {
+    opacity: 0.2;
+  }
+
+  to {
+    opacity: 0.5;
+  }
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -201,23 +267,280 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    background-color: var(--background);
+  }
   body {
     @apply bg-background text-foreground antialiased;
+    position: relative;
+    isolation: isolate;
+    min-height: 100svh;
+    font-family: var(--font-sans);
+  }
+  /*
+   * Two fixed decorative layers sit above the body background and below all content. The body
+   * isolates them into their own stacking context, so `z-index: -1` keeps the layers out of the
+   * layout and out of content opacity while remaining visible.
+   */
+  body::before,
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  body::before {
+    background-image:
+      linear-gradient(to right, var(--ba-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--ba-grid) 1px, transparent 1px),
+      linear-gradient(
+        118deg,
+        transparent 0 40%,
+        var(--ba-band) 40% 60%,
+        transparent 60% 100%
+      );
+    background-position: center;
+    background-size:
+      calc(var(--spacing) * 8) calc(var(--spacing) * 8),
+      calc(var(--spacing) * 8) calc(var(--spacing) * 8),
+      100% 100%;
+    animation: ba-breathe 2.5s linear infinite alternate;
+  }
+  body::after {
+    background-image: radial-gradient(
+      circle at 0 0,
+      var(--ba-cross) 0 0.09rem,
+      transparent 0.11rem
+    );
+    background-position: center;
+    background-size: calc(var(--spacing) * 8) calc(var(--spacing) * 8);
+    animation: ba-breathe 2.5s linear infinite alternate-reverse;
   }
   ::selection {
     @apply bg-primary/20;
   }
 }
 
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
+  }
+}
+
+/*
+ * Rendered Markdown headings carry the BA voice. Keeping this unlayered lets it beat the
+ * typography preset's own heading weight; application headings choose their weight and tracking
+ * through utilities so compact section labels keep their intended spacing.
+ */
+.prose :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
 /* ------------------------------------------------------------------------------------------------
- * 5. Component layer — reserved, empty on purpose.
- *
- *    A primitive is a component with a cva recipe, not a stylesheet rule, so the layer stays free:
- *    when an application adds `className="rounded-none"` to a primitive, the utility wins because
- *    there is no component-layer specificity to fight. Only add a rule here for a class that must
- *    beat utilities, and name it with the `ui-` prefix so it is greppable.
+ * 5. BA class contract — declared as utilities so Tailwind and the lint grammar can see them.
  * ---------------------------------------------------------------------------------------------- */
-@layer components {
+@utility ba-card {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background-color: var(--card);
+  color: var(--card-foreground);
+  box-shadow:
+    0 2px 0 0 var(--ba-shadow),
+    0 12px 28px -18px var(--ba-shadow);
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    translate 180ms ease-out;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block-start: calc(var(--spacing) * 3.5);
+    inset-inline-start: 0;
+    inline-size: calc(var(--spacing) * 0.75);
+    block-size: calc(var(--spacing) * 8);
+    border-radius: 0 999px 999px 0;
+    background: linear-gradient(
+      to bottom,
+      var(--ba-cyan),
+      color-mix(in srgb, var(--ba-cyan) 55%, var(--ba-line))
+    );
+    pointer-events: none;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--ba-line);
+      box-shadow:
+        0 3px 0 0 var(--ba-shadow),
+        0 16px 32px -18px var(--ba-shadow);
+      translate: 0 -1px;
+    }
+  }
+}
+
+@utility ba-content-row {
+  position: relative;
+  gap: calc(var(--spacing) * 4);
+  min-block-size: calc(var(--spacing) * 20);
+  padding: calc(var(--spacing) * 4);
+  padding-inline-start: calc(var(--spacing) * 5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-row);
+  background-color: var(--card);
+  color: var(--card-foreground);
+  box-shadow:
+    0 2px 0 0 var(--ba-shadow),
+    0 8px 18px -14px var(--ba-shadow);
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block-start: calc(var(--spacing) * 3.5);
+    inset-inline-start: 0;
+    inline-size: calc(var(--spacing) * 0.75);
+    block-size: calc(var(--spacing) * 8);
+    border-radius: 0 999px 999px 0;
+    background: linear-gradient(
+      to bottom,
+      var(--ba-cyan),
+      color-mix(in srgb, var(--ba-cyan) 55%, var(--ba-line))
+    );
+    pointer-events: none;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  &:hover {
+    border-color: var(--ba-line);
+    box-shadow:
+      0 3px 0 0 var(--ba-shadow),
+      0 12px 22px -14px var(--ba-shadow);
+  }
+}
+
+@utility ba-section-title {
+  position: relative;
+  padding-block-end: calc(var(--spacing) * 2.5);
+  color: var(--foreground);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    inline-size: calc(var(--spacing) * 14);
+    block-size: calc(var(--spacing) * 0.75);
+    border-radius: 999px;
+    background-color: var(--highlight);
+  }
+}
+
+@utility ba-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--spacing) * 1.5);
+  min-block-size: calc(var(--spacing) * 6);
+  padding-block: calc(var(--spacing) * 0.5);
+  padding-inline: calc(var(--spacing) * 2.5);
+  border: 1px solid var(--ba-line);
+  border-radius: 999px;
+  background-color: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  box-shadow: 0 1px 0 0 var(--ba-shadow);
+}
+
+@utility ba-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--spacing) * 1.5);
+  min-block-size: calc(var(--spacing) * 8);
+  padding-inline: calc(var(--spacing) * 3);
+  border: 1px solid color-mix(in srgb, var(--ba-line) 70%, var(--primary));
+  border-radius: var(--radius-button);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  line-height: 1.5;
+  max-inline-size: 100%;
+  text-align: center;
+  white-space: normal;
+  text-decoration-line: none;
+  box-shadow: 0 2px 0 0 var(--ba-shadow);
+  cursor: pointer;
+  transition:
+    background-color var(--ba-press-duration) ease-out,
+    border-color var(--ba-press-duration) ease-out,
+    box-shadow var(--ba-press-duration) ease-out,
+    scale var(--ba-press-duration) ease-out;
+
+  &:hover {
+    border-color: var(--ba-line);
+    background-color: color-mix(in srgb, var(--primary) 86%, var(--ba-sky));
+  }
+
+  &:active {
+    scale: 0.95;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  &[aria-disabled="true"] {
+    border-color: var(--border);
+    background-color: var(--muted);
+    color: var(--muted-foreground);
+    box-shadow: none;
+    cursor: not-allowed;
+    opacity: 0.55;
+    pointer-events: none;
+    scale: 1;
+    user-select: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ba-action.magnetic-link {
+    transition:
+      background-color var(--ba-press-duration) ease-out,
+      border-color var(--ba-press-duration) ease-out,
+      box-shadow var(--ba-press-duration) ease-out,
+      scale var(--ba-press-duration) ease-out,
+      transform 260ms var(--ease-spring);
+  }
 }
 
 /*
@@ -230,6 +553,25 @@
  * and are limited to `.prose` content in article/docs bodies. Everything else stays in the layers
  * above.
  */
+.prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-lead: var(--muted-foreground);
+  --tw-prose-links: var(--ring);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: var(--border);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--foreground);
+  --tw-prose-quote-borders: var(--border);
+  --tw-prose-captions: var(--muted-foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-pre-code: var(--foreground);
+  --tw-prose-pre-bg: var(--muted);
+  --tw-prose-th-borders: var(--border);
+  --tw-prose-td-borders: var(--border);
+}
+
 /*
    * Prose tables.
    *
@@ -302,14 +644,24 @@
   content: none;
 }
 
+.prose pre {
+  background-color: var(--muted);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+}
+
 /*
  * Shiki dual-theme tokens.
  *
  * rehype-pretty-code emits `--shiki-light` / `--shiki-dark` on each token and leaves the mapping
- * to the stylesheet. The prose preset gives every code block a dark surface in both themes, so the
- * dark token set is the one that belongs on screen; print uses the light set below.
+ * to the stylesheet. The light surface takes the light token set and dark mode takes the dark set;
+ * print forces the light set below.
  */
 [data-theme*=" "] span {
+  color: var(--shiki-light);
+}
+
+.dark [data-theme*=" "] span {
   color: var(--shiki-dark);
 }
 
@@ -336,8 +688,8 @@
   --accentTextContrast: var(--primary-foreground);
   --basePageBg: var(--card);
   --baseBase: var(--background);
-  --baseBgSubtle: var(--muted);
-  --baseBg: var(--secondary);
+  --baseBgSubtle: var(--background);
+  --baseBg: var(--muted);
   --baseBgHover: var(--accent);
   --baseBgActive: var(--accent);
   --baseLine: var(--border);
@@ -478,6 +830,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+    opacity: 0.35;
+  }
+
   ::view-transition-old(*),
   ::view-transition-new(*),
   ::view-transition-group(*) {
@@ -504,6 +862,27 @@
     transition: none;
   }
 
+  .ba-card {
+    translate: none;
+    transition: none;
+  }
+
+  .ba-card:hover {
+    translate: none;
+  }
+
+  .ba-content-row {
+    transition: none;
+  }
+
+  .ba-action {
+    transition: none;
+  }
+
+  .ba-action:active {
+    scale: 1;
+  }
+
   body:has(
       [data-slot="post"],
       [data-slot="doc-body"],
@@ -521,38 +900,64 @@
 @media print {
   :root {
     color-scheme: light;
-    --background: oklch(1 0 0);
-    --card: oklch(1 0 0);
-    --popover: oklch(1 0 0);
-    --foreground: oklch(0.21 0.024 268);
-    --card-foreground: oklch(0.21 0.024 268);
-    --popover-foreground: oklch(0.21 0.024 268);
-    --primary: oklch(0.4 0.15 274);
-    --primary-foreground: oklch(1 0 0);
-    --secondary: oklch(0.962 0.007 268);
-    --secondary-foreground: oklch(0.26 0.03 268);
-    --accent: oklch(0.955 0.022 274);
-    --accent-foreground: oklch(0.36 0.13 274);
-    --muted: oklch(0.962 0.006 268);
-    --muted-foreground: oklch(0.4 0.02 268);
-    --border: oklch(0.85 0.008 268);
-    --input: oklch(0.85 0.011 268);
-    --ring: oklch(0.51 0.2 274);
-    --destructive: oklch(0.52 0.22 25);
-    --success: oklch(0.48 0.15 158);
+    --background: #ffffff;
+    --card: #ffffff;
+    --popover: #ffffff;
+    --foreground: #2d4664;
+    --card-foreground: #2d4664;
+    --popover-foreground: #2d4664;
+    --primary: #72daff;
+    --primary-foreground: #16324f;
+    --secondary: #eaf4ff;
+    --secondary-foreground: #2d4664;
+    --accent: #d7f2ff;
+    --accent-foreground: #16324f;
+    --muted: #e3effa;
+    --muted-foreground: #52667d;
+    --border: #b8d4ea;
+    --input: #5c8fb8;
+    --ring: #1f6e9c;
+    --destructive: #b42318;
+    --success: #187150;
+    --highlight: #ffd340;
+    --highlight-foreground: #2d4664;
+    --button-white: #ffffff;
+    --button-white-foreground: #2d4664;
+    --ba-line: #77b7df;
+    --ba-shadow: rgb(45 76 114 / 16%);
+    --ba-navy: #2d4664;
+    --ba-cyan: #72daff;
+    --ba-sky: #eaf4ff;
+    --ba-yellow: #ffd340;
+  }
+
+  body::before,
+  body::after {
+    display: none;
+  }
+
+  .ba-card,
+  .ba-content-row,
+  .ba-action {
+    box-shadow: none;
+  }
+
+  .ba-card::before,
+  .ba-content-row::before {
+    display: none;
   }
 
   .prose pre {
-    background-color: oklch(0.97 0 0);
-    border: 1px solid oklch(0.85 0 0);
-    color: oklch(0.2 0 0);
+    background-color: #f6f9fc;
+    border: 1px solid #b8d4ea;
+    color: #2d4664;
   }
 
   .prose {
     --tw-prose-body: var(--foreground);
     --tw-prose-headings: var(--foreground);
     --tw-prose-lead: var(--muted-foreground);
-    --tw-prose-links: var(--primary);
+    --tw-prose-links: var(--ring);
     --tw-prose-bold: var(--foreground);
     --tw-prose-counters: var(--muted-foreground);
     --tw-prose-bullets: var(--border);
@@ -598,7 +1003,7 @@ a {
 
 .prose a:hover,
 .prose a:focus-visible {
-  background-color: color-mix(in oklch, var(--primary) 12%, transparent);
+  background-color: color-mix(in srgb, var(--primary) 16%, transparent);
 }
 
 @media (pointer: coarse) {
@@ -616,6 +1021,10 @@ a {
 
   [data-slot="checkbox"]::after {
     inset: -0.875rem;
+  }
+
+  .ba-action {
+    min-block-size: calc(var(--spacing) * 11);
   }
 
   label:has(> input[type="checkbox"]),

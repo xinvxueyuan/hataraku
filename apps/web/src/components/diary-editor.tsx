@@ -17,6 +17,7 @@ import {
   splitTags,
   useUnsavedChanges,
 } from "#src/components/admin-form-parts.tsx";
+import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import { ImageUploader } from "#src/components/image-uploader.tsx";
 import { api } from "#src/lib/api.ts";
 
@@ -240,7 +241,7 @@ export const DiaryEditor = ({
       <div className="grid gap-2">
         <Label htmlFor="diary-content">正文</Label>
         <textarea
-          className="border-input bg-background min-h-44 rounded-md border px-3 py-2 text-sm"
+          className={`${fieldSurface} min-h-44 px-3 py-2 text-sm`}
           id="diary-content"
           onChange={(event) => {
             patch({ content: event.target.value });
@@ -266,7 +267,7 @@ export const DiaryEditor = ({
         <div className="grid gap-2">
           <Label htmlFor="diary-images">图片 key</Label>
           <textarea
-            className="border-input bg-background min-h-20 rounded-md border px-3 py-2 font-mono text-sm"
+            className={`${fieldSurface} min-h-20 px-3 py-2 font-mono text-sm`}
             id="diary-images"
             onChange={(event) => {
               patch({ imageKeys: event.target.value });
@@ -294,7 +295,7 @@ export const DiaryEditor = ({
       >
         <input
           checked={form.published}
-          className="size-4"
+          className={checkboxClass}
           id="diary-published"
           onChange={(event) => {
             patch({ published: event.target.checked });

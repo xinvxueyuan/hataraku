@@ -22,15 +22,15 @@ const Loading = () => (
 
     <PageHeadingSkeleton />
 
-    <ul>
+    <ul className="flex flex-col gap-3">
       {ROWS.map((row) => {
         const isLead = row === 0;
 
         return (
-          <li className="border-t" key={row}>
+          <li key={row}>
             <div
-              className={`grid gap-4 py-7 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-6 ${
-                isLead ? "sm:py-9" : ""
+              className={`ba-content-row grid gap-4 p-5 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-6 sm:p-6 ${
+                isLead ? "sm:p-7" : ""
               }`}
             >
               <div className="flex gap-2 sm:flex-col">

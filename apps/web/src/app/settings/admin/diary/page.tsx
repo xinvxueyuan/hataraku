@@ -4,6 +4,7 @@ import { Card } from "@hataraku/ui/components/card";
 
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
 import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
+import { rowLinkClass, statusPillClass } from "#src/components/admin-styles.ts";
 import { microTitle } from "#src/lib/micro-title.ts";
 import { isForbidden, requireSession } from "#src/server/admin.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -49,7 +50,7 @@ const AdminDiaryPage = async () => {
       <SettingsPageHeader
         action={
           <Link
-            className="bg-primary text-primary-foreground inline-flex h-9 items-center rounded-md px-4 text-sm font-medium"
+            className="ba-action inline-flex h-9 items-center rounded-lg px-4 text-sm font-medium"
             href={`${PATH}/new`}
           >
             新建
@@ -73,7 +74,7 @@ const AdminDiaryPage = async () => {
               >
                 <div className="grid min-w-0 flex-1 gap-0.5">
                   <Link
-                    className="truncate font-medium hover:underline"
+                    className={`${rowLinkClass} truncate`}
                     href={`${PATH}/${entry.id}`}
                   >
                     {entry.title ?? microTitle(entry.content, 40)}
@@ -88,13 +89,7 @@ const AdminDiaryPage = async () => {
                   </span>
                 </div>
 
-                <span
-                  className={
-                    entry.published
-                      ? "bg-success/15 text-success rounded-full px-2 py-0.5 text-xs font-medium"
-                      : "bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium"
-                  }
-                >
+                <span className={statusPillClass(entry.published)}>
                   {entry.published ? "已发布" : "草稿"}
                 </span>
               </li>

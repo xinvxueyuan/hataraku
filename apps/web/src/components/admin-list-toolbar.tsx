@@ -2,6 +2,9 @@ import { Pager } from "@hataraku/components/pager";
 import { Button } from "@hataraku/ui/components/button";
 import { Input } from "@hataraku/ui/components/input";
 
+import { fieldSurface } from "#src/components/admin-styles.ts";
+import { baFocusRing } from "#src/components/ba-focus.ts";
+
 export interface AdminListFilterField {
   label: string;
   name: string;
@@ -68,7 +71,7 @@ export const AdminListToolbar = ({
             {field.label}
           </label>
           <select
-            className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full min-w-0 rounded-lg border px-2.5 text-base outline-none focus-visible:ring-3 md:text-sm"
+            className={`${fieldSurface} h-9 w-full min-w-0 px-2.5 text-base md:text-sm`}
             defaultValue={selected[field.name] ?? ""}
             id={`admin-${field.name}`}
             name={field.name}
@@ -88,7 +91,7 @@ export const AdminListToolbar = ({
       </Button>
 
       <a
-        className="text-muted-foreground hover:text-foreground inline-flex h-9 items-center self-center text-sm hover:underline"
+        className={`${baFocusRing} text-muted-foreground hover:text-ring inline-flex h-9 items-center self-center rounded-md text-sm hover:underline`}
         href={path}
       >
         重置

@@ -16,6 +16,7 @@ import {
   optionalText,
   useUnsavedChanges,
 } from "#src/components/admin-form-parts.tsx";
+import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import { api } from "#src/lib/api.ts";
 
 const CATEGORY_SUGGESTIONS = [
@@ -236,7 +237,7 @@ export const TimelineEditor = ({
       <div className="grid gap-2">
         <Label htmlFor="timeline-description">说明</Label>
         <textarea
-          className="border-input bg-background min-h-20 rounded-md border px-3 py-2 text-sm"
+          className={`${fieldSurface} min-h-20 px-3 py-2 text-sm`}
           id="timeline-description"
           onChange={(event) => {
             patch({ description: event.target.value });
@@ -252,7 +253,7 @@ export const TimelineEditor = ({
         >
           <input
             checked={form.published}
-            className="size-4"
+            className={checkboxClass}
             id="timeline-published"
             onChange={(event) => {
               patch({ published: event.target.checked });
@@ -268,7 +269,7 @@ export const TimelineEditor = ({
         >
           <input
             checked={form.highlight}
-            className="size-4"
+            className={checkboxClass}
             id="timeline-highlight"
             onChange={(event) => {
               patch({ highlight: event.target.checked });

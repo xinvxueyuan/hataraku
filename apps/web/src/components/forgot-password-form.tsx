@@ -16,6 +16,7 @@ import {
 import { Input } from "@hataraku/ui/components/input";
 import { Label } from "@hataraku/ui/components/label";
 
+import { baFocusRing } from "#src/components/ba-focus.ts";
 import { TurnstileWidget } from "#src/components/turnstile-widget.tsx";
 import { authClient } from "#src/lib/auth-client.ts";
 import { turnstileSiteKey } from "#src/lib/turnstile.ts";
@@ -118,7 +119,7 @@ export const ForgotPasswordForm = ({ nonce }: { nonce?: string }) => {
             <p className="text-muted-foreground text-sm">
               没收到？检查垃圾邮件，或
               <button
-                className="underline underline-offset-4"
+                className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
                 onClick={() => {
                   setSent(false);
                   renewCaptcha();
@@ -130,7 +131,7 @@ export const ForgotPasswordForm = ({ nonce }: { nonce?: string }) => {
               。
             </p>
             <Link
-              className="text-muted-foreground text-sm underline underline-offset-4"
+              className={`${baFocusRing} text-muted-foreground hover:text-ring rounded-sm text-sm underline underline-offset-4`}
               href="/login"
             >
               返回登录

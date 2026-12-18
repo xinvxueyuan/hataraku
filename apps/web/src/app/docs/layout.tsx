@@ -15,7 +15,7 @@ const DocsLayout = ({ children }: { children: ReactNode }) => (
   <div className="w-full" data-slot="docs">
     <div className="flex w-full flex-col gap-8 lg:flex-row lg:gap-12">
       <div className="hidden w-56 shrink-0 lg:block print:hidden">
-        <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain pr-1">
+        <div className="ba-card sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain p-4">
           <DocsSidebar docs={docs} />
         </div>
       </div>

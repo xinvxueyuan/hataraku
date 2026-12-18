@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { useDisclosure } from "@hataraku/components/use-disclosure";
 import { ChevronDown, Menu } from "@hataraku/ui/icons";
 
+import { baFocusRing } from "#src/components/ba-focus.ts";
+
 /** The settings surfaces. Naming them as literals is what keeps `<Link href>` type-checked. */
 export type AdminPath =
   | "/settings/admin"
@@ -82,9 +84,11 @@ const ADMIN_PATHS: readonly AdminPath[] = GROUPS.flatMap((group) =>
 );
 
 const linkClass = (active: boolean) =>
-  active
-    ? "bg-accent text-accent-foreground flex min-h-11 items-center rounded-md px-2.5 py-1.5 font-medium lg:block lg:min-h-0"
-    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground flex min-h-11 items-center rounded-md px-2.5 py-1.5 transition-colors lg:block lg:min-h-0";
+  `${baFocusRing} ${
+    active
+      ? "bg-card text-foreground shadow-ba-control flex min-h-11 items-center rounded-lg px-2.5 py-1.5 font-medium lg:block lg:min-h-0"
+      : "text-muted-foreground hover:bg-card/70 hover:text-foreground flex min-h-11 items-center rounded-lg px-2.5 py-1.5 transition-colors lg:block lg:min-h-0"
+  }`;
 
 /**
  * The settings sections, as a vertical list.
@@ -139,12 +143,14 @@ const MobileDrawer = ({ current }: { current: AdminPath }) => {
 
   return (
     <details className="relative" onToggle={onToggle} ref={detailsRef}>
-      <summary className="border-border bg-background text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md border px-3 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+      <summary
+        className={`${baFocusRing} border-border bg-card text-foreground shadow-ba-control inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border px-3 py-1.5 text-sm [&::-webkit-details-marker]:hidden`}
+      >
         <Menu aria-hidden="true" className="size-4" />
         设置
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </summary>
-      <div className="disclosure-panel bg-popover absolute top-full left-0 z-30 mt-2 max-h-[70vh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border p-3 shadow-lg">
+      <div className="disclosure-panel bg-popover text-popover-foreground border-border shadow-ba absolute top-full left-0 z-30 mt-2 max-h-[70vh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border p-3">
         <AdminNavList current={current} onNavigate={close} />
       </div>
     </details>

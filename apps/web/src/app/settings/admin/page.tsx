@@ -4,6 +4,7 @@ import { Card } from "@hataraku/ui/components/card";
 
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
 import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
+import { baFocusRing } from "#src/components/ba-focus.ts";
 import { isForbidden, requireSession } from "#src/server/admin.ts";
 import { serverCall } from "#src/server/query.ts";
 
@@ -191,15 +192,15 @@ const AdminIndexPage = async () => {
           <li key={space.href}>
             <Card>
               <Link
-                className="grid gap-1 px-4 py-4 hover:underline"
+                className={`${baFocusRing} mx-1.5 grid gap-1 rounded-lg px-4 py-4 hover:underline`}
                 href={space.href}
               >
                 <span className="flex items-baseline justify-between gap-3">
-                  <span className="text-lg font-medium">{space.label}</span>
+                  <span className="font-heading text-lg font-bold tracking-tight">
+                    {space.label}
+                  </span>
                   {space.count === null ? null : (
-                    <span className="text-muted-foreground text-xs">
-                      {space.count}
-                    </span>
+                    <span className="ba-chip tabular-nums">{space.count}</span>
                   )}
                 </span>
                 <span className="text-muted-foreground text-sm">

@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from "@hataraku/ui/components/card";
 
+import { rowLinkClass } from "#src/components/admin-styles.ts";
 import type { ApiTokenRecord } from "#src/components/api-token-meta.ts";
 import {
   formatStamp,
@@ -19,7 +20,7 @@ import {
 
 const DetailLink = ({ token }: { token: ApiTokenRecord }) => (
   <Link
-    className="text-sm whitespace-nowrap underline-offset-4 hover:underline"
+    className={`${rowLinkClass} text-sm whitespace-nowrap underline-offset-4`}
     href={`/settings/api/${token.id}`}
   >
     查看详情 →
@@ -67,7 +68,7 @@ const TokenTable = ({ tokens }: { tokens: ApiTokenRecord[] }) => (
             <tr className="border-border border-b align-top" key={token.id}>
               <td className="py-3 pr-3">
                 <Link
-                  className="font-medium underline-offset-4 hover:underline"
+                  className={`${rowLinkClass} underline-offset-4`}
                   href={`/settings/api/${token.id}`}
                 >
                   {token.name}
@@ -107,7 +108,7 @@ const TokenCards = ({ tokens }: { tokens: ApiTokenRecord[] }) => (
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <Link
-                className="block truncate font-medium hover:underline"
+                className={`${rowLinkClass} block truncate`}
                 href={`/settings/api/${token.id}`}
               >
                 {token.name}

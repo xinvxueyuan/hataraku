@@ -17,6 +17,7 @@ import {
   splitTags,
   useUnsavedChanges,
 } from "#src/components/admin-form-parts.tsx";
+import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import { ImageUploader } from "#src/components/image-uploader.tsx";
 import { api } from "#src/lib/api.ts";
 
@@ -159,7 +160,7 @@ export const MicroPostEditor = ({
       <div className="grid gap-2">
         <Label htmlFor="micro-content">内容</Label>
         <textarea
-          className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 min-h-28 rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-3"
+          className={`${fieldSurface} min-h-28 px-3 py-2 text-sm`}
           id="micro-content"
           onChange={(event) => {
             patch({ content: event.target.value });
@@ -176,7 +177,7 @@ export const MicroPostEditor = ({
         <div className="grid gap-2">
           <Label htmlFor="micro-type">类型</Label>
           <select
-            className="border-input bg-background h-9 rounded-md border px-3 text-sm"
+            className={`${fieldSurface} h-9 px-3 text-sm`}
             id="micro-type"
             onChange={(event) => {
               if (isPostType(event.target.value)) {
@@ -236,7 +237,7 @@ export const MicroPostEditor = ({
       >
         <input
           checked={form.published}
-          className="size-4"
+          className={checkboxClass}
           id="micro-published"
           onChange={(event) => {
             patch({ published: event.target.checked });
@@ -249,7 +250,7 @@ export const MicroPostEditor = ({
       <div className="grid gap-2">
         <Label htmlFor="micro-images">配图 key</Label>
         <textarea
-          className="border-input bg-background min-h-20 rounded-md border px-3 py-2 font-mono text-sm"
+          className={`${fieldSurface} min-h-20 px-3 py-2 font-mono text-sm`}
           id="micro-images"
           onChange={(event) => {
             patch({ imageKeys: event.target.value });

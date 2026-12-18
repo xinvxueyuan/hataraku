@@ -18,6 +18,7 @@ import {
   splitTags,
   useUnsavedChanges,
 } from "#src/components/admin-form-parts.tsx";
+import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import { contentPath } from "#src/components/content-path.ts";
 import { ImageUploader } from "#src/components/image-uploader.tsx";
 import { api } from "#src/lib/api.ts";
@@ -120,8 +121,7 @@ const toPayload = (form: PostForm) => ({
 const messageOf = (error: Error | null): string | null =>
   error === null ? null : error.message;
 
-const fieldClassName =
-  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 min-h-20 rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-3";
+const fieldClassName = `${fieldSurface} min-h-20 px-3 py-2 text-sm`;
 
 /**
  * The writing form: title, slug, summary, filing (category and tags), cover, publish day and body.
@@ -298,7 +298,7 @@ export const PostEditor = ({
           >
             <input
               checked={form.slugOnly}
-              className="size-4"
+              className={checkboxClass}
               disabled={slug === null}
               id="post-slug-only"
               onChange={(event) => {
@@ -379,7 +379,7 @@ export const PostEditor = ({
         >
           <input
             checked={form.featured}
-            className="size-4"
+            className={checkboxClass}
             id="post-featured"
             onChange={(event) => {
               patch({ featured: event.target.checked });
@@ -414,7 +414,10 @@ export const PostEditor = ({
 
       <div className="grid gap-2">
         <Label htmlFor="post-body">正文（Markdown / MDX）</Label>
-        <div className="overflow-hidden rounded-xl border" id="post-body">
+        <div
+          className="border-border bg-card text-card-foreground shadow-ba rounded-card border"
+          id="post-body"
+        >
           <MarkdownEditor
             onChange={(value) => {
               patch({ bodyMd: value });

@@ -9,34 +9,36 @@ import {
   iconSizing,
   iconSizes,
   invalidState,
+  pressFeedback,
 } from "../lib/recipes.ts";
 import { cn } from "../lib/utils.ts";
 
 const buttonVariants = cva(
-  `group/button ${focusRing} ${invalidState} inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform] select-none active:not-aria-[haspopup]:translate-y-px motion-reduce:active:translate-y-0 ${disabledState} ${iconSizing}`,
+  `group/button ${focusRing} ${invalidState} ${pressFeedback} ${disabledState} ${iconSizing} inline-flex shrink-0 items-center justify-center border bg-clip-padding font-semibold whitespace-nowrap select-none`,
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/80",
+        default:
+          "border-ba-line/70 bg-primary text-primary-foreground shadow-ba-control hover:bg-primary/85 aria-expanded:bg-primary/85",
         outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-ba-line bg-button-white text-button-white-foreground shadow-ba-control hover:bg-secondary hover:text-secondary-foreground aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         secondary:
-          "bg-secondary text-secondary-foreground aria-expanded:bg-secondary aria-expanded:text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]",
+          "border-ba-line/70 bg-secondary text-secondary-foreground shadow-ba-control hover:bg-secondary/90 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
-          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+          "text-foreground hover:bg-accent hover:text-accent-foreground aria-expanded:bg-accent aria-expanded:text-accent-foreground border-transparent bg-transparent",
         destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        link: "text-primary hover:text-primary/80",
+          "border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/15 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/15 dark:hover:bg-destructive/20 dark:focus-visible:ring-destructive/40",
+        link: "text-ring hover:text-ring/80 border-transparent bg-transparent shadow-none",
       },
       size: {
-        default: `${controlHeights.default} gap-1.5 px-2.5 text-sm has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2`,
+        default: `${controlHeights.default} rounded-button gap-1.5 px-2.5 text-sm has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2`,
         xs: `${controlHeights.xs} gap-1 ${cappedRadius.sm} px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3`,
         sm: `${controlHeights.sm} gap-1 ${cappedRadius.md} text-control px-2.5 in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5`,
-        lg: `${controlHeights.lg} gap-1.5 px-2.5 text-sm has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2`,
-        icon: `${iconSizes.default} text-sm`,
+        lg: `${controlHeights.lg} rounded-button gap-1.5 px-2.5 text-sm has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2`,
+        icon: `${iconSizes.default} rounded-button text-sm`,
         "icon-xs": `${iconSizes.xs} ${cappedRadius.sm} text-sm in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3`,
         "icon-sm": `${iconSizes.sm} ${cappedRadius.md} text-sm in-data-[slot=button-group]:rounded-lg`,
-        "icon-lg": `${iconSizes.lg} text-sm`,
+        "icon-lg": `${iconSizes.lg} rounded-button text-sm`,
       },
     },
     defaultVariants: {

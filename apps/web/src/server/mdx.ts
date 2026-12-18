@@ -83,8 +83,8 @@ const ALLOWED_COMPONENTS = {
 
 /** Shiki themes that follow the light and dark token sets in the UI package. */
 const SHIKI_THEMES = {
-  dark: "github-dark-default",
-  light: "github-light-default",
+  dark: "github-dark-high-contrast",
+  light: "github-light-high-contrast",
 };
 
 const CACHE_LIMIT = 64;

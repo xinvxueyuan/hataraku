@@ -16,6 +16,7 @@ import {
   splitTags,
   useUnsavedChanges,
 } from "#src/components/admin-form-parts.tsx";
+import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import { ImageUploader } from "#src/components/image-uploader.tsx";
 import { api } from "#src/lib/api.ts";
 import { formatDeviceSpecs, parseDeviceSpecs } from "#src/lib/device-specs.ts";
@@ -280,7 +281,7 @@ export const DeviceEditor = ({ device }: { device: EditableDevice | null }) => {
       <div className="grid gap-2">
         <Label htmlFor="device-description">简介</Label>
         <textarea
-          className="border-input bg-background min-h-20 rounded-md border px-3 py-2 text-sm"
+          className={`${fieldSurface} min-h-20 px-3 py-2 text-sm`}
           id="device-description"
           onChange={(event) => {
             patch({ description: event.target.value });
@@ -292,7 +293,7 @@ export const DeviceEditor = ({ device }: { device: EditableDevice | null }) => {
       <div className="grid gap-2">
         <Label htmlFor="device-specs">规格</Label>
         <textarea
-          className="border-input bg-background min-h-24 rounded-md border px-3 py-2 font-mono text-sm"
+          className={`${fieldSurface} min-h-24 px-3 py-2 font-mono text-sm`}
           id="device-specs"
           onChange={(event) => {
             patch({ specs: event.target.value });
@@ -321,7 +322,7 @@ export const DeviceEditor = ({ device }: { device: EditableDevice | null }) => {
       >
         <input
           checked={form.published}
-          className="size-4"
+          className={checkboxClass}
           id="device-published"
           onChange={(event) => {
             patch({ published: event.target.checked });

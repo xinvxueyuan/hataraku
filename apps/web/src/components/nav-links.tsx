@@ -4,10 +4,10 @@ import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { focusRing } from "@hataraku/components/focus-ring";
 import { useDisclosure } from "@hataraku/components/use-disclosure";
 import { ChevronDown, Menu } from "@hataraku/ui/icons";
 
+import { baFocusRing } from "#src/components/ba-focus.ts";
 import { ModeToggle } from "#src/components/mode-toggle.tsx";
 import { UserMenu } from "#src/components/user-menu.tsx";
 
@@ -125,12 +125,12 @@ const MENU_LINKS = [...BAR_LINKS, ...BROWSE];
 
 const linkClass = (active: boolean, isBar: boolean): string =>
   [
-    focusRing,
-    "rounded-md font-medium transition-colors",
-    isBar ? "block px-2.5 py-1" : "flex min-h-11 items-center px-3",
+    baFocusRing,
+    "rounded-lg font-medium transition-colors",
+    isBar ? "block px-3 py-1.5" : "flex min-h-11 items-center px-3",
     active
-      ? "bg-muted text-foreground"
-      : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+      ? "bg-accent text-accent-foreground shadow-ba-control"
+      : "text-muted-foreground hover:text-foreground hover:bg-accent/60",
   ].join(" ");
 
 const activeItem = (links: NavItem[], pathname: string): NavItem | undefined =>
@@ -167,17 +167,17 @@ const MoreMenu = ({ currentPath }: { currentPath: string }) => {
     <details className="relative" onToggle={onToggle} ref={detailsRef}>
       <summary
         className={[
-          focusRing,
-          "flex cursor-pointer list-none items-center gap-1 rounded-md px-2.5 py-1 font-medium [&::-webkit-details-marker]:hidden",
+          baFocusRing,
+          "flex cursor-pointer list-none items-center gap-1 rounded-lg px-3 py-1.5 font-medium [&::-webkit-details-marker]:hidden",
           groupIsActive
-            ? "bg-muted text-foreground"
-            : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+            ? "bg-accent text-accent-foreground shadow-ba-control"
+            : "text-muted-foreground hover:text-foreground hover:bg-accent/60",
         ].join(" ")}
       >
         更多
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </summary>
-      <div className="disclosure-panel bg-popover absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-40 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border p-2 shadow-lg">
+      <div className="disclosure-panel bg-popover text-popover-foreground border-border shadow-ba absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-40 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-xl border p-2">
         <ul className="flex flex-col gap-1 text-sm">
           {BROWSE.map((link) => (
             <li key={link.href}>
@@ -265,12 +265,12 @@ const MobileDisclosure = ({
       ref={detailsRef}
     >
       <summary
-        className={`${focusRing} border-border flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1 rounded-md border px-3 py-2 text-sm [&::-webkit-details-marker]:hidden`}
+        className={`${baFocusRing} border-border bg-card text-foreground shadow-ba-control flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1 rounded-lg border px-3 py-2 text-sm [&::-webkit-details-marker]:hidden`}
       >
         <Menu aria-hidden="true" className="size-4" />
         <span className="max-[360px]:sr-only">菜单</span>
       </summary>
-      <div className="disclosure-panel bg-popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border p-2 shadow-lg">
+      <div className="disclosure-panel bg-popover text-popover-foreground border-border shadow-ba absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-xl border p-2">
         <NavLinks label="主导航（移动）" onNavigate={close} variant="menu" />
         <div className="border-border mt-2 flex items-center justify-between gap-2 border-t p-2 pt-3">
           <UserMenu isAdmin={isAdmin} user={user} />

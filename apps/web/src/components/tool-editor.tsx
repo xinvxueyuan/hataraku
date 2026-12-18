@@ -16,6 +16,7 @@ import {
   splitTags,
   useUnsavedChanges,
 } from "#src/components/admin-form-parts.tsx";
+import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import { api } from "#src/lib/api.ts";
 
 const CATEGORY_SUGGESTIONS = [
@@ -234,7 +235,7 @@ export const ToolEditor = ({ tool }: { tool: EditableTool | null }) => {
       <div className="grid gap-2">
         <Label htmlFor="tool-description">简介</Label>
         <textarea
-          className="border-input bg-background min-h-20 rounded-md border px-3 py-2 text-sm"
+          className={`${fieldSurface} min-h-20 px-3 py-2 text-sm`}
           id="tool-description"
           onChange={(event) => {
             patch({ description: event.target.value });
@@ -250,7 +251,7 @@ export const ToolEditor = ({ tool }: { tool: EditableTool | null }) => {
         >
           <input
             checked={form.published}
-            className="size-4"
+            className={checkboxClass}
             id="tool-published"
             onChange={(event) => {
               patch({ published: event.target.checked });
@@ -266,7 +267,7 @@ export const ToolEditor = ({ tool }: { tool: EditableTool | null }) => {
         >
           <input
             checked={form.featured}
-            className="size-4"
+            className={checkboxClass}
             id="tool-featured"
             onChange={(event) => {
               patch({ featured: event.target.checked });

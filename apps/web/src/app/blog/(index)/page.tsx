@@ -4,6 +4,7 @@ import Link from "next/link";
 import { compactLink } from "@hataraku/components/compact-link";
 import { Pager } from "@hataraku/components/pager";
 
+import { baFocusRing } from "#src/components/ba-focus.ts";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { PageHeading } from "#src/components/page-heading.tsx";
@@ -205,11 +206,11 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
       />
 
       {result.items.length === 0 ? (
-        <p className="text-muted-foreground max-w-2xl border-l-2 pl-5 leading-relaxed">
+        <p className="text-muted-foreground border-ring/60 bg-card/70 max-w-2xl rounded-r-xl border-l-4 py-4 pr-5 pl-5 leading-relaxed">
           这个条件下没有文章。换一个筛选，或者回到全部文章看看。
         </p>
       ) : (
-        <ul data-slot="article-list">
+        <ul className="flex flex-col gap-3" data-slot="article-list">
           {result.items.map((post, index) => {
             // The newest post leads the list: one larger title and a wider cover give the eye a
             // landing point in an otherwise uniform column.
@@ -217,10 +218,10 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
             const coveredLead = isLead && hasCover(post.coverKey);
 
             return (
-              <li className="border-t" key={post.id}>
+              <li key={post.id}>
                 <article
-                  className={`grid gap-4 py-7 wrap-anywhere sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-6 ${
-                    isLead ? "sm:py-9" : ""
+                  className={`ba-content-row grid gap-4 p-5 wrap-anywhere sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-6 sm:p-6 ${
+                    isLead ? "sm:p-7" : ""
                   }`}
                 >
                   <div className="text-muted-foreground flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs sm:flex-col sm:items-start">
@@ -237,7 +238,9 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                         {post.readingMinutes} 分钟
                       </span>
                     )}
-                    <span>{isLead ? "最近更新" : "文章"}</span>
+                    <span className="ba-chip w-fit">
+                      {isLead ? "最近更新" : "文章"}
+                    </span>
                   </div>
                   <div
                     className={`min-w-0 ${
@@ -248,11 +251,11 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                   >
                     <div className="flex min-w-0 flex-col gap-3">
                       <Link
-                        className={`${
+                        className={`${baFocusRing} rounded-sm ${
                           isLead
-                            ? "font-heading text-4xl leading-tight font-semibold tracking-tight"
-                            : "font-heading text-2xl leading-snug font-semibold tracking-tight"
-                        } hover:text-primary`}
+                            ? "font-heading text-4xl leading-tight font-bold tracking-tight"
+                            : "font-heading text-2xl leading-snug font-bold tracking-tight"
+                        } hover:text-ring`}
                         href={contentPath("/blog", post)}
                       >
                         <PostTitleTransition postId={post.id}>
@@ -267,7 +270,7 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                       <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                         {post.tags.slice(0, 3).map((slug) => (
                           <Link
-                            className={`${compactLink} hover:underline`}
+                            className={`${baFocusRing} ba-chip hover:border-ba-line inline-flex min-h-6 max-w-full items-center`}
                             href={listHref({ category, tag: slug })}
                             key={slug}
                           >

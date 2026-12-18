@@ -1,7 +1,6 @@
 import Link from "next/link";
 
-import { focusRing } from "@hataraku/components/focus-ring";
-
+import { baFocusRing } from "#src/components/ba-focus.ts";
 import { contentPath } from "#src/components/content-path.ts";
 import { headingContainsName } from "#src/components/hero-name.ts";
 import { MagneticLink } from "#src/components/magnetic-link.tsx";
@@ -27,7 +26,7 @@ const Feature = ({
   href: string;
 }) => (
   <a
-    className={`${focusRing} motion-lift group block min-w-0 rounded-sm`}
+    className={`${baFocusRing} motion-lift group block min-w-0 rounded-lg`}
     href={latest?.href ?? href}
   >
     <span className="text-muted-foreground flex flex-wrap items-baseline gap-x-3 text-sm">
@@ -38,7 +37,7 @@ const Feature = ({
         </time>
       )}
     </span>
-    <span className="font-heading group-hover:text-primary mt-2 block text-2xl leading-snug font-semibold tracking-tight wrap-anywhere">
+    <span className="font-heading group-hover:text-ring mt-1.5 block text-2xl leading-snug font-bold tracking-tight wrap-anywhere">
       {latest?.title ?? `进入${label}`}
     </span>
   </a>
@@ -47,11 +46,11 @@ const Feature = ({
 const RecentWriting = ({ posts }: { posts: readonly SitePost[] }) => (
   <div className="flex flex-col gap-1">
     <div className="flex items-baseline justify-between gap-4">
-      <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+      <h2 className="ba-section-title font-heading text-foreground text-base font-bold tracking-tight">
         最近写作
       </h2>
       <Link
-        className="text-muted-foreground hover:text-foreground text-xs"
+        className={`${baFocusRing} text-muted-foreground hover:text-ring rounded-md text-xs`}
         href="/blog"
       >
         全部 →
@@ -60,17 +59,20 @@ const RecentWriting = ({ posts }: { posts: readonly SitePost[] }) => (
     {posts.length === 0 ? (
       <p className="text-muted-foreground text-sm leading-relaxed">
         还没有文章。先从
-        <Link className="hover:text-foreground underline" href="/blog">
+        <Link
+          className={`${baFocusRing} hover:text-ring rounded-sm underline`}
+          href="/blog"
+        >
           写作
         </Link>
         开始。
       </p>
     ) : (
-      <ul className="flex flex-col">
+      <ul className="flex flex-col gap-1">
         {posts.map((post, index) => (
-          <li className="border-b last:border-b-0" key={post.id}>
+          <li key={post.id}>
             <Link
-              className="group flex flex-col gap-1 py-3"
+              className={`${baFocusRing} group hover:bg-muted/60 flex flex-col gap-1 rounded-lg px-2 py-2.5 transition-colors`}
               href={contentPath("/blog", post)}
             >
               <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
@@ -88,7 +90,7 @@ const RecentWriting = ({ posts }: { posts: readonly SitePost[] }) => (
               </span>
               <PostTitleTransition postId={post.id}>
                 <span
-                  className={`font-heading group-hover:text-primary leading-snug font-semibold tracking-tight wrap-anywhere ${
+                  className={`font-heading group-hover:text-ring leading-snug font-bold tracking-tight wrap-anywhere ${
                     index === 0 ? "text-xl" : "text-base"
                   }`}
                 >
@@ -114,12 +116,10 @@ const HeroIdentity = ({
 }) => (
   <div className="motion-rise motion-rise-1 flex min-w-0 flex-col gap-3">
     {badge.length > 0 ? (
-      <p className="text-primary text-xs font-semibold tracking-widest uppercase">
-        {badge}
-      </p>
+      <p className="ba-chip w-fit text-xs font-semibold">{badge}</p>
     ) : null}
     <div className="flex flex-wrap items-end gap-x-5 gap-y-2">
-      <h1 className="font-heading text-6xl leading-none font-semibold tracking-tight text-balance sm:text-7xl">
+      <h1 className="ba-section-title font-heading text-foreground text-6xl leading-none font-bold tracking-tight text-balance sm:text-7xl">
         {heading}
       </h1>
       {nameEn.length > 0 && !headingContainsName(heading, nameEn) ? (
@@ -151,7 +151,7 @@ const HeroActions = ({
   return (
     <div className="motion-rise motion-rise-4 flex flex-wrap items-center gap-x-5 gap-y-2">
       <MagneticLink
-        className={`${focusRing} bg-primary text-primary-foreground hover:bg-primary/90 inline-flex min-h-10 items-center justify-center rounded-md px-4 text-sm font-medium`}
+        className="ba-action inline-flex min-h-11 items-center justify-center rounded-lg px-5 text-sm font-semibold"
         href={ctaHref}
       >
         {cta}
@@ -207,7 +207,7 @@ export const PortalHero = ({
 
   return (
     <section
-      className="grid gap-10 border-b pb-10 wrap-anywhere lg:grid-cols-[minmax(0,1.35fr)_minmax(17rem,0.65fr)] lg:gap-14 lg:pb-14"
+      className="border-border grid gap-10 border-b pb-10 wrap-anywhere lg:grid-cols-[minmax(0,1.35fr)_minmax(17rem,0.65fr)] lg:gap-12 lg:pb-14"
       data-slot="portal-hero"
     >
       <div className="flex min-w-0 flex-col gap-6">
@@ -217,7 +217,7 @@ export const PortalHero = ({
           nameEn={hero.nameEn}
         />
         <div className="motion-rise motion-rise-2 flex max-w-2xl flex-col gap-3">
-          <p className="text-xl leading-relaxed text-balance sm:text-2xl">
+          <p className="text-foreground text-xl leading-relaxed font-medium text-balance sm:text-2xl">
             {tagline}
           </p>
           <p className="text-muted-foreground leading-relaxed">{lead}</p>
@@ -228,8 +228,8 @@ export const PortalHero = ({
         <HeroActions cta={hero.cta} ctaHref={hero.ctaHref} meta={heroMeta} />
       </div>
 
-      <div className="motion-rise motion-rise-2 flex min-w-0 flex-col gap-6 lg:border-l lg:pl-8">
-        <div className="flex flex-col gap-7">
+      <div className="motion-rise motion-rise-2 ba-card flex min-w-0 flex-col gap-6 p-5 sm:p-6">
+        <div className="flex flex-col gap-6">
           <RecentWriting posts={recentWriting} />
           {notes === undefined ? null : (
             <Feature href={notes.href} label="最近微言" latest={notes.latest} />

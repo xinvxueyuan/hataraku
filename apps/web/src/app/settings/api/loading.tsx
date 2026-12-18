@@ -4,7 +4,7 @@ const Loading = () => (
       <div className="bg-muted h-9 w-40 rounded-md motion-safe:animate-pulse" />
       <div className="bg-muted h-4 w-80 max-w-full rounded-md motion-safe:animate-pulse" />
     </div>
-    <div className="rounded-xl border p-4">
+    <div className="ba-card p-4">
       <div className="bg-muted mb-4 h-5 w-28 rounded-md motion-safe:animate-pulse" />
       <div className="grid gap-3">
         {[0, 1, 2].map((row) => (

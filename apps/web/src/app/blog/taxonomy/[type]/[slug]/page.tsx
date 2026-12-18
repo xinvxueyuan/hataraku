@@ -237,7 +237,7 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
             { label: `${label}：${detail.name}` },
           ]}
         />
-        <h1 className="font-heading text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
+        <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
           {label}：{detail.name}
         </h1>
         {detail.description === null ? null : (
@@ -252,7 +252,7 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
       </header>
 
       {posts.items.length === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+        <p className="text-muted-foreground ba-card p-6">
           {posts.total === 0
             ? `这个${label}下还没有文章。等有文章归入${label}「${detail.name}」后，它们会出现在这里——先去归档挑一篇读读。`
             : "这一页没有文章了。"}
@@ -278,10 +278,10 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
           )}
         </p>
       ) : (
-        <ul className="flex flex-col gap-5" data-slot="taxonomy-posts">
+        <ul className="flex flex-col gap-3" data-slot="taxonomy-posts">
           {posts.items.map((post) => (
             <li key={post.id}>
-              <article className="flex gap-4">
+              <article className="ba-content-row flex gap-4 p-4">
                 <PostCover
                   className="hidden w-28 shrink-0 sm:block sm:w-40"
                   coverKey={post.coverKey}
@@ -289,9 +289,9 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
                   title={post.title}
                 />
                 <div className="flex min-w-0 flex-col gap-1">
-                  <h2 className="text-lg leading-snug font-medium">
+                  <h2 className="font-heading text-lg leading-snug font-bold tracking-tight">
                     <Link
-                      className={`${focusRing} hover:underline`}
+                      className={`${focusRing} hover:text-ring hover:underline`}
                       href={contentPath("/blog", post)}
                     >
                       <PostTitleTransition postId={post.id}>

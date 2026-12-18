@@ -17,6 +17,7 @@ import {
   splitTags,
   useUnsavedChanges,
 } from "#src/components/admin-form-parts.tsx";
+import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import { ImageUploader } from "#src/components/image-uploader.tsx";
 import { api } from "#src/lib/api.ts";
 
@@ -227,7 +228,7 @@ export const ProjectEditor = ({
         <div className="grid gap-2">
           <Label htmlFor="project-status">状态</Label>
           <select
-            className="border-input bg-background h-9 rounded-md border px-3 text-sm"
+            className={`${fieldSurface} h-9 px-3 text-sm`}
             id="project-status"
             onChange={(event) => {
               if (isProjectStatus(event.target.value)) {
@@ -261,7 +262,7 @@ export const ProjectEditor = ({
       <div className="grid gap-2">
         <Label htmlFor="project-description">简介</Label>
         <textarea
-          className="border-input bg-background min-h-20 rounded-md border px-3 py-2 text-sm"
+          className={`${fieldSurface} min-h-20 px-3 py-2 text-sm`}
           id="project-description"
           onChange={(event) => {
             patch({ description: event.target.value });
@@ -289,7 +290,7 @@ export const ProjectEditor = ({
         >
           <input
             checked={form.published}
-            className="size-4"
+            className={checkboxClass}
             id="project-published"
             onChange={(event) => {
               patch({ published: event.target.checked });
@@ -305,7 +306,7 @@ export const ProjectEditor = ({
         >
           <input
             checked={form.featured}
-            className="size-4"
+            className={checkboxClass}
             id="project-featured"
             onChange={(event) => {
               patch({ featured: event.target.checked });
@@ -328,7 +329,10 @@ export const ProjectEditor = ({
 
       <div className="grid gap-2">
         <Label htmlFor="project-body">详情（Markdown）</Label>
-        <div className="overflow-hidden rounded-xl border" id="project-body">
+        <div
+          className="border-border bg-card text-card-foreground shadow-ba rounded-card border"
+          id="project-body"
+        >
           <MarkdownEditor
             onChange={(value) => {
               patch({ bodyMd: value });

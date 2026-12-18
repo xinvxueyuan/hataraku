@@ -21,9 +21,9 @@ const Loading = () => (
 
     <div className="bg-muted/60 h-5 w-24 rounded-md motion-safe:animate-pulse" />
 
-    <div className="flex flex-col border-t">
+    <div className="flex flex-col gap-3">
       {HITS.map((hit) => (
-        <div className="flex flex-col gap-2 border-b py-6" key={hit}>
+        <div className="ba-content-row flex flex-col gap-2 p-4" key={hit}>
           <div className="bg-muted h-6 w-2/3 rounded-md motion-safe:animate-pulse" />
           <div className="bg-muted/60 h-4 w-full rounded-md motion-safe:animate-pulse" />
           <div className="bg-muted/60 h-4 w-4/5 rounded-md motion-safe:animate-pulse" />

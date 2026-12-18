@@ -32,10 +32,10 @@ export const SiteFooter = async () => {
   const site = await loadSiteIdentity();
 
   return (
-    <footer className="mt-auto border-t print:hidden">
+    <footer className="border-border bg-card/60 mt-auto border-t print:hidden">
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,0.7fr)]">
         <div className="flex flex-col gap-2">
-          <span className="font-heading text-lg font-semibold">
+          <span className="font-heading text-foreground text-lg font-bold tracking-tight">
             {site.title}
           </span>
           <span className="text-muted-foreground max-w-sm text-xs leading-relaxed">
@@ -48,7 +48,7 @@ export const SiteFooter = async () => {
             {SITE_LINKS.map((link) => (
               <li key={link.href}>
                 <Link
-                  className={`${focusRing} text-muted-foreground hover:text-foreground flex min-h-11 items-center underline-offset-4 hover:underline md:min-h-9`}
+                  className={`${focusRing} text-muted-foreground hover:text-ring flex min-h-11 items-center underline-offset-4 hover:underline md:min-h-9`}
                   href={link.href}
                 >
                   {link.label}
@@ -63,7 +63,7 @@ export const SiteFooter = async () => {
             {FEED_LINKS.map((link) => (
               <li key={link.href}>
                 <a
-                  className={`${focusRing} text-muted-foreground hover:text-foreground flex min-h-11 items-center underline-offset-4 hover:underline md:min-h-9`}
+                  className={`${focusRing} text-muted-foreground hover:text-ring flex min-h-11 items-center underline-offset-4 hover:underline md:min-h-9`}
                   href={link.href}
                 >
                   {link.label}
@@ -74,7 +74,7 @@ export const SiteFooter = async () => {
         </nav>
       </div>
 
-      <div className="text-muted-foreground mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 border-t px-4 py-4 text-xs sm:px-6">
+      <div className="text-muted-foreground border-border mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 border-t px-4 py-4 text-xs sm:px-6">
         <span>© {site.name} · 把代码、学习与生活写成可读的记录</span>
         <ApiStatusPill />
       </div>

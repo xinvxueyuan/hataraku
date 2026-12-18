@@ -16,6 +16,7 @@ import {
   firstFailure,
   FormFailure,
 } from "#src/components/admin-form-parts.tsx";
+import { rowLinkClass, statusPillClass } from "#src/components/admin-styles.ts";
 import { MediaImage } from "#src/components/media-image.tsx";
 import { api } from "#src/lib/api.ts";
 
@@ -95,7 +96,7 @@ export const AlbumList = ({
 
             <div className="grid min-w-0 flex-1 gap-0.5">
               <Link
-                className="truncate font-medium hover:underline"
+                className={`${rowLinkClass} truncate`}
                 href={`/settings/admin/albums/${album.id}`}
               >
                 {album.title}
@@ -106,13 +107,7 @@ export const AlbumList = ({
               </span>
             </div>
 
-            <span
-              className={
-                album.published
-                  ? "bg-success/15 text-success rounded-full px-2 py-0.5 text-xs font-medium"
-                  : "bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium"
-              }
-            >
+            <span className={statusPillClass(album.published)}>
               {album.published ? "已发布" : "草稿"}
             </span>
 

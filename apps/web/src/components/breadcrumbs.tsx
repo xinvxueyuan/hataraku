@@ -35,18 +35,24 @@ export const Breadcrumbs = ({
 
           return (
             <Fragment key={`${item.href ?? "current"}-${String(index)}`}>
-              {index === 0 ? null : <li aria-hidden="true">/</li>}
+              {index === 0 ? null : (
+                <li aria-hidden="true" className="text-muted-foreground/60">
+                  /
+                </li>
+              )}
               <li>
                 {item.href === undefined ? (
                   <span
                     aria-current={current ? "page" : undefined}
-                    className={current ? "text-foreground" : undefined}
+                    className={
+                      current ? "text-foreground font-medium" : undefined
+                    }
                   >
                     {item.label}
                   </span>
                 ) : (
                   <Link
-                    className={`${focusRing} hover:text-foreground inline-flex min-h-6 items-center hover:underline`}
+                    className={`${focusRing} hover:text-ring inline-flex min-h-6 items-center hover:underline`}
                     href={item.href}
                   >
                     {item.label}

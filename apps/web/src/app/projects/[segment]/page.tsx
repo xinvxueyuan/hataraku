@@ -127,10 +127,13 @@ const ProjectPage = async ({ params }: PageProps) => {
         ]}
       />
 
-      <article className="flex flex-col gap-8" data-slot="project-detail">
+      <article
+        className="border-border bg-card text-card-foreground shadow-ba rounded-card flex flex-col gap-8 p-5 sm:p-8 print:border-0 print:p-0 print:shadow-none"
+        data-slot="project-detail"
+      >
         <header className="flex flex-col gap-5">
           {cover === null ? null : (
-            <div className="bg-muted relative aspect-video overflow-hidden rounded-lg border">
+            <div className="bg-muted border-border relative aspect-video overflow-hidden rounded-xl border">
               <MediaImage
                 alt={`${project.title} 的封面`}
                 className="object-cover"
@@ -143,7 +146,7 @@ const ProjectPage = async ({ params }: PageProps) => {
           )}
 
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-heading text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
+            <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
               {project.title}
             </h1>
             <Badge variant="secondary">
@@ -186,7 +189,7 @@ const ProjectPage = async ({ params }: PageProps) => {
         </header>
 
         {rendered === null ? (
-          <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+          <p className="text-muted-foreground border-border rounded-xl border border-dashed p-6">
             这个项目还没有详细说明。
           </p>
         ) : (

@@ -176,8 +176,8 @@ export const TableOfContents = ({
                 aria-current={active ? "location" : undefined}
                 className={`focus-visible:ring-ring focus-visible:ring-offset-background -ml-px border-l transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none ${
                   active
-                    ? "border-primary text-foreground font-medium"
-                    : "text-muted-foreground hover:text-foreground hover:border-current"
+                    ? "border-ring text-foreground font-semibold"
+                    : "text-muted-foreground hover:border-ba-line hover:text-foreground"
                 } ${
                   onNavigate === undefined
                     ? "block"

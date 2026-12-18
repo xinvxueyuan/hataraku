@@ -4,6 +4,7 @@ import { Card } from "@hataraku/ui/components/card";
 
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
 import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
+import { rowLinkClass } from "#src/components/admin-styles.ts";
 import { skillCategoryLabel } from "#src/lib/content-labels.ts";
 import { isForbidden, requireSession } from "#src/server/admin.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -39,7 +40,7 @@ const AdminSkillsPage = async () => {
       <SettingsPageHeader
         action={
           <Link
-            className="bg-primary text-primary-foreground inline-flex h-9 items-center rounded-md px-4 text-sm font-medium"
+            className="ba-action inline-flex h-9 items-center rounded-lg px-4 text-sm font-medium"
             href={`${PATH}/new`}
           >
             新建
@@ -63,7 +64,7 @@ const AdminSkillsPage = async () => {
               >
                 <div className="grid min-w-0 flex-1 gap-0.5">
                   <Link
-                    className="truncate font-medium hover:underline"
+                    className={`${rowLinkClass} truncate`}
                     href={`${PATH}/${skill.id}`}
                   >
                     {skill.name}

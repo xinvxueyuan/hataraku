@@ -97,7 +97,7 @@ export const AlbumGallery = ({
             <figure className="flex flex-col gap-2">
               <button
                 aria-label={`查看照片：${photo.alt}`}
-                className={`${focusRing} group bg-muted relative block w-full overflow-hidden border p-0 ${
+                className={`${focusRing} group bg-muted border-border relative block w-full overflow-hidden rounded-xl border p-0 ${
                   photo.width === null || photo.height === null
                     ? "aspect-[4/3]"
                     : ""
@@ -138,7 +138,7 @@ export const AlbumGallery = ({
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the native dialog owns modal focus and Escape; these handlers add backdrop and arrow-key navigation */}
       <dialog
         aria-labelledby="album-gallery-title"
-        className="bg-background text-foreground backdrop:bg-overlay m-auto max-h-[92dvh] w-[min(1100px,calc(100vw-1rem))] overflow-hidden rounded-xl border p-0 shadow-2xl"
+        className="bg-card text-card-foreground border-border backdrop:bg-overlay shadow-ba m-auto max-h-[92dvh] w-[min(1100px,calc(100vw-1rem))] overflow-hidden rounded-2xl border p-0"
         onClose={() => {
           setActive(null);
           triggerRef.current?.focus();
@@ -161,11 +161,11 @@ export const AlbumGallery = ({
         }}
         ref={dialogRef}
       >
-        <div className="flex max-h-[92dvh] flex-col">
-          <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+        <div className="flex max-h-[92dvh] flex-col overflow-hidden">
+          <div className="border-border flex items-center justify-between gap-3 border-b px-4 py-3">
             <div className="min-w-0">
               <h2
-                className="font-heading truncate text-sm font-semibold"
+                className="ba-section-title font-heading text-foreground truncate text-sm font-bold"
                 id="album-gallery-title"
               >
                 {albumTitle}
@@ -178,7 +178,7 @@ export const AlbumGallery = ({
             </div>
             <button
               aria-label="关闭照片查看"
-              className={`${focusRing} hover:bg-muted inline-flex size-9 shrink-0 items-center justify-center rounded-md border`}
+              className={`${focusRing} border-border bg-card hover:bg-muted inline-flex size-9 shrink-0 items-center justify-center rounded-lg border`}
               onClick={() => {
                 dialogRef.current?.close();
               }}
@@ -188,90 +188,92 @@ export const AlbumGallery = ({
             </button>
           </div>
 
-          <div
-            className="bg-muted relative min-h-0 flex-1 touch-pan-y"
-            data-slot="album-viewer-stage"
-            onTouchCancel={() => {
-              touchStartX.current = null;
-            }}
-            onTouchEnd={(event) => {
-              const start = touchStartX.current;
-              const end = event.changedTouches[0]?.clientX;
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <div
+              className="bg-muted relative touch-pan-y"
+              data-slot="album-viewer-stage"
+              onTouchCancel={() => {
+                touchStartX.current = null;
+              }}
+              onTouchEnd={(event) => {
+                const start = touchStartX.current;
+                const end = event.changedTouches[0]?.clientX;
 
-              touchStartX.current = null;
+                touchStartX.current = null;
 
-              if (start === null || end === undefined) {
-                return;
-              }
+                if (start === null || end === undefined) {
+                  return;
+                }
 
-              const delta = end - start;
+                const delta = end - start;
 
-              if (Math.abs(delta) < 48) {
-                return;
-              }
+                if (Math.abs(delta) < 48) {
+                  return;
+                }
 
-              move(delta < 0 ? 1 : -1);
-            }}
-            onTouchStart={(event) => {
-              touchStartX.current = event.touches[0]?.clientX ?? null;
-            }}
-          >
+                move(delta < 0 ? 1 : -1);
+              }}
+              onTouchStart={(event) => {
+                touchStartX.current = event.touches[0]?.clientX ?? null;
+              }}
+            >
+              {current === null ? null : (
+                <div className="relative h-[min(68dvh,720px)] w-full">
+                  <MediaImage
+                    alt={current.alt}
+                    className="object-contain"
+                    fill
+                    sizes="(min-width: 1100px) 1100px, 100vw"
+                    src={current.full}
+                  />
+                </div>
+              )}
+
+              <button
+                aria-label="上一张照片"
+                className={`${focusRing} bg-card/90 hover:bg-card border-border shadow-ba-control absolute top-1/2 left-3 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full border disabled:opacity-40`}
+                disabled={active === null || active <= 0}
+                onClick={() => {
+                  move(-1);
+                }}
+                type="button"
+              >
+                <ArrowLeft aria-hidden="true" className="size-4" />
+              </button>
+              <button
+                aria-label="下一张照片"
+                className={`${focusRing} bg-card/90 hover:bg-card border-border shadow-ba-control absolute top-1/2 right-3 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full border disabled:opacity-40`}
+                disabled={active === null || active >= photos.length - 1}
+                onClick={() => {
+                  move(1);
+                }}
+                type="button"
+              >
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </button>
+            </div>
+
             {current === null ? null : (
-              <div className="relative h-[min(68dvh,720px)] w-full">
-                <MediaImage
-                  alt={current.alt}
-                  className="object-contain"
-                  fill
-                  sizes="(min-width: 1100px) 1100px, 100vw"
-                  src={current.full}
-                />
+              <div className="border-border flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t px-4 py-3 text-sm">
+                {current.title === null ? null : (
+                  <span className="font-medium">{current.title}</span>
+                )}
+                {current.takenAt === null ? null : (
+                  <time
+                    className="text-muted-foreground text-xs"
+                    dateTime={current.takenAt.toISOString()}
+                  >
+                    {dateFormatter.format(current.takenAt)}
+                  </time>
+                )}
+                {current.description === null ? null : (
+                  <p className="text-muted-foreground w-full text-sm">
+                    {current.description}
+                  </p>
+                )}
               </div>
             )}
-
-            <button
-              aria-label="上一张照片"
-              className={`${focusRing} bg-background/90 hover:bg-background absolute top-1/2 left-3 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full border shadow-sm disabled:opacity-40`}
-              disabled={active === null || active <= 0}
-              onClick={() => {
-                move(-1);
-              }}
-              type="button"
-            >
-              <ArrowLeft aria-hidden="true" className="size-4" />
-            </button>
-            <button
-              aria-label="下一张照片"
-              className={`${focusRing} bg-background/90 hover:bg-background absolute top-1/2 right-3 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full border shadow-sm disabled:opacity-40`}
-              disabled={active === null || active >= photos.length - 1}
-              onClick={() => {
-                move(1);
-              }}
-              type="button"
-            >
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </button>
           </div>
-
-          {current === null ? null : (
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t px-4 py-3 text-sm">
-              {current.title === null ? null : (
-                <span className="font-medium">{current.title}</span>
-              )}
-              {current.takenAt === null ? null : (
-                <time
-                  className="text-muted-foreground text-xs"
-                  dateTime={current.takenAt.toISOString()}
-                >
-                  {dateFormatter.format(current.takenAt)}
-                </time>
-              )}
-              {current.description === null ? null : (
-                <p className="text-muted-foreground w-full text-sm">
-                  {current.description}
-                </p>
-              )}
-            </div>
-          )}
         </div>
       </dialog>
     </>

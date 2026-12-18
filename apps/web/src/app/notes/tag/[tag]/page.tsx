@@ -135,7 +135,7 @@ const MicroTagPage = async ({ params, searchParams }: PageProps) => {
       />
 
       {result.items.length === 0 ? (
-        <p className="text-muted-foreground max-w-2xl border-y py-10 leading-relaxed">
+        <p className="text-muted-foreground ba-card max-w-2xl p-6 leading-relaxed">
           这个标签下还没有微言。{" "}
           <Link className={`${focusRing} underline`} href="/notes">
             回到微言
@@ -147,7 +147,7 @@ const MicroTagPage = async ({ params, searchParams }: PageProps) => {
           看看文章。
         </p>
       ) : (
-        <ol data-slot="micro-list">
+        <ol className="flex flex-col gap-3" data-slot="micro-list">
           {result.items.map((entry, index) => (
             <li key={entry.id}>
               <MicroEntry entry={entry} preload={index === preloadIndex} />

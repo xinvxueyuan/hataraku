@@ -77,11 +77,11 @@ const DeviceCard = ({
 
   return (
     <article
-      className="flex h-full scroll-mt-24 flex-col overflow-hidden rounded-xl border"
+      className="ba-card flex h-full scroll-mt-24 flex-col overflow-hidden"
       id={`device-${device.slug}`}
     >
       {device.imageKey === null ? null : (
-        <div className="bg-muted relative aspect-video overflow-hidden border-b">
+        <div className="bg-muted border-border relative aspect-video overflow-hidden border-b">
           <MediaImage
             alt={`${device.name} 的照片`}
             assetKey={device.imageKey}
@@ -95,7 +95,9 @@ const DeviceCard = ({
 
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h2 className="font-medium">{device.name}</h2>
+          <h2 className="font-heading font-bold tracking-tight">
+            {device.name}
+          </h2>
           <span className="flex shrink-0 gap-1">
             <Badge variant="outline">
               {deviceCategoryLabel(device.category)}
@@ -176,7 +178,7 @@ const DevicesPage = async () => {
         count={`共 ${devices.total} 台设备`}
         description="手边的机器，连同它们的规格。"
         empty={
-          <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+          <p className="text-muted-foreground ba-card p-6">
             还没有设备记录。整理好手上在用的机器后，会在这里列出它们的规格——先去{" "}
             <Link className={`${focusRing} underline`} href="/about">
               关于

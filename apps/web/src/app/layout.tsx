@@ -74,7 +74,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
 };
 
 const skipLinkClass =
-  "sr-only rounded-md focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:border focus:bg-background focus:px-3 focus:py-2 focus:text-sm";
+  "sr-only rounded-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:border focus:border-border focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:text-foreground focus:shadow-ba-control";
 
 const RootLayout = async ({ children }: { children: ReactNode }) => {
   const [requestHeaders, origin, site, profile] = await Promise.all([

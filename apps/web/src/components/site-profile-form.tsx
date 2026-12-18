@@ -14,6 +14,7 @@ import {
   firstFailure,
   useUnsavedChanges,
 } from "#src/components/admin-form-parts.tsx";
+import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import type { AnalyticsSettings } from "#src/components/site-analytics-settings.ts";
 import { api } from "#src/lib/api.ts";
 
@@ -231,7 +232,7 @@ export const SiteProfileForm = ({
 
   return (
     <form className="grid gap-5" onSubmit={save}>
-      <fieldset className="grid gap-4 rounded-lg border p-4">
+      <fieldset className="border-border bg-card grid gap-4 rounded-xl border p-4">
         <legend className="px-1 text-sm font-medium">站点资料</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className={FIELD}>
@@ -300,7 +301,7 @@ export const SiteProfileForm = ({
           <div className={`${FIELD} sm:col-span-2`}>
             <Label htmlFor="site-description">站点描述</Label>
             <textarea
-              className="border-input bg-background min-h-20 rounded-md border px-3 py-2 text-sm"
+              className={`${fieldSurface} min-h-20 px-3 py-2 text-sm`}
               id="site-description"
               onChange={(event) => {
                 patch({ description: event.target.value });
@@ -311,7 +312,7 @@ export const SiteProfileForm = ({
         </div>
       </fieldset>
 
-      <fieldset className="grid gap-4 rounded-lg border p-4">
+      <fieldset className="border-border bg-card grid gap-4 rounded-xl border p-4">
         <legend className="px-1 text-sm font-medium">社交链接</legend>
         <p className="text-muted-foreground text-xs">
           只接受 http(s) 地址；留空即从「关于」页移除。
@@ -333,7 +334,7 @@ export const SiteProfileForm = ({
         </div>
       </fieldset>
 
-      <fieldset className="grid gap-4 rounded-lg border p-4">
+      <fieldset className="border-border bg-card grid gap-4 rounded-xl border p-4">
         <legend className="px-1 text-sm font-medium">首页主视觉</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className={FIELD}>
@@ -380,7 +381,7 @@ export const SiteProfileForm = ({
           <div className={`${FIELD} sm:col-span-2`}>
             <Label htmlFor="hero-description">主视觉描述</Label>
             <textarea
-              className="border-input bg-background min-h-20 rounded-md border px-3 py-2 text-sm"
+              className={`${fieldSurface} min-h-20 px-3 py-2 text-sm`}
               id="hero-description"
               onChange={(event) => {
                 patchHero({ description: event.target.value });
@@ -405,7 +406,7 @@ export const SiteProfileForm = ({
         </div>
       </fieldset>
 
-      <fieldset className="grid gap-4 rounded-lg border p-4">
+      <fieldset className="border-border bg-card grid gap-4 rounded-xl border p-4">
         <legend className="px-1 text-sm font-medium">站点统计</legend>
 
         <p className="text-muted-foreground text-sm">
@@ -417,7 +418,7 @@ export const SiteProfileForm = ({
           <div className={FIELD}>
             <Label htmlFor="analytics-provider">服务</Label>
             <select
-              className="border-input bg-background h-9 rounded-md border px-3 text-sm"
+              className={`${fieldSurface} h-9 px-3 text-sm`}
               id="analytics-provider"
               onChange={(event) => {
                 const provider = ANALYTICS_PROVIDERS.find(
@@ -473,7 +474,7 @@ export const SiteProfileForm = ({
           >
             <input
               checked={form.analytics.enabled}
-              className="size-4"
+              className={checkboxClass}
               id="analytics-enabled"
               onChange={(event) => {
                 patchAnalytics({ enabled: event.target.checked });
@@ -489,7 +490,7 @@ export const SiteProfileForm = ({
           >
             <input
               checked={form.analytics.respectDnt}
-              className="size-4"
+              className={checkboxClass}
               id="analytics-dnt"
               onChange={(event) => {
                 patchAnalytics({ respectDnt: event.target.checked });

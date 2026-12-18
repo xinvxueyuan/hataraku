@@ -90,7 +90,8 @@ const loadProfile = async () => {
 };
 
 /** A section heading that stays typographic without introducing another card. */
-const SECTION_HEADING = "font-heading text-2xl font-semibold tracking-tight";
+const SECTION_HEADING =
+  "ba-section-title font-heading text-foreground text-2xl font-bold tracking-tight";
 
 const PLACES = [
   {
@@ -150,9 +151,9 @@ const AboutPage = async () => {
   return (
     <ContentFrame>
       <div className="flex flex-col" data-slot="about">
-        <header className="flex flex-col gap-6 border-b pb-10">
+        <header className="border-border flex flex-col gap-6 border-b pb-10">
           {profile === null ? (
-            <h1 className="font-heading text-5xl font-semibold tracking-tight">
+            <h1 className="ba-section-title font-heading text-foreground text-5xl font-bold tracking-tight">
               关于
             </h1>
           ) : (
@@ -177,7 +178,7 @@ const AboutPage = async () => {
               </span>
               <div className="flex min-w-0 flex-col gap-2">
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <h1 className="font-heading text-5xl font-semibold tracking-tight sm:text-6xl">
+                  <h1 className="ba-section-title font-heading text-foreground text-5xl font-bold tracking-tight sm:text-6xl">
                     {profile.name}
                   </h1>
                   {profile.nameEn === null ? null : (
@@ -202,7 +203,7 @@ const AboutPage = async () => {
           )}
 
           {profile === null ? (
-            <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+            <p className="text-muted-foreground border-border rounded-xl border border-dashed p-6">
               站点资料还没有写入。等它准备好后，这里会介绍作者与站点的来龙去脉——先去{" "}
               <Link className={`${focusRing} underline`} href="/blog/archive">
                 归档
@@ -242,7 +243,7 @@ const AboutPage = async () => {
                 时间线
               </h2>
               <ol
-                className="flex flex-col gap-5 border-l pl-6"
+                className="border-border flex flex-col gap-5 border-l pl-6"
                 data-slot="site-timeline"
               >
                 {timeline.map((entry) => (
@@ -253,7 +254,7 @@ const AboutPage = async () => {
                   >
                     <span
                       aria-hidden="true"
-                      className="bg-primary absolute top-1.5 -left-[31px] size-2.5 rounded-full"
+                      className="bg-ring absolute top-1.5 -left-[31px] size-2.5 rounded-full"
                     />
                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       <time
@@ -305,7 +306,7 @@ const AboutPage = async () => {
               {PLACES.map((place) => (
                 <li key={place.href}>
                   <Link
-                    className={`${focusRing} flex flex-col gap-0.5 rounded-sm py-0.5`}
+                    className="ba-content-row flex h-full flex-col gap-1 p-4"
                     href={place.href}
                   >
                     <span className="text-sm font-medium underline-offset-4 hover:underline">

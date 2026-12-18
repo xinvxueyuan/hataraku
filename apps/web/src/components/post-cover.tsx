@@ -36,7 +36,7 @@ export const PostCover = ({
 
   return (
     <div
-      className={`bg-muted relative overflow-hidden rounded-lg border print:hidden ${aspectClassName} ${className}`}
+      className={`bg-muted border-border relative overflow-hidden rounded-xl border print:hidden ${aspectClassName} ${className}`}
       data-slot="post-cover"
     >
       <MediaImage

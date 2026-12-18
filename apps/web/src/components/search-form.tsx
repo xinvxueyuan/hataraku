@@ -153,7 +153,7 @@ export const SearchForm = ({
         <Input
           aria-keyshortcuts="/"
           aria-busy={isPending}
-          className="h-10 flex-1"
+          className="h-11 flex-1"
           id="search-input"
           name="q"
           onChange={(event) => {
@@ -171,7 +171,7 @@ export const SearchForm = ({
           type="search"
           value={value}
         />
-        <Button className="h-10 min-w-16" type="submit" variant={submitVariant}>
+        <Button className="h-11 min-w-16" type="submit" variant={submitVariant}>
           搜索
         </Button>
       </form>
