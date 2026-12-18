@@ -52,7 +52,7 @@ const securityHeaders = [
   { key: "X-DNS-Prefetch-Control", value: "on" },
 ] as const;
 
-const iconCache = "public, max-age=604800, stale-while-revalidate=2592000";
+const assetCache = "public, max-age=604800, stale-while-revalidate=2592000";
 
 const discoveryCache =
   "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400";
@@ -66,20 +66,24 @@ const nextConfig: NextConfig = {
   headers: () => [
     { headers: [...securityHeaders], source: "/(.*)" },
     {
-      headers: [{ key: "Cache-Control", value: iconCache }],
+      headers: [{ key: "Cache-Control", value: assetCache }],
       source: "/icons/:path*",
     },
     {
-      headers: [{ key: "Cache-Control", value: iconCache }],
+      headers: [{ key: "Cache-Control", value: assetCache }],
       source: "/icon.svg",
     },
     {
-      headers: [{ key: "Cache-Control", value: iconCache }],
+      headers: [{ key: "Cache-Control", value: assetCache }],
       source: "/apple-icon.png",
     },
     {
-      headers: [{ key: "Cache-Control", value: iconCache }],
+      headers: [{ key: "Cache-Control", value: assetCache }],
       source: "/favicon.ico",
+    },
+    {
+      headers: [{ key: "Cache-Control", value: assetCache }],
+      source: "/images/:path*",
     },
     {
       headers: [{ key: "Cache-Control", value: discoveryCache }],
