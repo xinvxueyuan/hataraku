@@ -104,6 +104,14 @@ const DocPage = async ({ params }: PageProps) => {
         items: [
           { name: "首页", url: `${origin}/` },
           { name: "文档", url: `${origin}/docs` },
+          ...(doc.section === undefined
+            ? []
+            : [
+                {
+                  name: doc.section,
+                  url: `${origin}/docs#${encodeURIComponent(doc.section)}`,
+                },
+              ]),
           { name: doc.title, url: docUrl },
         ],
       }),
