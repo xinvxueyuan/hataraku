@@ -52,8 +52,12 @@ const wrapRows = (children: readonly TreeNode[]): TreeNode[] => {
 };
 
 const walk = (node: TreeNode): void => {
-  if (isElement(node, "table") && node.children !== undefined) {
-    node.children = wrapRows(node.children);
+  if (isElement(node, "table")) {
+    if (node.children !== undefined) {
+      node.children = wrapRows(node.children);
+    }
+
+    node.name = "ProseTable";
   }
 
   for (const child of node.children ?? []) {
@@ -63,7 +67,8 @@ const walk = (node: TreeNode): void => {
 
 /**
  * Gives every MDX `<table>` explicit `<tbody>` rows at the rendered tree, which covers raw HTML
- * and author-written JSX tables alike.
+ * and author-written JSX tables alike. Routing those tables through `ProseTable` also gives them
+ * the same scroll container and accessible grouping as Markdown tables.
  */
 export const rehypeTableRows = () => (tree: TreeNode) => {
   for (const child of tree.children ?? []) {

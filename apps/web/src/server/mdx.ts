@@ -75,6 +75,7 @@ const ProseInput = (props: ComponentPropsWithoutRef<"input">) =>
 
 const ALLOWED_COMPONENTS = {
   Admonition,
+  ProseTable,
   input: ProseInput,
   pre: CodeBlock,
   table: ProseTable,

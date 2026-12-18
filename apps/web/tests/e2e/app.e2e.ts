@@ -3868,16 +3868,23 @@ test("a raw HTML table hydrates without a browser-inserted tbody mismatch", asyn
 
     const result = await browser.evaluate((key) => {
       const table = document.querySelector('[data-slot="post-body"] table');
+      const wrapper = table?.parentElement;
 
       return {
         errors: sessionStorage.getItem(key) ?? "",
+        groupLabel: wrapper?.getAttribute("aria-label") ?? "",
+        groupRole: wrapper?.getAttribute("role") ?? "",
         rows: table?.querySelectorAll(":scope > tbody > tr").length ?? 0,
+        tableClass: table?.getAttribute("class") ?? "",
         text: table?.textContent ?? "",
       };
     }, errorKey);
 
     expect(result.errors).toBe("");
+    expect(result.groupRole).toBe("group");
+    expect(result.groupLabel).toBe("表格，可横向滚动");
     expect(result.rows).toBe(1);
+    expect(result.tableClass).toBe("my-0");
     expect(result.text).toContain("示例单元格");
   } finally {
     await client.posts.remove({ id: post.id });

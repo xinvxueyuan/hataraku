@@ -46,6 +46,7 @@ describe(rehypeTableRows, () => {
 
     const [tableNode] = result.children ?? [];
 
+    expect(tableNode?.name).toBe("ProseTable");
     expect(tableNode?.children?.map((child) => child.name)).toStrictEqual([
       "tbody",
     ]);
