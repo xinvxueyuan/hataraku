@@ -74,7 +74,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
 };
 
 const skipLinkClass =
-  "sr-only rounded-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:border focus:border-border focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:text-foreground focus:shadow-ba-control";
+  "sr-only rounded-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:border focus:border-border focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:text-foreground focus:shadow-ba-control focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
 
 const RootLayout = async ({ children }: { children: ReactNode }) => {
   const [requestHeaders, origin, site, profile] = await Promise.all([

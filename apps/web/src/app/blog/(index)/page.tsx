@@ -253,7 +253,7 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                       <Link
                         className={`${baFocusRing} rounded-sm ${
                           isLead
-                            ? "font-heading text-4xl leading-tight font-bold tracking-tight"
+                            ? "font-heading text-3xl leading-tight font-bold tracking-tight sm:text-4xl"
                             : "font-heading text-2xl leading-snug font-bold tracking-tight"
                         } hover:text-ring`}
                         href={contentPath("/blog", post)}

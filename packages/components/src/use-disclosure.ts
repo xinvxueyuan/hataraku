@@ -26,6 +26,7 @@ interface Disclosure {
 
 export const useDisclosure = (): Disclosure => {
   const detailsRef = useRef<HTMLDetailsElement>(null);
+  const frameRef = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
 
   const close = useCallback(() => {
@@ -83,6 +84,74 @@ export const useDisclosure = (): Disclosure => {
       event.currentTarget.querySelector<HTMLElement>("a[href]")?.focus();
     }
   }, []);
+
+  useEffect(() => {
+    let cleanup: (() => void) | undefined;
+
+    if (open) {
+      const details = detailsRef.current;
+
+      const syncPanel = () => {
+        if (details === null) {
+          return;
+        }
+
+        const summary = details.querySelector<HTMLElement>("summary");
+        const panel = details.querySelector<HTMLElement>(".disclosure-panel");
+
+        if (summary === null || panel === null) {
+          return;
+        }
+
+        panel.style.removeProperty("max-height");
+
+        const computed = Number(
+          getComputedStyle(panel).maxHeight.replace(/px$/u, "")
+        );
+
+        const available = Math.max(
+          0,
+          Math.floor(
+            window.innerHeight - summary.getBoundingClientRect().bottom - 16
+          )
+        );
+
+        if (!Number.isFinite(computed) || computed > available) {
+          panel.style.maxHeight = `${available}px`;
+        }
+      };
+
+      const schedule = () => {
+        if (frameRef.current !== null) {
+          return;
+        }
+
+        frameRef.current = window.requestAnimationFrame(() => {
+          frameRef.current = null;
+          syncPanel();
+        });
+      };
+
+      schedule();
+      window.addEventListener("resize", schedule, { passive: true });
+      window.addEventListener("scroll", schedule, { passive: true });
+
+      cleanup = () => {
+        if (frameRef.current !== null) {
+          window.cancelAnimationFrame(frameRef.current);
+          frameRef.current = null;
+        }
+
+        window.removeEventListener("resize", schedule);
+        window.removeEventListener("scroll", schedule);
+        details
+          ?.querySelector<HTMLElement>(".disclosure-panel")
+          ?.style.removeProperty("max-height");
+      };
+    }
+
+    return cleanup;
+  }, [open]);
 
   return { close, detailsRef, onToggle };
 };

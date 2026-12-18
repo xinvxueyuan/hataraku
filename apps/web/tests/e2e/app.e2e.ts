@@ -3890,3 +3890,58 @@ test("a raw HTML table hydrates without a browser-inserted tbody mismatch", asyn
     await client.posts.remove({ id: post.id });
   }
 });
+
+test("the mobile table of contents fits the viewport before scrolling", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const title = `目录高度 ${Date.now()}`;
+
+  const bodyMd = Array.from(
+    { length: 30 },
+    (_, index) => `## 目录项 ${String(index + 1)}\n\n短正文。`
+  ).join("\n\n");
+
+  const post = await client.posts.create({
+    bodyMd,
+    publishedAt: "2026-01-01",
+    status: "published",
+    title,
+  });
+
+  try {
+    await browser.setViewport({ height: 844, width: 390 });
+    await visit(browser, `/blog/${post.slug ?? String(post.id)}`);
+
+    await browser.locator('section[data-slot="post"] details summary').tap();
+    await expect(
+      screen.getByRole("navigation", { name: "本页目录（移动）" })
+    ).toBeVisible();
+
+    const panel = await browser.evaluate(() => {
+      const details = document.querySelector(
+        'section[data-slot="post"] details'
+      );
+
+      const element = details?.querySelector(".disclosure-panel");
+
+      if (!(element instanceof HTMLElement)) {
+        return null;
+      }
+
+      return {
+        bottom: element.getBoundingClientRect().bottom,
+        scrollY: window.scrollY,
+        viewport: window.innerHeight,
+      };
+    });
+
+    expect(panel?.scrollY).toBe(0);
+    expect(panel?.bottom ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(
+      panel?.viewport ?? 0
+    );
+  } finally {
+    await client.posts.remove({ id: post.id });
+  }
+});
