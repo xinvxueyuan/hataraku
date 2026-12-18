@@ -392,7 +392,7 @@ const PostPage = async ({ params }: PageProps) => {
           </div>
         )}
 
-        <ShareActions title={post.title} url={articleUrl} />
+        <ShareActions label="分享本文" title={post.title} url={articleUrl} />
         <RelatedPosts posts={related} />
         <AdjacentPosts adjacent={adjacent} />
       </article>

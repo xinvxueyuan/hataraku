@@ -18,9 +18,11 @@ const STATUS_LABELS = {
  * so the control never disappears between the server-rendered and hydrated trees.
  */
 export const ShareActions = ({
+  label = "分享本页",
   title,
   url,
 }: {
+  label?: string;
   title: string;
   url: string;
 }) => {
@@ -69,7 +71,7 @@ export const ShareActions = ({
       className="flex flex-wrap items-center gap-2 print:hidden"
       data-slot="share-actions"
     >
-      <span className="text-muted-foreground text-xs">分享本文</span>
+      <span className="text-muted-foreground text-xs">{label}</span>
       <Button
         data-action="copy-link"
         onClick={() => {

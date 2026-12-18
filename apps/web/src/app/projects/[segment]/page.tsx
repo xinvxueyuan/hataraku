@@ -197,7 +197,7 @@ const ProjectPage = async ({ params }: PageProps) => {
             {rendered.content}
           </div>
         )}
-        <ShareActions title={project.title} url={url} />
+        <ShareActions label="分享这个项目" title={project.title} url={url} />
       </article>
     </ContentFrame>
   );
