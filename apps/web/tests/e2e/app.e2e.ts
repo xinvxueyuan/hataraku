@@ -1585,6 +1585,13 @@ test("search includes the repository docs", async ({ browser, screen }) => {
 
   await expect(screen.getByRole("heading", { name: "文档" })).toBeVisible();
   await expect(screen.getByRole("link", { name: "发布与部署" })).toBeVisible();
+
+  await visit(browser, `/search?q=${encodeURIComponent("API 指南")}`);
+
+  await expect(screen.getByRole("heading", { name: "文档" })).toBeVisible();
+  await expect(
+    screen.getByRole("link", { name: "API 使用指南" })
+  ).toBeVisible();
 });
 
 test("search includes micro notes and projects", async ({

@@ -75,33 +75,56 @@ export const searchDocs = (
   query: string,
   limit = 6
 ): DocSearchHit[] => {
-  const needle = query.trim().toLowerCase();
+  const tokens = [
+    ...new Set(
+      query
+        .trim()
+        .split(/\s+/u)
+        .filter((token) => token !== "")
+    ),
+  ].map((token) => [token, new RegExp(escapeRegExp(token), "iu")] as const);
 
-  if (needle === "") {
+  if (tokens.length === 0) {
     return [];
   }
 
   const hits: DocSearchHit[] = [];
 
   for (const doc of docs) {
-    const title = doc.title.toLowerCase();
-    const description = doc.description?.toLowerCase() ?? "";
-    const body = plainBodyOf(doc);
-    const bodyMatch = new RegExp(escapeRegExp(needle), "iu").exec(body);
-    const bodyIndex = bodyMatch?.index ?? -1;
-    const inTitle = title.includes(needle);
-    const inDescription = description.includes(needle);
+    const { title } = doc;
+    const description = doc.description ?? "";
+    const bodyText = plainBodyOf(doc);
+    let score = 0;
+    let bodyIndex = -1;
+    let bodyMatchLength = 0;
+    let matched = true;
 
-    if (!inTitle && !inDescription && bodyIndex === -1) {
-      continue;
+    for (const [token, pattern] of tokens) {
+      const inTitle = pattern.test(title);
+      const inDescription = pattern.test(description);
+      const bodyMatch = pattern.exec(bodyText)?.index ?? -1;
+
+      if (!inTitle && !inDescription && bodyMatch === -1) {
+        matched = false;
+        break;
+      }
+
+      if (inTitle) {
+        score += 3;
+      } else if (inDescription) {
+        score += 2;
+      } else {
+        score += 1;
+      }
+
+      if (bodyMatch !== -1 && (bodyIndex === -1 || bodyMatch < bodyIndex)) {
+        bodyIndex = bodyMatch;
+        bodyMatchLength = token.length;
+      }
     }
 
-    let score = 1;
-
-    if (inTitle) {
-      score = 3;
-    } else if (inDescription) {
-      score = 2;
+    if (!matched) {
+      continue;
     }
 
     hits.push({
@@ -109,9 +132,9 @@ export const searchDocs = (
       score,
       slug: doc.slug,
       snippet:
-        bodyMatch === null
+        bodyIndex === -1
           ? undefined
-          : snippetAround(body, bodyIndex, bodyMatch[0].length),
+          : snippetAround(bodyText, bodyIndex, bodyMatchLength),
       title: doc.title,
     });
   }
