@@ -7,7 +7,7 @@ import { TableOfContents } from "@hataraku/components/table-of-contents";
 import { ArticleTocMobile } from "#src/components/article-toc.tsx";
 import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import type { BreadcrumbItem } from "#src/components/breadcrumbs.tsx";
-import { orderedDocs } from "#src/components/docs-nav.ts";
+import { docSectionOf, orderedDocs } from "#src/components/docs-nav.ts";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
@@ -81,11 +81,12 @@ const DocPage = async ({ params }: PageProps) => {
 
   const origin = await siteOrigin();
   const docUrl = absoluteUrl(origin, `/docs/${doc.slug}`);
+  const section = docSectionOf(doc);
 
   const breadcrumbs: readonly BreadcrumbItem[] = [
     { href: "/", label: "首页" },
     { href: "/docs", label: "文档" },
-    ...(doc.section === undefined ? [] : [{ label: doc.section }]),
+    ...(section === undefined ? [] : [{ label: section }]),
     { label: doc.title },
   ];
 
@@ -104,12 +105,12 @@ const DocPage = async ({ params }: PageProps) => {
         items: [
           { name: "首页", url: `${origin}/` },
           { name: "文档", url: `${origin}/docs` },
-          ...(doc.section === undefined
+          ...(section === undefined
             ? []
             : [
                 {
-                  name: doc.section,
-                  url: `${origin}/docs#${encodeURIComponent(doc.section)}`,
+                  name: section,
+                  url: `${origin}/docs#docs-section-${encodeURIComponent(section)}`,
                 },
               ]),
           { name: doc.title, url: docUrl },

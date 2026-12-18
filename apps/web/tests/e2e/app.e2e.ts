@@ -1884,14 +1884,14 @@ test("a doc's structured breadcrumb matches its visible trail", async ({
   expect(trail.visible).toEqual(["首页", "文档", "集成", "API 使用指南"]);
   expect(trail.jsonLd).toContain('"name":"集成"');
   expect(trail.jsonLd).toContain(
-    `"item":"${e2eBaseURL}/docs#%E9%9B%86%E6%88%90"`
+    `"item":"${e2eBaseURL}/docs#docs-section-%E9%9B%86%E6%88%90"`
   );
   expect(trail.jsonLd).toContain(`"item":"${e2eBaseURL}/docs/api"`);
 
   await visit(browser, "/docs");
 
   const sectionAnchor = await browser.evaluate(
-    () => document.querySelector("#集成") !== null
+    () => document.querySelector("#docs-section-集成") !== null
   );
 
   expect(sectionAnchor).toBe(true);

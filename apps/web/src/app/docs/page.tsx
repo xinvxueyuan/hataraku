@@ -62,7 +62,11 @@ const DocsPage = async () => {
 
       <div className="flex flex-col gap-8" data-slot="docs-list">
         {groups.map(([section, items]) => (
-          <section className="flex flex-col gap-3" id={section} key={section}>
+          <section
+            className="flex scroll-mt-32 flex-col gap-3 lg:scroll-mt-20"
+            id={`docs-section-${section}`}
+            key={section}
+          >
             <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
               {section}
             </h2>

@@ -16,6 +16,15 @@ export interface DocLink {
 
 const DEFAULT_SECTION = "入门";
 
+/** A blank section is the same as an omitted one; grouping, breadcrumbs and JSON-LD share this. */
+export const docSectionOf = (
+  doc: Pick<DocLink, "section">
+): string | undefined => {
+  const section = doc.section?.trim();
+
+  return section === undefined || section === "" ? undefined : section;
+};
+
 const ordered = (docs: readonly DocLink[]): DocLink[] =>
   docs.toSorted(
     (left, right) =>
@@ -31,7 +40,7 @@ export const docsBySection = (
   const groups = new Map<string, DocLink[]>();
 
   for (const doc of ordered(docs)) {
-    const section = doc.section ?? DEFAULT_SECTION;
+    const section = docSectionOf(doc) ?? DEFAULT_SECTION;
     const items = groups.get(section) ?? [];
     items.push(doc);
     groups.set(section, items);
