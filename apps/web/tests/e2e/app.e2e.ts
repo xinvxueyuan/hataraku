@@ -246,6 +246,7 @@ test("discovery assets carry explicit cache policy", async () => {
     "/icon.svg",
     "/icons/icon-192.png",
     "/icons/icon-512.png",
+    "/icons/icon-maskable-512.png",
     "/apple-icon.png",
   ];
 
@@ -965,7 +966,8 @@ test("the web app manifest names the site and its icon", async () => {
   expect({
     maskable: manifest.icons.some(
       (icon) =>
-        icon.purpose === "maskable" && icon.src === "/icons/icon-512.png"
+        icon.purpose === "maskable" &&
+        icon.src === "/icons/icon-maskable-512.png"
     ),
     png: manifest.icons.some(
       (icon) => icon.purpose === "any" && icon.src === "/icons/icon-512.png"
