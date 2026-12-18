@@ -31,7 +31,7 @@ export const ToolboxHubCard = ({
     <span className="font-heading group-hover:text-ring text-2xl font-bold tracking-tight">
       {label}
     </span>
-    <span className="text-muted-foreground max-w-prose text-sm leading-relaxed">
+    <span className="text-muted-foreground max-w-measure text-sm leading-relaxed">
       {description}
     </span>
     <span className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:justify-end">

@@ -184,7 +184,7 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
           <p className="font-heading text-3xl font-bold tracking-tight">
             {result.total === 0 ? "项目还在整理中" : "这一页没有项目了"}
           </p>
-          <p className="text-muted-foreground max-w-prose leading-relaxed">
+          <p className="text-muted-foreground max-w-measure leading-relaxed">
             {result.total === 0 ? (
               <>
                 公开项目整理好后会出现在这里。现在可以先读最近{" "}

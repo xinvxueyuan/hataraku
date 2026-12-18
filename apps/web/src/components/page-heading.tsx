@@ -14,7 +14,7 @@ export const PageHeading = ({
       {title}
     </h1>
     <div className="flex min-w-0 flex-col gap-3 md:items-end md:text-right">
-      <p className="text-muted-foreground max-w-prose leading-relaxed">
+      <p className="text-muted-foreground max-w-measure leading-relaxed">
         {description}
       </p>
       {aside}
