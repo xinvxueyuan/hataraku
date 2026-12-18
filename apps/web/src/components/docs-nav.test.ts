@@ -17,6 +17,15 @@ describe(docSectionAnchor, () => {
       "docs-section-Advanced-Usage"
     );
     expect(docSectionAnchor(" 集成 ")).toBe("docs-section-集成");
+    expect(docSectionAnchor("  Advanced \t\n Usage  ")).toBe(
+      "docs-section-Advanced-Usage"
+    );
+    expect(docSectionAnchor("A\u3000B")).toBe("docs-section-A-B");
+  });
+
+  it("falls back to the default group for blank input", () => {
+    expect(docSectionAnchor("")).toBe("docs-section-入门");
+    expect(docSectionAnchor("   ")).toBe("docs-section-入门");
   });
 });
 

@@ -26,8 +26,11 @@ export const docSectionOf = (
 };
 
 /** Anchor id for a docs index section; whitespace would break an HTML id and fragment target. */
-export const docSectionAnchor = (section: string): string =>
-  `docs-section-${section.trim().replaceAll(/\s+/gu, "-")}`;
+export const docSectionAnchor = (section: string): string => {
+  const slug = section.trim().replaceAll(/\s+/gu, "-");
+
+  return `docs-section-${slug === "" ? DEFAULT_SECTION : slug}`;
+};
 
 const ordered = (docs: readonly DocLink[]): DocLink[] =>
   docs.toSorted(
