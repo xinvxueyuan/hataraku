@@ -22,13 +22,12 @@ interface ErrorBoundaryProps {
  * key its server log line carries — so the digest is shown verbatim in small type, and the message
  * (which a reader cannot act on) is left out.
  *
- * `error` is `unknown` on purpose: a value thrown in a client component arrives as-is, while one
- * forwarded from a server component arrives as an `Error`. Reading `digest` therefore starts from a
- * narrowing check instead of trusting the type.
+ * Next types `error` as an Error, but a client component can throw any value; the optional chain
+ * keeps reading the digest from crashing the boundary a second time.
  */
 
 const ErrorBoundary = ({ error, reset, retry }: ErrorBoundaryProps) => {
-  const digest = error.digest ?? null;
+  const digest = error?.digest ?? null;
 
   const recover = retry ?? reset;
 
