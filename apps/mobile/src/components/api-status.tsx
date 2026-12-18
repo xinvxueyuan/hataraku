@@ -11,7 +11,7 @@ const StatusPill = ({ label, state }: { label: string; state: ApiState }) => {
     return (
       <View
         accessibilityLabel={label}
-        className="border-border bg-background flex-row items-center gap-1.5 self-start rounded-full border px-2.5 py-1"
+        className="border-border bg-card flex-row items-center gap-1.5 self-start rounded-full border px-2.5 py-1"
       >
         <View className="bg-muted-foreground size-1.5 rounded-full" />
         <Text className="text-muted-foreground text-xs">{label}</Text>
@@ -23,7 +23,7 @@ const StatusPill = ({ label, state }: { label: string; state: ApiState }) => {
     return (
       <View
         accessibilityLabel={label}
-        className="border-border bg-background flex-row items-center gap-1.5 self-start rounded-full border px-2.5 py-1"
+        className="border-border bg-card flex-row items-center gap-1.5 self-start rounded-full border px-2.5 py-1"
       >
         <View className="bg-success size-1.5 rounded-full" />
         <Text className="text-foreground text-xs">{label}</Text>
@@ -34,7 +34,7 @@ const StatusPill = ({ label, state }: { label: string; state: ApiState }) => {
   return (
     <View
       accessibilityLabel={label}
-      className="border-border bg-background flex-row items-center gap-1.5 self-start rounded-full border px-2.5 py-1"
+      className="border-border bg-card flex-row items-center gap-1.5 self-start rounded-full border px-2.5 py-1"
     >
       <View className="bg-destructive size-1.5 rounded-full" />
       <Text className="text-destructive text-xs">{label}</Text>

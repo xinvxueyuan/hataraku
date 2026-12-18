@@ -65,22 +65,29 @@ export const PortalMenu = ({
           className="flex-1"
           onPress={onClose}
         />
-        <View className="bg-background border-border max-h-[86%] rounded-t-3xl border-t px-5 pt-5">
+        <View className="bg-card border-border max-h-[86%] rounded-t-3xl border border-b-0 px-5 pt-5">
           <View className="flex-row items-center justify-between">
-            <Text
-              accessibilityRole="header"
-              className="text-foreground text-xl font-semibold tracking-tight"
-            >
-              浏览夜行栈
-            </Text>
+            <View className="gap-1.5">
+              <Text
+                accessibilityRole="header"
+                className="text-foreground text-xl font-bold tracking-tight"
+              >
+                浏览夜行栈
+              </Text>
+              <View
+                accessibilityElementsHidden
+                className="bg-highlight h-1 w-14 rounded-full"
+                importantForAccessibility="no-hide-descendants"
+              />
+            </View>
             <Pressable
               accessibilityLabel="关闭菜单"
               accessibilityRole="button"
-              className="size-11 items-center justify-center rounded-full active:opacity-60"
+              className="border-border bg-card active:bg-muted size-11 items-center justify-center rounded-full border active:opacity-80"
               hitSlop={4}
               onPress={onClose}
             >
-              <X className="text-muted-foreground" size={20} />
+              <X className="text-foreground" size={20} />
             </Pressable>
           </View>
           <ScrollView
@@ -93,24 +100,25 @@ export const PortalMenu = ({
                 <Text className="text-muted-foreground text-xs font-semibold tracking-widest">
                   {group.title}
                 </Text>
-                <View className="border-border flex-row flex-wrap border-t">
+                <View className="flex-row flex-wrap">
                   {group.links.map((link) => (
-                    <Pressable
-                      accessibilityRole="link"
-                      className="border-border min-h-11 w-1/2 flex-row items-center justify-between gap-2 border-b pr-3 active:opacity-60"
-                      key={link.href}
-                      onPress={() => {
-                        follow(link.href);
-                      }}
-                    >
-                      <Text className="text-foreground text-sm">
-                        {link.label}
-                      </Text>
-                      <ChevronRight
-                        className="text-muted-foreground"
-                        size={14}
-                      />
-                    </Pressable>
+                    <View className="w-1/2 p-1" key={link.href}>
+                      <Pressable
+                        accessibilityRole="link"
+                        className="border-border bg-card active:bg-muted min-h-11 flex-row items-center justify-between gap-2 rounded-xl border px-3 py-2 active:opacity-90"
+                        onPress={() => {
+                          follow(link.href);
+                        }}
+                      >
+                        <Text className="text-foreground text-sm font-medium">
+                          {link.label}
+                        </Text>
+                        <ChevronRight
+                          className="text-muted-foreground"
+                          size={14}
+                        />
+                      </Pressable>
+                    </View>
                   ))}
                 </View>
               </View>
@@ -125,20 +133,22 @@ export const PortalMenu = ({
                   <UserMenu onSignedOut={onClose} />
                   <Pressable
                     accessibilityRole="link"
-                    className="border-border min-h-11 flex-row items-center gap-2 rounded-lg border px-3 active:opacity-60"
+                    className="border-border bg-card active:bg-muted min-h-11 flex-row items-center gap-2 rounded-xl border px-3 active:opacity-90"
                     onPress={() => {
                       onClose();
                       router.push("/todos");
                     }}
                   >
-                    <ListChecks className="text-primary" size={18} />
-                    <Text className="text-foreground text-sm">待办事项</Text>
+                    <ListChecks className="text-ring" size={18} />
+                    <Text className="text-foreground text-sm font-semibold">
+                      待办事项
+                    </Text>
                   </Pressable>
                 </View>
               ) : (
                 <Pressable
                   accessibilityRole="button"
-                  className="bg-primary min-h-11 flex-row items-center justify-center rounded-lg px-4 active:opacity-80"
+                  className="border-primary bg-primary min-h-11 flex-row items-center justify-center rounded-xl border px-4 active:opacity-80"
                   onPress={() => {
                     onClose();
                     router.push("/login");

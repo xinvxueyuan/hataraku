@@ -39,7 +39,7 @@ export const UserMenu = ({ onSignedOut }: { onSignedOut?: () => void }) => {
       <Pressable
         accessibilityLabel="退出登录"
         accessibilityRole="button"
-        className="size-11 items-center justify-center rounded-full active:opacity-60"
+        className="border-border bg-card active:bg-muted size-11 items-center justify-center rounded-full border active:opacity-80"
         disabled={signOut.isPending}
         hitSlop={8}
         onPress={() => {

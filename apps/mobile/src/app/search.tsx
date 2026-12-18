@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Keyboard, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AccentBar, Chip } from "#src/components/ui/ba.tsx";
 import { Button } from "#src/components/ui/button.tsx";
 import { Input } from "#src/components/ui/input.tsx";
 import { Text } from "#src/components/ui/text.tsx";
@@ -29,16 +30,17 @@ const SearchHitRow = ({ hit }: { hit: SearchHit }) => {
   return (
     <Pressable
       accessibilityRole="link"
-      className="border-border flex-row items-start gap-3 border-b py-4 active:opacity-70"
+      className="border-border bg-card active:bg-muted flex-row items-stretch gap-3 rounded-xl border p-4 active:opacity-90"
       onPress={() => {
         openHit(hit);
       }}
     >
+      <AccentBar />
       <View className="min-w-0 flex-1 gap-1.5">
-        <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
-          <Text className="text-primary text-xs font-semibold">
+        <View className="flex-row flex-wrap items-center gap-2">
+          <Chip className="py-0.5" textClassName="text-xs">
             {SEARCH_KIND_LABELS[hit.kind]}
-          </Text>
+          </Chip>
           {date === null ? null : (
             <Text className="text-muted-foreground text-xs">{date}</Text>
           )}
@@ -49,7 +51,7 @@ const SearchHitRow = ({ hit }: { hit: SearchHit }) => {
             </Text>
           )}
         </View>
-        <Text className="text-foreground text-xl leading-snug font-semibold tracking-tight">
+        <Text className="text-foreground text-xl leading-snug font-bold tracking-tight">
           {hit.title}
         </Text>
         {hit.description === null || hit.description === undefined ? null : (
@@ -113,26 +115,32 @@ const Search = () => {
   const renderResults = () => {
     if (submitted === "") {
       return (
-        <Text className="text-muted-foreground text-sm leading-6">
-          输入关键词，搜索文章、微言、项目与工具箱。
-        </Text>
+        <View className="border-border bg-card rounded-2xl border p-4">
+          <Text className="text-muted-foreground text-sm leading-6">
+            输入关键词，搜索文章、微言、项目与工具箱。
+          </Text>
+        </View>
       );
     }
 
     if (result.isPending) {
-      return <Text className="text-muted-foreground text-sm">正在搜索…</Text>;
+      return (
+        <View className="border-border bg-card rounded-2xl border p-4">
+          <Text className="text-muted-foreground text-sm">正在搜索…</Text>
+        </View>
+      );
     }
 
     if (result.isError) {
       return (
-        <View className="gap-3">
+        <View className="border-border bg-card gap-3 rounded-2xl border p-4">
           <Text className="text-destructive text-sm">
             搜索暂时不可用，请稍后再试。
           </Text>
           <Button
-            className="h-10 self-start rounded-lg px-4"
+            className="h-11 self-start rounded-xl px-4"
             label="重试"
-            labelClassName="text-sm font-medium"
+            labelClassName="text-sm font-semibold"
             onPress={() => {
               void result.refetch();
             }}
@@ -144,9 +152,11 @@ const Search = () => {
 
     if (hits.length === 0) {
       return (
-        <Text className="text-muted-foreground text-sm leading-6">
-          {`没有找到与「${submitted}」匹配的内容。`}
-        </Text>
+        <View className="border-border bg-card rounded-2xl border p-4">
+          <Text className="text-muted-foreground text-sm leading-6">
+            {`没有找到与「${submitted}」匹配的内容。`}
+          </Text>
+        </View>
       );
     }
 
@@ -155,20 +165,20 @@ const Search = () => {
         <Text className="text-muted-foreground text-sm">
           找到 {result.data?.total ?? hits.length} 条结果
         </Text>
-        <View className="border-border border-t">
+        <View className="gap-3">
           {hits.map((hit) => (
             <SearchHitRow hit={hit} key={`${hit.kind}-${hit.id}`} />
           ))}
         </View>
         {(result.data?.total ?? 0) > hits.length ? (
           <Button
-            className="h-11 self-start rounded-lg px-4"
+            className="h-11 self-start rounded-xl px-4"
             label="在网页中查看全部结果"
-            labelClassName="text-sm font-medium"
+            labelClassName="text-sm font-semibold"
             onPress={() => {
               void openPortalUrl(searchPortalUrl(apiUrl, submitted));
             }}
-            variant="outline"
+            variant="secondary"
           />
         ) : null}
       </View>
@@ -180,22 +190,29 @@ const Search = () => {
       className="bg-background flex-1"
       edges={["top", "right", "bottom", "left"]}
     >
-      <View className="border-border flex-row items-center gap-1 border-b px-2 py-2">
+      <View className="border-border bg-card flex-row items-center gap-2 border-b px-2 py-2">
         <Pressable
           accessibilityLabel="返回"
           accessibilityRole="button"
-          className="size-11 items-center justify-center rounded-full active:opacity-60"
+          className="border-border bg-card active:bg-muted size-11 items-center justify-center rounded-full border active:opacity-80"
           hitSlop={4}
           onPress={goBack}
         >
           <ChevronLeft className="text-foreground" size={22} />
         </Pressable>
-        <Text
-          accessibilityRole="header"
-          className="text-foreground text-lg font-semibold tracking-tight"
-        >
-          搜索
-        </Text>
+        <View className="gap-1">
+          <Text
+            accessibilityRole="header"
+            className="text-foreground text-xl font-bold tracking-tight"
+          >
+            搜索
+          </Text>
+          <View
+            accessibilityElementsHidden
+            className="bg-highlight h-1 w-10 rounded-full"
+            importantForAccessibility="no-hide-descendants"
+          />
+        </View>
       </View>
       <ScrollView
         className="bg-background flex-1"
@@ -204,13 +221,13 @@ const Search = () => {
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-2xl gap-6 self-center px-4">
-          <View className="flex-row items-center gap-2">
+          <View className="border-border bg-card flex-row items-center gap-2 rounded-2xl border p-2">
             <Input
               accessibilityLabel="搜索关键词"
               autoCapitalize="none"
               autoCorrect={false}
               autoFocus={initialQuery === ""}
-              className="h-11 flex-1 rounded-lg px-3.5 text-sm"
+              className="h-11 flex-1 border-0 bg-transparent px-3 text-sm"
               onChangeText={setQuery}
               onSubmitEditing={submitSearch}
               placeholder="输入关键词"
@@ -218,11 +235,11 @@ const Search = () => {
               value={query}
             />
             <Button
-              className="h-11 rounded-lg px-4"
+              className="h-11 rounded-xl px-4"
               label="搜索"
-              labelClassName="text-sm font-medium"
+              labelClassName="text-sm font-semibold"
               onPress={submitSearch}
-              variant="outline"
+              variant="secondary"
             />
           </View>
 
