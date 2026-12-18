@@ -30,6 +30,12 @@ const reload = async (browser: Browser) => {
   await visit(browser, await browser.url());
 };
 
+const fetchHtml = async (path: string): Promise<string> => {
+  const response = await fetch(`${e2eBaseURL}${path}`);
+
+  return await response.text();
+};
+
 const signUpThroughUi = async (browser: Browser, screen: Screen) => {
   await visit(browser, "/login");
   await screen.getByRole("button", { name: "没有账号？注册" }).tap();
@@ -2421,10 +2427,10 @@ test("an owner adds a tool that appears on the toolbox shelf", async ({
   await expect(screen.getByText(name)).toBeVisible();
   await expect(screen.getByText("工具说明")).toBeVisible();
 
-  const shelfResponse = await fetch(`${e2eBaseURL}/toolbox/tools`);
-  const shelf = await shelfResponse.text();
-  const sitemapResponse = await fetch(`${e2eBaseURL}/sitemap.xml`);
-  const sitemap = await sitemapResponse.text();
+  const [shelf, sitemap] = await Promise.all([
+    fetchHtml("/toolbox/tools"),
+    fetchHtml("/sitemap.xml"),
+  ]);
 
   expect(shelf).not.toMatch(/name="robots" content="[^"]*noindex/u);
   expect(sitemap).toContain(`${e2eBaseURL}/toolbox/tools`);
@@ -2452,9 +2458,12 @@ test("an owner adds a device that appears on the device shelf", async ({
   await expect(screen.getByText("设备说明")).toBeVisible();
   await expect(screen.getByText("M4 Pro")).toBeVisible();
 
-  const sitemapResponse = await fetch(`${e2eBaseURL}/sitemap.xml`);
-  const sitemap = await sitemapResponse.text();
+  const [shelf, sitemap] = await Promise.all([
+    fetchHtml("/toolbox/devices"),
+    fetchHtml("/sitemap.xml"),
+  ]);
 
+  expect(shelf).not.toMatch(/name="robots" content="[^"]*noindex/u);
   expect(sitemap).toContain(`${e2eBaseURL}/toolbox/devices`);
 });
 
@@ -2476,9 +2485,12 @@ test("an owner adds a skill that appears on the skills shelf", async ({
   await expect(screen.getByText(name)).toBeVisible();
   await expect(screen.getByText("熟练")).toBeVisible();
 
-  const sitemapResponse = await fetch(`${e2eBaseURL}/sitemap.xml`);
-  const sitemap = await sitemapResponse.text();
+  const [shelf, sitemap] = await Promise.all([
+    fetchHtml("/toolbox/skills"),
+    fetchHtml("/sitemap.xml"),
+  ]);
 
+  expect(shelf).not.toMatch(/name="robots" content="[^"]*noindex/u);
   expect(sitemap).toContain(`${e2eBaseURL}/toolbox/skills`);
 });
 
@@ -2523,9 +2535,12 @@ test("an owner adds a friend that appears on the friends shelf", async ({
   await expect(screen.getByText(name)).toBeVisible();
   await expect(screen.getByText("友链说明")).toBeVisible();
 
-  const sitemapResponse = await fetch(`${e2eBaseURL}/sitemap.xml`);
-  const sitemap = await sitemapResponse.text();
+  const [shelf, sitemap] = await Promise.all([
+    fetchHtml("/toolbox/friends"),
+    fetchHtml("/sitemap.xml"),
+  ]);
 
+  expect(shelf).not.toMatch(/name="robots" content="[^"]*noindex/u);
   expect(sitemap).toContain(`${e2eBaseURL}/toolbox/friends`);
 });
 

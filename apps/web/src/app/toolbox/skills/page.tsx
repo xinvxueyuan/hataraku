@@ -7,6 +7,7 @@ import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { ToolboxSection } from "#src/components/toolbox-section.tsx";
 import { skillCategoryLabel } from "#src/lib/content-labels.ts";
+import { withEmptySectionRobots } from "#src/lib/empty-section-metadata.ts";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
 import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -19,18 +20,17 @@ import { serverCall } from "#src/server/query.ts";
  */
 
 export const generateMetadata = async () => {
-  const [metadata, skills] = await Promise.all([
-    pageMetadata({
-      description: "按分类整理的技术栈与熟练度。",
-      path: "/toolbox/skills",
-      title: "技能",
-    }),
-    serverCall.content.skills.list(),
-  ]);
+  const metadata = await pageMetadata({
+    description: "按分类整理的技术栈与熟练度。",
+    path: "/toolbox/skills",
+    title: "技能",
+  });
 
-  return skills.length === 0
-    ? { ...metadata, robots: { follow: true, index: false } }
-    : metadata;
+  return await withEmptySectionRobots(metadata, async () => {
+    const skills = await serverCall.content.skills.list();
+
+    return skills.length;
+  });
 };
 
 const SKILL_STEPS = [1, 2, 3, 4, 5];

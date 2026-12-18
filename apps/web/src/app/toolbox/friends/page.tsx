@@ -9,6 +9,7 @@ import { pageMetadata } from "#src/components/page-metadata.ts";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { ToolboxSection } from "#src/components/toolbox-section.tsx";
+import { withEmptySectionRobots } from "#src/lib/empty-section-metadata.ts";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
 import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -21,18 +22,17 @@ import { serverCall } from "#src/server/query.ts";
  */
 
 export const generateMetadata = async () => {
-  const [metadata, friends] = await Promise.all([
-    pageMetadata({
-      description: "常读的站点与写字的人。",
-      path: "/toolbox/friends",
-      title: "友链",
-    }),
-    serverCall.content.friends.list(),
-  ]);
+  const metadata = await pageMetadata({
+    description: "常读的站点与写字的人。",
+    path: "/toolbox/friends",
+    title: "友链",
+  });
 
-  return friends.length === 0
-    ? { ...metadata, robots: { follow: true, index: false } }
-    : metadata;
+  return await withEmptySectionRobots(metadata, async () => {
+    const friends = await serverCall.content.friends.list();
+
+    return friends.length;
+  });
 };
 
 type Friend = Awaited<

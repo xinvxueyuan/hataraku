@@ -10,6 +10,7 @@ import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { ToolboxSection } from "#src/components/toolbox-section.tsx";
 import { toolCategoryLabel } from "#src/lib/content-labels.ts";
+import { withEmptySectionRobots } from "#src/lib/empty-section-metadata.ts";
 import { readPage } from "#src/lib/search-params.ts";
 import type { SearchParam } from "#src/lib/search-params.ts";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
@@ -24,18 +25,17 @@ import { serverCall } from "#src/server/query.ts";
  */
 
 export const generateMetadata = async () => {
-  const [metadata, tools] = await Promise.all([
-    pageMetadata({
-      description: "日常使用的软件、终端与编辑器。",
-      path: "/toolbox/tools",
-      title: "工具",
-    }),
-    serverCall.content.tools.list({ page: 1, pageSize: 1 }),
-  ]);
+  const metadata = await pageMetadata({
+    description: "日常使用的软件、终端与编辑器。",
+    path: "/toolbox/tools",
+    title: "工具",
+  });
 
-  return tools.total === 0
-    ? { ...metadata, robots: { follow: true, index: false } }
-    : metadata;
+  return await withEmptySectionRobots(metadata, async () => {
+    const tools = await serverCall.content.tools.list({ page: 1, pageSize: 1 });
+
+    return tools.total;
+  });
 };
 
 const PAGE_SIZE = 12;
