@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
+import { BaClickPulse } from "#src/components/ba-click-pulse.tsx";
 import { GlobalSearchShortcut } from "#src/components/global-search-shortcut.tsx";
 import { Header } from "#src/components/header.tsx";
 import { Providers } from "#src/components/providers.tsx";
@@ -108,6 +109,7 @@ const RootLayout = async ({ children }: { children: ReactNode }) => {
         <JsonLd data={siteGraph} />
         <Providers nonce={nonce}>
           <GlobalSearchShortcut />
+          <BaClickPulse />
           <div className="flex min-h-svh flex-col">
             <a className={skipLinkClass} href="#content">
               跳到正文

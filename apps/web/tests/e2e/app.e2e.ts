@@ -3945,3 +3945,153 @@ test("the mobile table of contents fits the viewport before scrolling", async ({
     await client.posts.remove({ id: post.id });
   }
 });
+
+test("a mouse press pulses on interactive controls only", async ({
+  browser,
+  screen,
+}) => {
+  await visit(browser, "/");
+
+  const pulseResult = await browser.evaluate(() => {
+    const control = document.querySelector('[data-slot="module-tile"]');
+
+    if (!(control instanceof HTMLElement)) {
+      return null;
+    }
+
+    const rect = control.getBoundingClientRect();
+
+    control.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        pointerType: "mouse",
+      })
+    );
+
+    const pulse = document.querySelector(".ba-click-pulse");
+
+    if (!(pulse instanceof HTMLElement)) {
+      return null;
+    }
+
+    const ring = pulse.querySelector(".ba-click-pulse-ring");
+    const styles = getComputedStyle(pulse);
+
+    return {
+      ariaHidden: pulse.getAttribute("aria-hidden"),
+      pointerEvents: styles.pointerEvents,
+      position: styles.position,
+      ringAnimation:
+        ring instanceof HTMLElement
+          ? getComputedStyle(ring).animationName
+          : null,
+    };
+  });
+
+  expect(pulseResult).toEqual({
+    ariaHidden: "true",
+    pointerEvents: "none",
+    position: "fixed",
+    ringAnimation: "ba-click-pulse-ring",
+  });
+  await expect(browser.locator(".ba-click-pulse")).toHaveCount(0);
+
+  const nonInteractiveCount = await browser.evaluate(() => {
+    const text = document.querySelector('[data-slot="portal-hero"] p');
+
+    if (
+      !(text instanceof HTMLElement) ||
+      text.closest('button, a[href], summary, [role="button"]') !== null
+    ) {
+      return null;
+    }
+
+    const rect = text.getBoundingClientRect();
+
+    text.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        pointerType: "mouse",
+      })
+    );
+
+    return document.querySelectorAll(".ba-click-pulse").length;
+  });
+
+  expect(nonInteractiveCount).toBe(0);
+
+  await visit(browser, "/albums/e2e-album");
+  await screen.getByRole("button", { name: "查看照片：第一张" }).tap();
+  await expect(screen.getByRole("dialog", { name: "E2E 相册" })).toBeVisible();
+
+  const dialogPulse = await browser.evaluate(() => {
+    const dialog = document.querySelector("dialog[open]");
+
+    const next = dialog?.querySelector<HTMLElement>(
+      'button[aria-label="下一张照片"]'
+    );
+
+    if (!(dialog instanceof HTMLElement) || !(next instanceof HTMLElement)) {
+      return null;
+    }
+
+    const rect = next.getBoundingClientRect();
+
+    next.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        pointerType: "mouse",
+      })
+    );
+
+    const pulse = dialog.querySelector(".ba-click-pulse");
+
+    return {
+      insideDialog: pulse !== null,
+      parentIsDialog: pulse?.parentElement === dialog,
+    };
+  });
+
+  expect(dialogPulse).toEqual({ insideDialog: true, parentIsDialog: true });
+  await browser.keyboard.press("Escape");
+  await visit(browser, "/");
+
+  await browser.emulateMedia({ reducedMotion: "reduce" });
+
+  try {
+    const reducedMotionCount = await browser.evaluate(() => {
+      const control = document.querySelector('[data-slot="module-tile"]');
+
+      if (!(control instanceof HTMLElement)) {
+        return null;
+      }
+
+      const rect = control.getBoundingClientRect();
+
+      control.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          button: 0,
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+          pointerType: "mouse",
+        })
+      );
+
+      return document.querySelectorAll(".ba-click-pulse").length;
+    });
+
+    expect(reducedMotionCount).toBe(0);
+  } finally {
+    await browser.emulateMedia({ reducedMotion: "no-preference" });
+  }
+});
