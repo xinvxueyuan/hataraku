@@ -27,6 +27,15 @@ describe(publicCors, () => {
     expect(head.headers.get("access-control-allow-origin")).toBe("*");
   });
 
+  it("keeps the health probe uncached while granting read CORS", async () => {
+    const response = await createApp().request("/api/health", {
+      headers: { origin },
+    });
+
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+
   it("answers a read preflight with the read-only method list", async () => {
     const response = await createApp().request("/api/health", {
       headers: {

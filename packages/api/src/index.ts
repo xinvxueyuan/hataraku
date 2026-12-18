@@ -30,6 +30,7 @@ export type {
 } from "#src/tokens.ts";
 
 export {
+  isNoStorePublicApiPath,
   isPublicApiPath,
   isPublicApiProcedure,
   PUBLIC_API_ROUTES,

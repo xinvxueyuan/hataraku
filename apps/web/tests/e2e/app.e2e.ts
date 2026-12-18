@@ -450,13 +450,20 @@ test("the standalone API mirrors the public CORS contract", async () => {
 test("non-public API and RPC responses are not cacheable", async () => {
   const api = await fetch(`${e2eBaseURL}/api/does-not-exist`);
   const rpc = await fetch(`${e2eBaseURL}/rpc/does-not-exist`);
+  const health = await fetch(`${e2eBaseURL}/api/health`);
 
-  await Promise.all([api.arrayBuffer(), rpc.arrayBuffer()]);
+  await Promise.all([
+    api.arrayBuffer(),
+    rpc.arrayBuffer(),
+    health.arrayBuffer(),
+  ]);
 
   expect(api.status).toBe(404);
   expect(api.headers.get("cache-control")).toBe("no-store");
   expect(rpc.status).toBe(404);
   expect(rpc.headers.get("cache-control")).toBe("no-store");
+  expect(health.status).toBe(200);
+  expect(health.headers.get("cache-control")).toBe("no-store");
 });
 
 test("auth pages are not indexable", async () => {

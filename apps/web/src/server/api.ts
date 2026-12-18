@@ -9,6 +9,7 @@ import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 
 import {
   appRouter,
+  isNoStorePublicApiPath,
   isPublicApiProcedure,
   PUBLIC_API_TAGS,
   publicApiCorsHeaders,
@@ -406,5 +407,14 @@ export const handleApiRequest = async (
 
   const cors = publicApiCorsHeaders(request.method, relativePath);
 
-  return cors === null ? noStore(response) : withHeaders(response, cors);
+  if (cors === null) {
+    return noStore(response);
+  }
+
+  return withHeaders(
+    response,
+    isNoStorePublicApiPath(relativePath)
+      ? { ...cors, "cache-control": "no-store" }
+      : cors
+  );
 };
