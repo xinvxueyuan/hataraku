@@ -3480,8 +3480,18 @@ test("standalone public text actions keep the 24px target floor", async ({
   let diaryId: string | undefined;
   let projectId: string | undefined;
   let friendId: string | undefined;
+  let postId: number | undefined;
 
   try {
+    const post = await client.posts.create({
+      bodyMd: "触控目标文章正文",
+      publishedAt: "2026-01-01",
+      status: "published",
+      title: `触控文章 ${stamp}`,
+    });
+
+    postId = post.id;
+
     const diary = await client.media.diary.create({
       content: "触控目标日记正文",
       date: "2026-01-01",
@@ -3524,6 +3534,13 @@ test("standalone public text actions keep the 24px target floor", async ({
         selector: '[data-slot="project-detail"] a[target="_blank"]',
       },
       { path: "/toolbox/friends", selector: 'a[target="_blank"]' },
+      {
+        path: "/toolbox/tools",
+        selector: '[data-slot="toolbox-section"] header nav a',
+      },
+      { path: "/blog/archive", selector: "main article h4 a" },
+      { path: "/blog/archive", selector: "main footer a" },
+      { path: "/blog/taxonomy", selector: "main footer a" },
     ];
 
     const failures: { heights: number[]; path: string; selector: string }[] =
@@ -3559,6 +3576,7 @@ test("standalone public text actions keep the 24px target floor", async ({
       ...(friendId === undefined
         ? []
         : [client.content.friends.remove({ id: friendId })]),
+      ...(postId === undefined ? [] : [client.posts.remove({ id: postId })]),
     ]);
   }
 });

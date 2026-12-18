@@ -154,9 +154,6 @@ const groupByMonth = (posts: ArchivePost[]) => {
   };
 };
 
-const focusRing =
-  "rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
-
 const ArchiveEntry = ({
   categoryName,
   post,
@@ -180,7 +177,7 @@ const ArchiveEntry = ({
       <div className="flex min-w-0 flex-col gap-1">
         <h4 className="text-base leading-snug font-medium">
           <Link
-            className={`${focusRing} hover:underline`}
+            className={`${compactLink} hover:underline`}
             href={contentPath("/blog", post)}
           >
             {post.title}
@@ -259,11 +256,11 @@ const ArchivePage = async () => {
       {total === 0 ? (
         <p className="text-muted-foreground max-w-2xl border-y py-10 leading-relaxed">
           还没有可归档的文章。发布第一篇后，它会按月份出现在这里——先去{" "}
-          <Link className={`${focusRing} underline`} href="/blog">
+          <Link className={`${compactLink} underline`} href="/blog">
             写作
           </Link>{" "}
           看看，或者回到{" "}
-          <Link className={`${focusRing} underline`} href="/">
+          <Link className={`${compactLink} underline`} href="/">
             首页
           </Link>
           。
@@ -368,11 +365,11 @@ const ArchivePage = async () => {
 
       <footer className="text-muted-foreground border-t pt-4 text-sm">
         换个角度看：按{" "}
-        <Link className={`${focusRing} underline`} href="/blog/taxonomy">
+        <Link className={`${compactLink} underline`} href="/blog/taxonomy">
           分类与标签
         </Link>{" "}
         浏览，或者去{" "}
-        <Link className={`${focusRing} underline`} href="/albums">
+        <Link className={`${compactLink} underline`} href="/albums">
           相册
         </Link>
         。

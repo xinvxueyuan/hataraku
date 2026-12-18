@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { focusRing } from "@hataraku/components/focus-ring";
+import { compactLink } from "@hataraku/components/compact-link";
 
 import { ContentFrame } from "#src/components/content-frame.tsx";
 
@@ -37,7 +37,7 @@ export const ToolboxSection = ({
       <header className="flex flex-col gap-3">
         <nav aria-label="工具箱" className="text-sm">
           <Link
-            className={`${focusRing} text-muted-foreground hover:text-primary`}
+            className={`${compactLink} text-muted-foreground hover:text-primary`}
             href="/toolbox"
           >
             ← 工具箱
