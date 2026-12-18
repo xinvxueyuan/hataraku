@@ -21,13 +21,18 @@ import { serverCall } from "#src/server/query.ts";
  */
 
 export const generateMetadata = async () => {
-  const metadata = await pageMetadata({
-    description: "常读的站点与写字的人。",
-    path: "/toolbox/friends",
-    title: "友链",
-  });
+  const [metadata, friends] = await Promise.all([
+    pageMetadata({
+      description: "常读的站点与写字的人。",
+      path: "/toolbox/friends",
+      title: "友链",
+    }),
+    serverCall.content.friends.list(),
+  ]);
 
-  return metadata;
+  return friends.length === 0
+    ? { ...metadata, robots: { follow: true, index: false } }
+    : metadata;
 };
 
 type Friend = Awaited<

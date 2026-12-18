@@ -1,10 +1,17 @@
 /**
- * Optional top-level sections and the rule that keeps an empty one out of the sitemap.
+ * Optional sections and the rule that keeps an empty one out of the sitemap.
  *
  * The home page already drops a module with nothing in it; the sitemap follows the same rule so a
  * crawler is not sent to a section the site itself does not present as a destination yet.
  */
-export type OptionalSection = "changelog" | "diary" | "notes";
+export type OptionalSection =
+  | "changelog"
+  | "devices"
+  | "diary"
+  | "friends"
+  | "notes"
+  | "skills"
+  | "tools";
 
 export interface SectionScopedPage {
   requires?: OptionalSection;

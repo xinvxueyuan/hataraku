@@ -2420,6 +2420,14 @@ test("an owner adds a tool that appears on the toolbox shelf", async ({
   await visit(browser, "/toolbox/tools");
   await expect(screen.getByText(name)).toBeVisible();
   await expect(screen.getByText("工具说明")).toBeVisible();
+
+  const shelfResponse = await fetch(`${e2eBaseURL}/toolbox/tools`);
+  const shelf = await shelfResponse.text();
+  const sitemapResponse = await fetch(`${e2eBaseURL}/sitemap.xml`);
+  const sitemap = await sitemapResponse.text();
+
+  expect(shelf).not.toMatch(/name="robots" content="[^"]*noindex/u);
+  expect(sitemap).toContain(`${e2eBaseURL}/toolbox/tools`);
 });
 
 test("an owner adds a device that appears on the device shelf", async ({
@@ -2443,6 +2451,11 @@ test("an owner adds a device that appears on the device shelf", async ({
   await expect(screen.getByText(name)).toBeVisible();
   await expect(screen.getByText("设备说明")).toBeVisible();
   await expect(screen.getByText("M4 Pro")).toBeVisible();
+
+  const sitemapResponse = await fetch(`${e2eBaseURL}/sitemap.xml`);
+  const sitemap = await sitemapResponse.text();
+
+  expect(sitemap).toContain(`${e2eBaseURL}/toolbox/devices`);
 });
 
 test("an owner adds a skill that appears on the skills shelf", async ({
@@ -2462,6 +2475,11 @@ test("an owner adds a skill that appears on the skills shelf", async ({
   await visit(browser, "/toolbox/skills");
   await expect(screen.getByText(name)).toBeVisible();
   await expect(screen.getByText("熟练")).toBeVisible();
+
+  const sitemapResponse = await fetch(`${e2eBaseURL}/sitemap.xml`);
+  const sitemap = await sitemapResponse.text();
+
+  expect(sitemap).toContain(`${e2eBaseURL}/toolbox/skills`);
 });
 
 test("an unrated skill omits the zero proficiency meter", async ({
@@ -2504,6 +2522,11 @@ test("an owner adds a friend that appears on the friends shelf", async ({
   await visit(browser, "/toolbox/friends");
   await expect(screen.getByText(name)).toBeVisible();
   await expect(screen.getByText("友链说明")).toBeVisible();
+
+  const sitemapResponse = await fetch(`${e2eBaseURL}/sitemap.xml`);
+  const sitemap = await sitemapResponse.text();
+
+  expect(sitemap).toContain(`${e2eBaseURL}/toolbox/friends`);
 });
 
 test("an owner creates a device from the writing desk", async ({

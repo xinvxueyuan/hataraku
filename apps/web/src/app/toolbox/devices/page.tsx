@@ -25,13 +25,18 @@ import { serverCall } from "#src/server/query.ts";
  */
 
 export const generateMetadata = async () => {
-  const metadata = await pageMetadata({
-    description: "手边的机器，连同它们的规格。",
-    path: "/toolbox/devices",
-    title: "设备",
-  });
+  const [metadata, devices] = await Promise.all([
+    pageMetadata({
+      description: "手边的机器，连同它们的规格。",
+      path: "/toolbox/devices",
+      title: "设备",
+    }),
+    serverCall.media.devices.list({ page: 1, pageSize: 1 }),
+  ]);
 
-  return metadata;
+  return devices.total === 0
+    ? { ...metadata, robots: { follow: true, index: false } }
+    : metadata;
 };
 
 const PAGE_SIZE = 100;

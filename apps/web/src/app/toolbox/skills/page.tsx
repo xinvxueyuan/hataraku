@@ -19,13 +19,18 @@ import { serverCall } from "#src/server/query.ts";
  */
 
 export const generateMetadata = async () => {
-  const metadata = await pageMetadata({
-    description: "按分类整理的技术栈与熟练度。",
-    path: "/toolbox/skills",
-    title: "技能",
-  });
+  const [metadata, skills] = await Promise.all([
+    pageMetadata({
+      description: "按分类整理的技术栈与熟练度。",
+      path: "/toolbox/skills",
+      title: "技能",
+    }),
+    serverCall.content.skills.list(),
+  ]);
 
-  return metadata;
+  return skills.length === 0
+    ? { ...metadata, robots: { follow: true, index: false } }
+    : metadata;
 };
 
 const SKILL_STEPS = [1, 2, 3, 4, 5];

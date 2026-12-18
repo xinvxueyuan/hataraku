@@ -24,13 +24,18 @@ import { serverCall } from "#src/server/query.ts";
  */
 
 export const generateMetadata = async () => {
-  const metadata = await pageMetadata({
-    description: "日常使用的软件、终端与编辑器。",
-    path: "/toolbox/tools",
-    title: "工具",
-  });
+  const [metadata, tools] = await Promise.all([
+    pageMetadata({
+      description: "日常使用的软件、终端与编辑器。",
+      path: "/toolbox/tools",
+      title: "工具",
+    }),
+    serverCall.content.tools.list({ page: 1, pageSize: 1 }),
+  ]);
 
-  return metadata;
+  return tools.total === 0
+    ? { ...metadata, robots: { follow: true, index: false } }
+    : metadata;
 };
 
 const PAGE_SIZE = 12;

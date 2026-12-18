@@ -7,37 +7,52 @@ const PAGES = [
   { path: "/notes", requires: "notes" as const },
   { path: "/diary", requires: "diary" as const },
   { path: "/changelog", requires: "changelog" as const },
+  { path: "/toolbox/tools", requires: "tools" as const },
+  { path: "/toolbox/devices", requires: "devices" as const },
+  { path: "/toolbox/skills", requires: "skills" as const },
+  { path: "/toolbox/friends", requires: "friends" as const },
 ];
+
+const NONE = {
+  changelog: false,
+  devices: false,
+  diary: false,
+  friends: false,
+  notes: false,
+  skills: false,
+  tools: false,
+} as const;
 
 describe(filterAvailablePages, () => {
   it("keeps unconditional pages", () => {
-    const result = filterAvailablePages(PAGES, {
-      changelog: false,
-      diary: false,
-      notes: false,
-    });
+    const result = filterAvailablePages(PAGES, NONE);
 
     expect(result).toStrictEqual([{ path: "/" }]);
   });
 
   it("keeps only the sections that have content", () => {
     const result = filterAvailablePages(PAGES, {
-      changelog: false,
+      ...NONE,
       diary: true,
-      notes: false,
+      tools: true,
     });
 
     expect(result).toStrictEqual([
       { path: "/" },
       { path: "/diary", requires: "diary" },
+      { path: "/toolbox/tools", requires: "tools" },
     ]);
   });
 
   it("restores a section once it has content", () => {
     const result = filterAvailablePages(PAGES, {
       changelog: true,
+      devices: true,
       diary: true,
+      friends: true,
       notes: true,
+      skills: true,
+      tools: true,
     });
 
     expect(result).toStrictEqual(PAGES);
