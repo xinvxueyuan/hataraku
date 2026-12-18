@@ -126,7 +126,7 @@ const DocPage = async ({ params }: PageProps) => {
   return (
     <div className="flex gap-10 print:block">
       <JsonLd data={docGraph} />
-      <div className="flex min-w-0 flex-1 flex-col gap-8">
+      <div className="flex min-w-0 flex-1 flex-col gap-5 sm:gap-8">
         {headings.length === 0 ? null : (
           // The docs layout pins its mobile directory at 4rem; this control sits below that
           // 2.75rem button and its 0.5rem gap. Its panel top is therefore 10.5rem, dropping to
