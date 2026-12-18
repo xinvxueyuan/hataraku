@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import { docSectionOf, docsBySection } from "./docs-nav.ts";
+
+describe(docSectionOf, () => {
+  it("treats blank sections as omitted and trims real ones", () => {
+    expect(docSectionOf({})).toBeUndefined();
+    expect(docSectionOf({ section: "" })).toBeUndefined();
+    expect(docSectionOf({ section: "   " })).toBeUndefined();
+    expect(docSectionOf({ section: " 集成 " })).toBe("集成");
+  });
+});
+
+describe(docsBySection, () => {
+  it("groups blank sections under the default group", () => {
+    const groups = docsBySection([
+      { order: 1, section: "", slug: "blank", title: "空白分区" },
+      { order: 2, slug: "omitted", title: "未写分区" },
+    ]);
+
+    expect(groups.map(([name]) => name)).toStrictEqual(["入门"]);
+    expect(groups[0]?.[1].map((doc) => doc.slug)).toStrictEqual([
+      "blank",
+      "omitted",
+    ]);
+  });
+});

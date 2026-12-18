@@ -1865,6 +1865,38 @@ test("a doc exposes its mobile table of contents", async ({
   ).toBeVisible();
 });
 
+test("a doc's structured breadcrumb matches its visible trail", async ({
+  browser,
+}) => {
+  await visit(browser, "/docs/api");
+
+  const trail = await browser.evaluate(() => ({
+    jsonLd: [...document.querySelectorAll('script[type="application/ld+json"]')]
+      .map((script) => script.textContent ?? "")
+      .join("\n"),
+    visible: [
+      ...document.querySelectorAll(
+        'nav[aria-label="面包屑"] li:not([aria-hidden])'
+      ),
+    ].map((item) => item.textContent?.trim() ?? ""),
+  }));
+
+  expect(trail.visible).toEqual(["首页", "文档", "集成", "API 使用指南"]);
+  expect(trail.jsonLd).toContain('"name":"集成"');
+  expect(trail.jsonLd).toContain(
+    `"item":"${e2eBaseURL}/docs#docs-section-%E9%9B%86%E6%88%90"`
+  );
+  expect(trail.jsonLd).toContain(`"item":"${e2eBaseURL}/docs/api"`);
+
+  await visit(browser, "/docs");
+
+  const sectionAnchor = await browser.evaluate(
+    () => document.querySelector("#docs-section-集成") !== null
+  );
+
+  expect(sectionAnchor).toBe(true);
+});
+
 test("table-of-contents rails stay pinned and track the reading position", async ({
   browser,
   screen,
