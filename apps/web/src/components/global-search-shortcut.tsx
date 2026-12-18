@@ -4,24 +4,27 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 /**
- * ` / ` opens search from anywhere.
+ * `/`, `Ctrl+K` and `Cmd+K` open search from anywhere.
  *
- * Pages that already render a search field keep focus in place; every other page moves to `/search`
- * with a marker the form consumes once focusable. No modifier keys are intercepted, so browser and
- * OS shortcuts keep their meaning.
+ * Pages that already render a search field keep focus in place; every other page moves to
+ * `/search` with a marker the form consumes once focusable. Editable targets and open menus/dialogs
+ * keep their own key handling.
  */
 export const GlobalSearchShortcut = () => {
   const router = useRouter();
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key !== "/" ||
-        event.defaultPrevented ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey
-      ) {
+      const isSlash =
+        event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey;
+
+      const isCommandK =
+        event.key.toLowerCase() === "k" &&
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        !event.shiftKey;
+
+      if ((!isSlash && !isCommandK) || event.defaultPrevented) {
         return;
       }
 

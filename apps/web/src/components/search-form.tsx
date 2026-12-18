@@ -57,41 +57,6 @@ export const SearchForm = ({
     }
   }, []);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key !== "/" ||
-        event.defaultPrevented ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey
-      ) {
-        return;
-      }
-
-      const { target } = event;
-
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-          target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT")
-      ) {
-        return;
-      }
-
-      event.preventDefault();
-      inputRef.current?.focus();
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, []);
-
   // Follow the URL only when it changed underneath the field (Back/Forward, a shared link). A local
   // keystroke changes `value`, never `query`, so it must not be overwritten by this sync.
   useEffect(() => {
@@ -151,7 +116,7 @@ export const SearchForm = ({
           搜索关键词
         </label>
         <Input
-          aria-keyshortcuts="/"
+          aria-keyshortcuts="/ Control+K Meta+K"
           aria-busy={isPending}
           className="h-11 flex-1"
           id="search-input"
