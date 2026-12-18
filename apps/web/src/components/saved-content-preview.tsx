@@ -76,7 +76,7 @@ export const SavedContentPreview = ({
       {body === null ? (
         <p className="text-muted-foreground">这里还没有正文。</p>
       ) : (
-        <div className="prose prose-neutral dark:prose-invert max-w-prose">
+        <div className="prose prose-neutral dark:prose-invert max-w-measure">
           {body}
         </div>
       )}

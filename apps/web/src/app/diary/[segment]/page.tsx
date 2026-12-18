@@ -185,7 +185,7 @@ const DiaryEntryPage = async ({ params }: PageProps) => {
         </header>
 
         {showsBody ? (
-          <p className="max-w-prose leading-relaxed whitespace-pre-line">
+          <p className="max-w-measure leading-relaxed whitespace-pre-line">
             {entry.content}
           </p>
         ) : null}

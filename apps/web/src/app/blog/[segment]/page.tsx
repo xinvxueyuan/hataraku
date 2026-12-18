@@ -386,7 +386,7 @@ const PostPage = async ({ params }: PageProps) => {
           <p className="text-muted-foreground">这篇文章还没有正文。</p>
         ) : (
           <div
-            className="prose prose-neutral dark:prose-invert max-w-prose print:max-w-none [&_h2]:scroll-mt-32 lg:[&_h2]:scroll-mt-20 [&_h3]:scroll-mt-32 lg:[&_h3]:scroll-mt-20 [&_h4]:scroll-mt-32 lg:[&_h4]:scroll-mt-20"
+            className="prose prose-neutral dark:prose-invert max-w-measure print:max-w-none [&_h2]:scroll-mt-32 lg:[&_h2]:scroll-mt-20 [&_h3]:scroll-mt-32 lg:[&_h3]:scroll-mt-20 [&_h4]:scroll-mt-32 lg:[&_h4]:scroll-mt-20"
             data-slot="post-body"
           >
             {rendered.content}

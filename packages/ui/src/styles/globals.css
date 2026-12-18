@@ -190,6 +190,10 @@
 
   /* Shape: every radius in the system derives from this one value. */
   --radius: 0.75rem;
+
+  /* A rem-based prose measure keeps the column width stable while the Geist font swaps in; the
+     default 65ch measure changes width with the fallback font and shifts the article body. */
+  --container-prose: 43rem;
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -530,6 +534,10 @@
     scale: 1;
     user-select: none;
   }
+}
+
+@utility max-w-measure {
+  max-width: var(--container-prose);
 }
 
 @media (prefers-reduced-motion: no-preference) {
