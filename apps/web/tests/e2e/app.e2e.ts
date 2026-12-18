@@ -3839,3 +3839,47 @@ test("the home page gives every latest-item date a machine-readable timestamp", 
     expect(Number.isNaN(Date.parse(timestamp.dateTime ?? ""))).toBe(false);
   }
 });
+
+test("a raw HTML table hydrates without a browser-inserted tbody mismatch", async ({
+  browser,
+}) => {
+  const { client } = await signUp();
+  const title = `表格水合 ${Date.now()}`;
+
+  const post = await client.posts.create({
+    bodyMd: "<table>\n  <tr>\n    <td>示例单元格</td>\n  </tr>\n</table>",
+    publishedAt: "2026-01-01",
+    status: "published",
+    title,
+  });
+
+  try {
+    const errorKey = `hydration-errors-${String(post.id)}`;
+
+    await browser.addInitScript((key) => {
+      window.addEventListener("error", (event) => {
+        const previous = sessionStorage.getItem(key) ?? "";
+
+        sessionStorage.setItem(key, `${previous}${event.message}\n`);
+      });
+    }, errorKey);
+
+    await visit(browser, `/blog/${post.slug ?? String(post.id)}`);
+
+    const result = await browser.evaluate((key) => {
+      const table = document.querySelector('[data-slot="post-body"] table');
+
+      return {
+        errors: sessionStorage.getItem(key) ?? "",
+        rows: table?.querySelectorAll(":scope > tbody > tr").length ?? 0,
+        text: table?.textContent ?? "",
+      };
+    }, errorKey);
+
+    expect(result.errors).toBe("");
+    expect(result.rows).toBe(1);
+    expect(result.text).toContain("示例单元格");
+  } finally {
+    await client.posts.remove({ id: post.id });
+  }
+});
