@@ -383,6 +383,10 @@ export const isPublicApiPath = (pathname: string): boolean => {
   );
 };
 
+/** Public reads that probe live state and must never be cached by a client or proxy. */
+export const isNoStorePublicApiPath = (pathname: string): boolean =>
+  normalizePath(pathname) === "/health";
+
 /**
  * CORS headers for the public, read-only surface; null means "emit nothing".
  *

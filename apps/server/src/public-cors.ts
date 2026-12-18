@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { publicApiCorsHeaders } from "@hataraku/api";
+import { isNoStorePublicApiPath, publicApiCorsHeaders } from "@hataraku/api";
 
 const API_PREFIX = "/api";
 const DOCS_PATH = "/";
@@ -44,9 +44,11 @@ export const publicCors = async (
 
   await next();
 
-  if (cors === null) {
+  if (cors === null || isNoStorePublicApiPath(relativePath)) {
     c.header("cache-control", "no-store");
-  } else {
+  }
+
+  if (cors !== null) {
     for (const [name, value] of Object.entries(cors)) {
       c.header(name, value);
     }

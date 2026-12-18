@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  isNoStorePublicApiPath,
   isPublicApiPath,
   isPublicApiProcedure,
   PUBLIC_API_ROUTES,
@@ -164,6 +165,12 @@ describe("public API contract", () => {
       "access-control-allow-methods": "GET, HEAD, OPTIONS",
       "access-control-allow-origin": "*",
     });
+  });
+
+  it("marks only the live health probe as no-store", () => {
+    expect(isNoStorePublicApiPath("/health")).toBeTruthy();
+    expect(isNoStorePublicApiPath("/health/")).toBeTruthy();
+    expect(isNoStorePublicApiPath("/posts")).toBeFalsy();
   });
 
   it("refuses a write preflight even when the path looks public", () => {
