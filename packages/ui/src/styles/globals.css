@@ -544,6 +544,97 @@
 }
 
 /*
+ * Click pulse — a restrained confirmation mark for primary mouse presses on interactive controls.
+ * The ring expands for roughly 460ms while a small diamond core fades out faster; both stay near
+ * a modest peak opacity so the pulse reads on light and dark surfaces without competing with the
+ * control itself. The component never creates a node when reduced motion is requested, and these
+ * rules disappear under the same preference.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ba-click-pulse-ring {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.55);
+    }
+
+    18% {
+      opacity: 0.68;
+    }
+
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(1.8);
+    }
+  }
+
+  @keyframes ba-click-pulse-core {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, -50%) rotate(45deg) scale(0.45);
+    }
+
+    22% {
+      opacity: 0.7;
+    }
+
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -50%) rotate(45deg) scale(1.25);
+    }
+  }
+
+  .ba-click-pulse {
+    position: fixed;
+    inset-block-start: var(--ba-pulse-y);
+    inset-inline-start: var(--ba-pulse-x);
+    z-index: 50;
+    inline-size: 0;
+    block-size: 0;
+    pointer-events: none;
+  }
+
+  .ba-click-pulse-ring,
+  .ba-click-pulse-core {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    display: block;
+    pointer-events: none;
+  }
+
+  .ba-click-pulse-ring {
+    inline-size: calc(var(--spacing) * 6);
+    block-size: calc(var(--spacing) * 6);
+    border: 2px solid color-mix(in srgb, var(--primary) 78%, var(--foreground));
+    border-radius: 999px;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--ba-sky) 60%, transparent),
+      0 11px 18px -10px color-mix(in srgb, var(--primary) 55%, transparent);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.55);
+    animation: ba-click-pulse-ring 460ms cubic-bezier(0.2, 0.72, 0.25, 1)
+      forwards;
+  }
+
+  .ba-click-pulse-core {
+    inline-size: calc(var(--spacing) * 2);
+    block-size: calc(var(--spacing) * 2);
+    border-radius: calc(var(--spacing) * 0.5);
+    background-color: color-mix(
+      in srgb,
+      var(--ba-cyan) 58%,
+      var(--button-white)
+    );
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--ba-cyan) 40%, transparent),
+      0 6px 12px -6px color-mix(in srgb, var(--primary) 55%, transparent);
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(45deg) scale(0.45);
+    animation: ba-click-pulse-core 360ms ease-out forwards;
+  }
+}
+
+/*
  * Prose tables — unlayered on purpose.
  *
  * @tailwindcss/typography emits its rules outside Tailwind's layers, so a rule inside
