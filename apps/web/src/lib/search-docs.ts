@@ -45,9 +45,14 @@ const escapeRegExp = (value: string): string =>
 
 const SNIPPET_BREAK = /[。！？；：，、\s.!?;:,]/u;
 
-/** Ends a truncated fragment at a natural break instead of the middle of a word. */
-const trimToBreak = (text: string): string => {
-  for (let index = text.length - 1; index >= 0; index -= 1) {
+/**
+ * Ends a truncated fragment at a natural break instead of the middle of a word.
+ *
+ * `minEnd` is the end offset of the matched query token inside `text`: trimming never cuts
+ * before it, so the snippet always keeps the evidence that earned the hit.
+ */
+const trimToBreak = (text: string, minEnd = 0): string => {
+  for (let index = text.length - 1; index >= minEnd; index -= 1) {
     if (SNIPPET_BREAK.test(text[index] ?? "")) {
       return text.slice(0, index + 1).trimEnd();
     }
@@ -65,7 +70,8 @@ const snippetAround = (
   const end = Math.min(body.length, index + queryLength + 90);
   const text = body.slice(start, end);
   const truncated = end < body.length;
-  const tail = truncated ? trimToBreak(text) : text;
+  const matchedEnd = index - start + queryLength;
+  const tail = truncated ? trimToBreak(text, matchedEnd) : text;
 
   return `${start > 0 ? "…" : ""}${tail}${truncated ? "…" : ""}`;
 };

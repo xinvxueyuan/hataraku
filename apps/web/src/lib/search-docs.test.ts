@@ -93,6 +93,22 @@ describe(searchDocs, () => {
     expect(hit?.snippet).toContain("pnpm run ready");
   });
 
+  it("never trims a snippet before the matched token", () => {
+    const [hit] = searchDocs(
+      [
+        {
+          body: `甲。API${"的".repeat(100)}部署`,
+          description: "",
+          slug: "long-token-gap",
+          title: "长正文",
+        },
+      ],
+      "API 部署"
+    );
+
+    expect(hit?.snippet).toContain("API");
+  });
+
   it("strips list markers from the snippet", () => {
     const [hit] = searchDocs(
       [
