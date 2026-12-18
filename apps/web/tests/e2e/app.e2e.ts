@@ -1595,6 +1595,27 @@ test("pressing slash opens search from any page", async ({
   await expect(screen.getByLabel("搜索关键词")).toBeFocused();
 });
 
+test("pressing Control+K focuses the home search field", async ({
+  browser,
+  screen,
+}) => {
+  await visit(browser, "/");
+  await browser.keyboard.press("Control+k");
+
+  await expect(screen.getByLabel("搜索关键词")).toBeFocused();
+});
+
+test("pressing Control+K opens search from any page", async ({
+  browser,
+  screen,
+}) => {
+  await visit(browser, "/docs/authoring");
+  await browser.keyboard.press("Control+k");
+
+  await expect(browser).toHaveURL("/search?focus=1");
+  await expect(screen.getByLabel("搜索关键词")).toBeFocused();
+});
+
 test("search includes the repository docs", async ({ browser, screen }) => {
   await visit(browser, "/search?q=%E9%83%A8%E7%BD%B2");
 
