@@ -22,6 +22,7 @@ import {
 } from "#src/components/site.ts";
 import { conditionalTextResponse } from "#src/lib/conditional-text-response.ts";
 import { timelineCategoryLabel } from "#src/lib/content-labels.ts";
+import { absolutizeMarkdownUrls } from "#src/lib/markdown/absolute-urls.ts";
 import { admonitionsAsBlockquotes } from "#src/lib/markdown/admonitions.ts";
 import { docs } from "#src/server/docs.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -32,7 +33,8 @@ import { serverCall } from "#src/server/query.ts";
  * Article bodies are written out in full, matching the v2 behaviour: an LLM that has to fetch each
  * article separately is not better served by an excerpt. The size is bounded by capping how many
  * rows of each kind are included (v2 capped articles at 50), and the header states the
- * included/available counts so the truncation is visible rather than silent.
+ * included/available counts so the truncation is visible rather than silent. Relative links and
+ * images are resolved against each page URL so the single-file snapshot is self-contained.
  */
 
 export const dynamic = "force-dynamic";
@@ -76,11 +78,8 @@ type FriendRow = Awaited<
 >[number];
 
 const postLines = (post: SitePost, body: string, origin: string): string[] => {
-  const lines = [
-    `## ${post.title}`,
-    "",
-    `- URL: ${absoluteUrl(origin, contentPath("/blog", post))}`,
-  ];
+  const postUrl = absoluteUrl(origin, contentPath("/blog", post));
+  const lines = [`## ${post.title}`, "", `- URL: ${postUrl}`];
 
   if (post.publishedAt !== null) {
     lines.push(`- 发布时间: ${dateOnly(post.publishedAt)}`);
@@ -109,7 +108,9 @@ const postLines = (post: SitePost, body: string, origin: string): string[] => {
   }
 
   lines.push(
-    body === "" ? "（正文暂不可用）" : admonitionsAsBlockquotes(body),
+    body === ""
+      ? "（正文暂不可用）"
+      : absolutizeMarkdownUrls(admonitionsAsBlockquotes(body), postUrl),
     "",
     "---",
     ""
@@ -138,6 +139,8 @@ const microLines = (entry: MicroRow): string[] => {
 };
 
 const diaryLines = (entry: DiaryRow, origin: string): string[] => {
+  const diaryUrl = absoluteUrl(origin, `/diary/${entry.slug}`);
+
   const meta = [
     entry.date ?? dateOnly(entry.createdAt),
     entry.mood,
@@ -149,10 +152,10 @@ const diaryLines = (entry: DiaryRow, origin: string): string[] => {
   return [
     `## 日记：${entry.title ?? dateOnly(entry.createdAt)}`,
     "",
-    `- URL: ${absoluteUrl(origin, `/diary/${entry.slug}`)}`,
+    `- URL: ${diaryUrl}`,
     ...meta.map((part) => `- ${part}`),
     "",
-    entry.content.trim(),
+    absolutizeMarkdownUrls(entry.content.trim(), diaryUrl),
     "",
     "---",
     "",
@@ -180,7 +183,8 @@ const timelineLines = (entry: TimelineRow, origin: string): string[] => {
   ];
 };
 
-const changelogLines = (entry: ChangelogRow): string[] => {
+const changelogLines = (entry: ChangelogRow, origin: string): string[] => {
+  const changelogUrl = absoluteUrl(origin, "/changelog");
   const lines = [`## 更新日志：${entry.version}`, ""];
 
   lines.push(`- 日期: ${entry.releasedAt ?? dateOnly(entry.createdAt)}`);
@@ -204,7 +208,13 @@ const changelogLines = (entry: ChangelogRow): string[] => {
   }
 
   if (entry.bodyMd !== null && entry.bodyMd.trim() !== "") {
-    lines.push(admonitionsAsBlockquotes(entry.bodyMd.trim()), "");
+    lines.push(
+      absolutizeMarkdownUrls(
+        admonitionsAsBlockquotes(entry.bodyMd.trim()),
+        changelogUrl
+      ),
+      ""
+    );
   }
 
   lines.push("---", "");
@@ -213,11 +223,8 @@ const changelogLines = (entry: ChangelogRow): string[] => {
 };
 
 const docLines = (doc: (typeof docs)[number], origin: string): string[] => {
-  const lines = [
-    `## 文档：${doc.title}`,
-    "",
-    `- URL: ${absoluteUrl(origin, `/docs/${doc.slug}`)}`,
-  ];
+  const docUrl = absoluteUrl(origin, `/docs/${doc.slug}`);
+  const lines = [`## 文档：${doc.title}`, "", `- URL: ${docUrl}`];
 
   if (doc.section !== undefined) {
     lines.push(`- 分区: ${doc.section}`);
@@ -233,16 +240,23 @@ const docLines = (doc: (typeof docs)[number], origin: string): string[] => {
     lines.push(`> ${doc.description.replaceAll(/\s+/gu, " ").trim()}`, "");
   }
 
-  lines.push(admonitionsAsBlockquotes(doc.body.trim()), "", "---", "");
+  lines.push(
+    absolutizeMarkdownUrls(admonitionsAsBlockquotes(doc.body.trim()), docUrl),
+    "",
+    "---",
+    ""
+  );
 
   return lines;
 };
 
 const projectLines = (project: SiteProject, origin: string): string[] => {
+  const projectUrl = absoluteUrl(origin, `/projects/${project.slug}`);
+
   const lines = [
     `## 项目：${project.title}`,
     "",
-    `- URL: ${absoluteUrl(origin, `/projects/${project.slug}`)}`,
+    `- URL: ${projectUrl}`,
     `- 状态: ${project.status}`,
   ];
 
@@ -267,7 +281,9 @@ const projectLines = (project: SiteProject, origin: string): string[] => {
   const body = project.bodyMd?.trim() ?? "";
 
   lines.push(
-    body === "" ? "（暂无详细说明）" : admonitionsAsBlockquotes(body),
+    body === ""
+      ? "（暂无详细说明）"
+      : absolutizeMarkdownUrls(admonitionsAsBlockquotes(body), projectUrl),
     "",
     "---",
     ""
@@ -517,7 +533,7 @@ const GET = async (request: Request): Promise<Response> => {
   }
 
   for (const entry of changelog.slice(0, CHANGELOG_LIMIT)) {
-    lines.push(...changelogLines(entry));
+    lines.push(...changelogLines(entry, origin));
   }
 
   return conditionalTextResponse(request, lines.join("\n"), {
