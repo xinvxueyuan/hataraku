@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { docSectionOf, docsBySection } from "./docs-nav.ts";
+import { docSectionAnchor, docSectionOf, docsBySection } from "./docs-nav.ts";
 
 describe(docSectionOf, () => {
   it("treats blank sections as omitted and trims real ones", () => {
@@ -8,6 +8,15 @@ describe(docSectionOf, () => {
     expect(docSectionOf({ section: "" })).toBeUndefined();
     expect(docSectionOf({ section: "   " })).toBeUndefined();
     expect(docSectionOf({ section: " 集成 " })).toBe("集成");
+  });
+});
+
+describe(docSectionAnchor, () => {
+  it("builds an id without whitespace", () => {
+    expect(docSectionAnchor("Advanced Usage")).toBe(
+      "docs-section-Advanced-Usage"
+    );
+    expect(docSectionAnchor(" 集成 ")).toBe("docs-section-集成");
   });
 });
 
