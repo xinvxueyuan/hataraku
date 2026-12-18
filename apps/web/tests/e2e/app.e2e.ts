@@ -3816,3 +3816,26 @@ test("the home hero renders the owner's headline, CTA, and footnote", async ({
     await client.site.updateProfile(profileInput(EMPTY_HERO));
   }
 });
+
+test("the home page gives every latest-item date a machine-readable timestamp", async ({
+  browser,
+}) => {
+  await visit(browser, "/");
+
+  const timestamps = await browser.evaluate(() =>
+    [...document.querySelectorAll('[data-slot="portal-hero"] time')].map(
+      (time) => ({
+        dateTime: time.getAttribute("datetime"),
+        text: time.textContent?.trim() ?? "",
+      })
+    )
+  );
+
+  expect(timestamps.length).toBeGreaterThan(0);
+
+  for (const timestamp of timestamps) {
+    expect(timestamp.text.length).toBeGreaterThan(0);
+    expect(timestamp.dateTime).toMatch(/^\d{4}-\d{2}-\d{2}T/u);
+    expect(Number.isNaN(Date.parse(timestamp.dateTime ?? ""))).toBe(false);
+  }
+});

@@ -3,7 +3,7 @@ import { contentPath } from "#src/components/content-path.ts";
 import type { SitePost } from "#src/components/site-content.ts";
 import { microTitle } from "#src/lib/micro-title.ts";
 import { docs } from "#src/server/docs.ts";
-import type { PortalModule } from "#src/server/portal-modules.ts";
+import type { PortalDate, PortalModule } from "#src/server/portal-modules.ts";
 import { buildPortalModules } from "#src/server/portal-modules.ts";
 import { serverCall } from "#src/server/query.ts";
 
@@ -25,16 +25,16 @@ const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai",
 });
 
-const displayDate = (
-  value: Date | string | null | undefined
-): string | null => {
+const dateOf = (value: Date | string | null | undefined): PortalDate => {
   if (value === null || value === undefined || value === "") {
-    return null;
+    return { display: null, iso: null };
   }
 
   const date = value instanceof Date ? value : new Date(value);
 
-  return Number.isNaN(date.getTime()) ? null : dateFormatter.format(date);
+  return Number.isNaN(date.getTime())
+    ? { display: null, iso: null }
+    : { display: dateFormatter.format(date), iso: date.toISOString() };
 };
 
 export const loadPortal = async (): Promise<PortalContent> => {
@@ -91,7 +91,7 @@ export const loadPortal = async (): Promise<PortalContent> => {
           post === undefined
             ? null
             : {
-                date: displayDate(post.publishedAt ?? post.updatedAt),
+                date: dateOf(post.publishedAt ?? post.updatedAt),
                 href: contentPath("/blog", post),
                 title: post.title,
               },
@@ -106,7 +106,7 @@ export const loadPortal = async (): Promise<PortalContent> => {
           latestDoc === undefined
             ? null
             : {
-                date: displayDate(latestDoc.updatedAt),
+                date: dateOf(latestDoc.updatedAt),
                 href: `/docs/${latestDoc.slug}`,
                 title: latestDoc.title,
               },
@@ -121,7 +121,7 @@ export const loadPortal = async (): Promise<PortalContent> => {
           project === undefined
             ? null
             : {
-                date: displayDate(project.publishedAt ?? project.updatedAt),
+                date: dateOf(project.publishedAt ?? project.updatedAt),
                 href: `/projects/${project.slug}`,
                 title: project.title,
               },
@@ -136,7 +136,7 @@ export const loadPortal = async (): Promise<PortalContent> => {
           album === undefined
             ? null
             : {
-                date: displayDate(album.date ?? album.publishedAt),
+                date: dateOf(album.date ?? album.publishedAt),
                 href: contentPath("/albums", album),
                 title: album.title,
               },
@@ -151,7 +151,7 @@ export const loadPortal = async (): Promise<PortalContent> => {
           note === undefined
             ? null
             : {
-                date: displayDate(note.publishedAt),
+                date: dateOf(note.publishedAt),
                 href: `/notes/${note.slug}`,
                 title: microTitle(note.content, 48),
               },
@@ -166,7 +166,7 @@ export const loadPortal = async (): Promise<PortalContent> => {
           diaryEntry === undefined
             ? null
             : {
-                date: displayDate(
+                date: dateOf(
                   diaryEntry.date ??
                     diaryEntry.publishedAt ??
                     diaryEntry.createdAt
@@ -185,7 +185,7 @@ export const loadPortal = async (): Promise<PortalContent> => {
           release === undefined
             ? null
             : {
-                date: displayDate(release.releasedAt ?? release.createdAt),
+                date: dateOf(release.releasedAt ?? release.createdAt),
                 href: "/changelog",
                 title: release.title ?? release.version,
               },
@@ -200,7 +200,7 @@ export const loadPortal = async (): Promise<PortalContent> => {
           tool === undefined
             ? null
             : {
-                date: displayDate(tool.createdAt),
+                date: dateOf(tool.createdAt),
                 href: "/toolbox",
                 title: tool.name,
               },

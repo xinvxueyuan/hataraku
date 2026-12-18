@@ -12,9 +12,13 @@ type PortalKey =
   | "changelog"
   | "toolbox";
 
+export type PortalDate =
+  | { display: string; iso: string }
+  | { display: null; iso: null };
+
 interface PortalLatest {
-  /** Already formatted for display; null when the module's newest row has no date. */
-  date: string | null;
+  /** Formatted for display, with the same instant in ISO 8601 for `<time datetime>`. */
+  date: PortalDate;
   href: string;
   title: string;
 }

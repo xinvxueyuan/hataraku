@@ -32,8 +32,10 @@ const Feature = ({
   >
     <span className="text-muted-foreground flex flex-wrap items-baseline gap-x-3 text-sm">
       {label}
-      {latest?.date === null || latest?.date === undefined ? null : (
-        <time className="tabular-nums">{latest.date}</time>
+      {latest === null || latest.date.display === null ? null : (
+        <time className="tabular-nums" dateTime={latest.date.iso}>
+          {latest.date.display}
+        </time>
       )}
     </span>
     <span className="font-heading group-hover:text-primary mt-2 block text-2xl leading-snug font-semibold tracking-tight wrap-anywhere">
