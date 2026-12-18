@@ -13,6 +13,7 @@ import {
   deviceCategoryLabel,
   deviceStatusLabel,
 } from "#src/lib/content-labels.ts";
+import { withEmptySectionRobots } from "#src/lib/empty-section-metadata.ts";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
 import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -31,7 +32,14 @@ export const generateMetadata = async () => {
     title: "设备",
   });
 
-  return metadata;
+  return await withEmptySectionRobots(metadata, async () => {
+    const devices = await serverCall.media.devices.list({
+      page: 1,
+      pageSize: 1,
+    });
+
+    return devices.total;
+  });
 };
 
 const PAGE_SIZE = 100;

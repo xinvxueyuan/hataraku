@@ -77,10 +77,30 @@ const STATIC_PAGES: StaticPage[] = [
   { changeFrequency: "weekly", path: "/albums", priority: 0.7 },
   { changeFrequency: "weekly", path: "/blog/taxonomy", priority: 0.6 },
   { changeFrequency: "weekly", path: "/toolbox", priority: 0.6 },
-  { changeFrequency: "monthly", path: "/toolbox/tools", priority: 0.5 },
-  { changeFrequency: "monthly", path: "/toolbox/devices", priority: 0.5 },
-  { changeFrequency: "monthly", path: "/toolbox/skills", priority: 0.5 },
-  { changeFrequency: "monthly", path: "/toolbox/friends", priority: 0.4 },
+  {
+    changeFrequency: "monthly",
+    path: "/toolbox/tools",
+    priority: 0.5,
+    requires: "tools",
+  },
+  {
+    changeFrequency: "monthly",
+    path: "/toolbox/devices",
+    priority: 0.5,
+    requires: "devices",
+  },
+  {
+    changeFrequency: "monthly",
+    path: "/toolbox/skills",
+    priority: 0.5,
+    requires: "skills",
+  },
+  {
+    changeFrequency: "monthly",
+    path: "/toolbox/friends",
+    priority: 0.4,
+    requires: "friends",
+  },
   {
     changeFrequency: "weekly",
     path: "/changelog",
@@ -272,6 +292,10 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
     projects,
     profile,
     changelog,
+    tools,
+    devices,
+    skills,
+    friends,
   ] = await Promise.all([
     loadAllPosts(),
     loadAllMicroPosts(),
@@ -281,12 +305,20 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
     loadAllProjects(),
     loadSiteProfile(),
     serverCall.content.changelog.list({ page: 1, pageSize: 1 }),
+    serverCall.content.tools.list({ page: 1, pageSize: 1 }),
+    serverCall.media.devices.list({ page: 1, pageSize: 1 }),
+    serverCall.content.skills.list(),
+    serverCall.content.friends.list(),
   ]);
 
   const available = {
     changelog: changelog.total > 0,
+    devices: devices.total > 0,
     diary: diary.length > 0,
+    friends: friends.length > 0,
     notes: microPosts.length > 0,
+    skills: skills.length > 0,
+    tools: tools.total > 0,
   };
 
   const siteUpdated = profile?.updatedAt ?? null;
