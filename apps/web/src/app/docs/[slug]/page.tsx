@@ -7,7 +7,11 @@ import { TableOfContents } from "@hataraku/components/table-of-contents";
 import { ArticleTocMobile } from "#src/components/article-toc.tsx";
 import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import type { BreadcrumbItem } from "#src/components/breadcrumbs.tsx";
-import { docSectionOf, orderedDocs } from "#src/components/docs-nav.ts";
+import {
+  docSectionAnchor,
+  docSectionOf,
+  orderedDocs,
+} from "#src/components/docs-nav.ts";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
@@ -110,7 +114,7 @@ const DocPage = async ({ params }: PageProps) => {
             : [
                 {
                   name: section,
-                  url: `${origin}/docs#docs-section-${encodeURIComponent(section)}`,
+                  url: `${origin}/docs#${encodeURIComponent(docSectionAnchor(section))}`,
                 },
               ]),
           { name: doc.title, url: docUrl },

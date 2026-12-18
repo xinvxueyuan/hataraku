@@ -1,6 +1,10 @@
 import Link from "next/link";
 
-import { docsBySection, orderedDocs } from "#src/components/docs-nav.ts";
+import {
+  docSectionAnchor,
+  docsBySection,
+  orderedDocs,
+} from "#src/components/docs-nav.ts";
 import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
@@ -64,7 +68,7 @@ const DocsPage = async () => {
         {groups.map(([section, items]) => (
           <section
             className="flex scroll-mt-32 flex-col gap-3 lg:scroll-mt-20"
-            id={`docs-section-${section}`}
+            id={docSectionAnchor(section)}
             key={section}
           >
             <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
