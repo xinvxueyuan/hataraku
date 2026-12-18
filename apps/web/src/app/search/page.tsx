@@ -171,8 +171,7 @@ const TOOLBOX_KIND_LABELS = new Map<SearchHitData["kind"], string>([
 const HitTitle = ({ hit, query }: { hit: SearchHitData; query: string }) => {
   const title = highlightMatches(hit.title, query);
 
-  const className =
-    "font-heading hover:text-ring text-xl font-bold tracking-tight";
+  const className = `${baFocusRing} font-heading hover:text-ring rounded-sm text-xl font-bold tracking-tight`;
 
   const toolboxPath = TOOLBOX_PATHS.get(hit.kind);
 
