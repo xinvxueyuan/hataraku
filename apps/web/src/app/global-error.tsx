@@ -55,7 +55,7 @@ const styles = `
 `;
 
 const GlobalError = ({ error, reset, retry }: GlobalErrorProps) => {
-  const digest = error.digest ?? null;
+  const digest = error?.digest ?? null;
 
   const recover = retry ?? reset;
 
