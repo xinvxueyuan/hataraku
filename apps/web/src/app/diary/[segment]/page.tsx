@@ -192,7 +192,7 @@ const DiaryEntryPage = async ({ params }: PageProps) => {
           preloadFirst
           title={title}
         />
-        <ShareActions title={title} url={url} />
+        <ShareActions label="分享这篇日记" title={title} url={url} />
       </article>
     </ContentFrame>
   );

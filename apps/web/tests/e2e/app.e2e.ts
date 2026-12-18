@@ -1813,6 +1813,7 @@ test("an untitled diary entry reads its text once", async ({
   await visit(browser, `/diary/${entry.slug}`);
 
   await expect(screen.getByRole("heading", { name: content })).toBeVisible();
+  await expect(screen.getByText("分享这篇日记")).toBeVisible();
   expect(
     await browser.locator("article[data-slot=diary-entry] p").count()
   ).toBe(0);
@@ -2845,6 +2846,7 @@ test("a project opens its detail page with its body", async ({
   await expect(browser).toHaveURL(`/projects/${created.slug}`);
   await expect(screen.getByRole("heading", { name: "E2E 项目" })).toBeVisible();
   await expect(screen.getByText("这是项目正文。")).toBeVisible();
+  await expect(screen.getByText("分享这个项目")).toBeVisible();
 });
 
 test("an article lets a reader copy its link", async ({ browser, screen }) => {
@@ -2872,6 +2874,7 @@ test("an article lets a reader copy its link", async ({ browser, screen }) => {
 
   const copy = screen.getByRole("button", { name: "复制链接" });
   await expect(copy).toBeVisible();
+  await expect(screen.getByText("分享本文")).toBeVisible();
   await copy.tap();
 
   await expect(screen.getByText("链接已复制")).toBeVisible();
@@ -2968,7 +2971,10 @@ test("an article shows a breadcrumb trail back to the writing index", async ({
   ).toBeTruthy();
 });
 
-test("detail pages share the breadcrumb hierarchy", async ({ browser }) => {
+test("detail pages share the breadcrumb hierarchy", async ({
+  browser,
+  screen,
+}) => {
   const { client } = await signUp();
   const stamp = String(Date.now());
   const slug = `breadcrumb-project-${stamp}`;
@@ -3057,6 +3063,7 @@ test("detail pages share the breadcrumb hierarchy", async ({ browser }) => {
   });
 
   await visit(browser, `/notes/${note.slug}`);
+  await expect(screen.getByText("分享这条微言")).toBeVisible();
   expect(await readTrail()).toEqual({
     current: "面包屑微言",
     labels: ["首页", "微言", "面包屑微言"],

@@ -119,7 +119,7 @@ const MicroNotePage = async ({ params }: PageProps) => {
         ]}
       />
       <MicroEntry entry={note} heading preload standalone />
-      <ShareActions title={title} url={url} />
+      <ShareActions label="分享这条微言" title={title} url={url} />
     </ContentFrame>
   );
 };
