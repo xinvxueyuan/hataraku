@@ -15,6 +15,7 @@ import { expandAdmonitions } from "#src/lib/markdown/admonitions.ts";
 import { collectHeadings } from "#src/lib/markdown/headings.ts";
 import type { TocHeading } from "#src/lib/markdown/headings.ts";
 import { lazyArticleImages } from "#src/lib/markdown/lazy-images.ts";
+import { rehypeTableRows } from "#src/lib/markdown/table-rows.ts";
 
 /**
  * Renders an article body stored in Postgres as MDX.
@@ -126,6 +127,7 @@ export const renderMdxWithToc = async (
             { defaultLang: "text", keepBackground: false, theme: SHIKI_THEMES },
           ],
           lazyArticleImages,
+          rehypeTableRows,
           rehypeSlug,
           [rehypeAutolinkHeadings, { behavior: "wrap" }],
           // After the slug plugin, so the collected ids are exactly the rendered ones.
