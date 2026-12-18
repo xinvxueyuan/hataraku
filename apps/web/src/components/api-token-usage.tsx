@@ -9,6 +9,7 @@ import {
 } from "@hataraku/ui/components/card";
 
 import { CopyButton } from "#src/components/api-token-copy.tsx";
+import { baFocusRing } from "#src/components/ba-focus.ts";
 
 const curlFor = (origin: string, path: string, body: string): string =>
   [
@@ -60,7 +61,10 @@ export const ApiTokenUsage = ({ origin }: { origin: string }) => (
 
         <p className="text-muted-foreground text-sm">
           完整字段与响应说明见{" "}
-          <Link className="underline underline-offset-4" href="/docs/api">
+          <Link
+            className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+            href="/docs/api"
+          >
             API 文档
           </Link>
           。写入作用域只有文章、微言、项目、更新日志四种。

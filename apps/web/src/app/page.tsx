@@ -48,7 +48,7 @@ const HomePage = async () => {
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2
-            className="font-heading text-2xl font-semibold tracking-tight"
+            className="ba-section-title font-heading text-foreground text-2xl font-bold tracking-tight"
             id="modules-heading"
           >
             内容索引
@@ -57,7 +57,7 @@ const HomePage = async () => {
             从最近一次记录进入，再沿目录继续阅读。
           </p>
         </div>
-        <ul className="grid gap-x-10 md:grid-cols-2">
+        <ul className="grid gap-3 md:grid-cols-2">
           {links.map(({ href, label, description, meta }) => (
             <li className="motion-lift min-w-0" key={href}>
               <ModuleTile

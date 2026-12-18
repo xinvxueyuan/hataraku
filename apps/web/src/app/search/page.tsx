@@ -5,6 +5,7 @@ import { compactLink } from "@hataraku/components/compact-link";
 import { highlightMatches } from "@hataraku/components/highlight";
 import { Pager } from "@hataraku/components/pager";
 
+import { baFocusRing } from "#src/components/ba-focus.ts";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath, notesTagPath } from "#src/components/content-path.ts";
 import { PageHeading } from "#src/components/page-heading.tsx";
@@ -69,11 +70,11 @@ const searchHref = (query: string, page: number): Route => {
 const EmptyResult = ({ query, total }: { query: string; total: number }) => {
   if (total > 0) {
     return (
-      <div className="flex max-w-2xl flex-col gap-2 border-l-2 pl-5">
+      <div className="ba-card flex max-w-2xl flex-col gap-2 p-5">
         <p className="text-muted-foreground">这一页没有结果了。</p>
         <p className="text-sm">
           <Link
-            className="underline underline-offset-4"
+            className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
             href={searchHref(query, 1)}
           >
             回到第一页
@@ -86,13 +87,16 @@ const EmptyResult = ({ query, total }: { query: string; total: number }) => {
 
   if (query.length <= 1) {
     return (
-      <div className="flex max-w-2xl flex-col gap-2 border-l-2 pl-5">
+      <div className="ba-card flex max-w-2xl flex-col gap-2 p-5">
         <p className="text-muted-foreground">
           「{query}」只有一个字，命中的范围太宽，暂时没有可展示的内容。
         </p>
         <p className="text-sm">
           换一个更具体的词试试，或者{" "}
-          <Link className="underline underline-offset-4" href="/blog">
+          <Link
+            className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+            href="/blog"
+          >
             去看全部文章
           </Link>
           。
@@ -103,13 +107,16 @@ const EmptyResult = ({ query, total }: { query: string; total: number }) => {
 
   if (query.length > 24) {
     return (
-      <div className="flex max-w-2xl flex-col gap-2 border-l-2 pl-5">
+      <div className="ba-card flex max-w-2xl flex-col gap-2 p-5">
         <p className="text-muted-foreground">
           这个关键词有点长（{query.length} 个字），很少会整段出现在文章里。
         </p>
         <p className="text-sm">
           试试更短的词，或者{" "}
-          <Link className="underline underline-offset-4" href="/blog">
+          <Link
+            className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+            href="/blog"
+          >
             去看全部文章
           </Link>
           。
@@ -119,14 +126,17 @@ const EmptyResult = ({ query, total }: { query: string; total: number }) => {
   }
 
   return (
-    <div className="flex max-w-2xl flex-col gap-2 border-l-2 pl-5">
+    <div className="ba-card flex max-w-2xl flex-col gap-2 p-5">
       <p className="text-muted-foreground">
         没有找到与「{query}
         」匹配的内容。它可能还没被写过，或者用了别的说法。
       </p>
       <p className="text-sm">
         试试更短的词，或者{" "}
-        <Link className="underline underline-offset-4" href="/blog">
+        <Link
+          className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+          href="/blog"
+        >
           去看全部文章
         </Link>
         。
@@ -162,7 +172,7 @@ const HitTitle = ({ hit, query }: { hit: SearchHitData; query: string }) => {
   const title = highlightMatches(hit.title, query);
 
   const className =
-    "font-heading hover:text-primary text-xl font-semibold tracking-tight";
+    "font-heading hover:text-ring text-xl font-bold tracking-tight";
 
   const toolboxPath = TOOLBOX_PATHS.get(hit.kind);
 
@@ -339,7 +349,7 @@ const SearchHitRow = ({
   query: string;
 }) => (
   <li
-    className="flex flex-col items-start gap-2 border-b py-6"
+    className="ba-content-row flex flex-col items-start gap-2 p-4"
     data-kind={hit.kind}
     data-slot="search-hit"
   >
@@ -365,18 +375,18 @@ const SearchHitRow = ({
       data-slot="search-meta"
     >
       {TOOLBOX_KIND_LABELS.get(hit.kind) === undefined ? null : (
-        <span className="shrink-0 rounded-full border px-2 py-0.5">
+        <span className="ba-chip shrink-0">
           {TOOLBOX_KIND_LABELS.get(hit.kind)}
         </span>
       )}
       {hit.kind === "timeline" && hit.categorySlug !== null ? (
-        <span className="shrink-0 rounded-full border px-2 py-0.5">
+        <span className="ba-chip shrink-0">
           {timelineCategoryLabel(hit.categorySlug)}
         </span>
       ) : null}
       {hit.kind !== "post" || hit.categorySlug === null ? null : (
         <Link
-          className="max-w-full hover:underline"
+          className={`${baFocusRing} hover:text-ring max-w-full rounded-sm hover:underline`}
           href={`/blog?category=${encodeURIComponent(hit.categorySlug)}`}
         >
           分类：
@@ -423,7 +433,7 @@ const SearchSection = ({
         本页 {hits.length} 条
       </span>
     </div>
-    <ul data-slot={slot}>
+    <ul className="flex flex-col gap-3" data-slot={slot}>
       {hits.map((hit) => (
         <SearchHitRow
           categoryNames={categoryNames}
@@ -488,11 +498,11 @@ const DocsSection = ({
         </h2>
         <span className="text-muted-foreground text-xs">{hits.length} 篇</span>
       </div>
-      <ul data-slot="search-docs">
+      <ul className="flex flex-col gap-3" data-slot="search-docs">
         {hits.map((hit) => (
-          <li className="border-b py-5" key={hit.slug}>
+          <li className="ba-content-row p-4" key={hit.slug}>
             <Link
-              className="font-heading hover:text-primary text-xl font-semibold tracking-tight"
+              className={`${baFocusRing} font-heading hover:text-ring rounded-sm text-xl font-bold tracking-tight`}
               href={`/docs/${hit.slug}`}
             >
               {highlightMatches(hit.title, query)}

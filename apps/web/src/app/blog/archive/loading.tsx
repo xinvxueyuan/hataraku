@@ -34,9 +34,9 @@ const Loading = () => (
         <div className="bg-muted h-7 w-28 rounded-md motion-safe:animate-pulse" />
         <div className="flex flex-col gap-2">
           <div className="bg-muted/60 h-3 w-14 rounded-md motion-safe:animate-pulse" />
-          <div className="divide-border flex flex-col divide-y">
+          <div className="flex flex-col gap-2">
             {ENTRIES.map((entry) => (
-              <div className="flex gap-3 py-3" key={entry}>
+              <div className="ba-content-row flex gap-3 p-3" key={entry}>
                 <div className="bg-muted/60 mt-1 h-3 w-10 shrink-0 rounded-md motion-safe:animate-pulse" />
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <div className="bg-muted h-5 w-3/5 rounded-md motion-safe:animate-pulse" />
@@ -49,7 +49,7 @@ const Loading = () => (
       </section>
     ))}
 
-    <div className="border-t pt-4">
+    <div className="border-border border-t pt-4">
       <div className="bg-muted h-4 w-48 rounded-md motion-safe:animate-pulse" />
     </div>
   </div>

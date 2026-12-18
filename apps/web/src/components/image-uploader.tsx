@@ -8,6 +8,7 @@ import type { ChangeEvent } from "react";
 import { Button } from "@hataraku/ui/components/button";
 import { Label } from "@hataraku/ui/components/label";
 
+import { fieldSurface } from "#src/components/admin-styles.ts";
 import { assetUrl } from "#src/components/asset-url.ts";
 import { api } from "#src/lib/api.ts";
 
@@ -152,7 +153,7 @@ export const ImageUploader = ({
       <div className="flex flex-wrap items-center gap-2">
         <input
           accept="image/avif,image/gif,image/jpeg,image/png,image/webp"
-          className="border-input bg-background file:bg-secondary file:text-secondary-foreground rounded-md border px-3 py-2 text-xs file:mr-3 file:rounded-md file:border-0 file:px-2 file:py-1"
+          className={`${fieldSurface} file:bg-secondary file:text-secondary-foreground px-3 py-2 text-xs file:mr-3 file:rounded-md file:border-0 file:px-2 file:py-1`}
           disabled={busy}
           id={inputId}
           onChange={(event: ChangeEvent<HTMLInputElement>) => {
@@ -184,7 +185,7 @@ export const ImageUploader = ({
       {showKeyInput ? (
         <input
           aria-label={`${label} key`}
-          className="border-input bg-background w-full rounded-md border px-3 py-2 font-mono text-xs"
+          className={`${fieldSurface} w-full px-3 py-2 font-mono text-xs`}
           onChange={(event) => {
             onChange(event.target.value);
           }}

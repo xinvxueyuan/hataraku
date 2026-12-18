@@ -75,11 +75,14 @@ const TaxonomyPage = async () => {
         aria-labelledby="categories-heading"
         className="flex flex-col gap-4"
       >
-        <h2 className="text-xl font-semibold" id="categories-heading">
+        <h2
+          className="ba-section-title font-heading text-foreground text-xl font-bold tracking-tight"
+          id="categories-heading"
+        >
           分类
         </h2>
         {categories.length === 0 ? (
-          <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+          <p className="text-muted-foreground ba-card p-6">
             还没有分类。给文章分好类之后，这里会按顺序列出它们——先去{" "}
             <Link className={`${compactLink} underline`} href="/blog">
               写作
@@ -94,7 +97,7 @@ const TaxonomyPage = async () => {
             {categories.map((category) => (
               <li key={category.id}>
                 <Link
-                  className={`${focusRing} hover:bg-accent flex h-full flex-col gap-1 rounded-lg border p-4 transition-colors`}
+                  className="ba-content-row flex h-full flex-col gap-1 p-4"
                   href={`/blog/taxonomy/category/${category.slug}`}
                 >
                   <span className="flex items-center justify-between gap-3">
@@ -116,14 +119,17 @@ const TaxonomyPage = async () => {
       </section>
 
       <section aria-labelledby="tags-heading" className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold" id="tags-heading">
+        <h2
+          className="ba-section-title font-heading text-foreground text-xl font-bold tracking-tight"
+          id="tags-heading"
+        >
           标签
         </h2>
         <p className="text-muted-foreground text-sm">
           按文章数量排序，数字是这个标签下的文章数。
         </p>
         {tags.length === 0 ? (
-          <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+          <p className="text-muted-foreground ba-card p-6">
             还没有标签。给文章打上标签后，它们会在这里聚成一团——从{" "}
             <Link className={`${compactLink} underline`} href="/blog/archive">
               归档
@@ -135,7 +141,7 @@ const TaxonomyPage = async () => {
             {tags.map((tag) => (
               <li key={tag.id}>
                 <Link
-                  className={`${focusRing} hover:bg-accent inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors`}
+                  className={`${focusRing} border-border bg-card hover:bg-accent inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors`}
                   href={`/blog/taxonomy/tag/${tag.slug}`}
                 >
                   <span>{tag.name}</span>
@@ -147,7 +153,7 @@ const TaxonomyPage = async () => {
         )}
       </section>
 
-      <footer className="text-muted-foreground border-t pt-4 text-sm">
+      <footer className="text-muted-foreground border-border border-t pt-4 text-sm">
         也可以按时间浏览：
         <Link className={`${compactLink} ml-1 underline`} href="/blog/archive">
           归档

@@ -21,7 +21,10 @@ const Loading = () => (
 
     <div className="grid gap-4 sm:grid-cols-2">
       {ALBUM_CARDS.map((card) => (
-        <div className="flex h-full flex-col overflow-hidden border" key={card}>
+        <div
+          className="ba-card flex h-full flex-col overflow-hidden"
+          key={card}
+        >
           <div className="bg-muted aspect-[16/9] w-full motion-safe:animate-pulse" />
           <div className="flex flex-1 flex-col gap-2 p-4">
             <div className="bg-muted h-5 w-1/2 rounded-md motion-safe:animate-pulse" />

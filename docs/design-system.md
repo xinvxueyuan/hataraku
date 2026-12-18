@@ -9,13 +9,13 @@
 这个文件分四层：
 
 1. @theme inline 桥：把语义令牌映射到 Tailwind 命名空间（--color-* → bg-* / text-* / border-_，--radius-_ → rounded-_，--font-_ → font-*）。没有桥的令牌 Tailwind 看不见。
-2. 语义令牌 · 亮色：:root 下的 --background、--foreground、--primary、--radius 等，值本身是 oklch(...)。
+2. 语义令牌 · 亮色：:root 下的 --background、--foreground、--primary、--radius 等，使用 BA 净室配色的固定值（藏青 #2D4664、青蓝 #72DAFF、浅蓝 #EAF4FF、黄 #FFD340）。
 3. 语义令牌 · 暗色：.dark 用同一组名字换值；下游不知道当前主题。
 4. base 层：只放元素默认值，不放应用结构选择器；components 层故意留空（原语用 cva 写 utility，应用才能用 utility 覆盖而不用打特异性战争）。
 
 文件还提供通用 `motion-*` 工具类、`magnetic-link` 与 `--ease-spring` 曲线：只做 transform，`prefers-reduced-motion` 下全部关闭。文章标题通过 React `ViewTransition` 在列表与详情间共享 `post-title-<id>` 名字做形变，CSS 只调整 `.morph` 的时长与缓动，同样在 `prefers-reduced-motion` 下关闭。它们属于 utilities 层，不改变上面的令牌契约。
 
-**改外观 = 只改这个文件里的令牌值**（必要时加一条令牌 + 一条桥）。不改组件、不改应用页面。
+同一文件还声明了 BA 净室外观的共享工具类：`ba-card`、`ba-content-row`、`ba-section-title`、`ba-chip`、`ba-action`，以及 `body::before/after` 的网格与斜向亮带背景层。背景层固定定位、不接收指针事件，减少动态效果时停止呼吸动画；卡片、按钮和设置面板只消费这些共享类名与语义令牌。**换配色优先只改令牌值**（必要时加一条令牌 + 一条桥）；需要改外观结构时，在同一处修改共享工具类或原语配方，页面不写原始颜色。
 
 自定义字号 token（例如 `--text-control`）还要在 `packages/ui/src/lib/utils.ts` 的 `createCn` 字体组里登记。类名合并器不认识的自定义 `text-*` 会被当成文字颜色，从而吞掉同一控件上的 `text-primary-foreground`；登记一次，所有原语就共享同一条规则。
 
@@ -79,9 +79,9 @@ node scripts/check-design.mjs（CI 里是 pnpm run check:design）检查三类�
 
 ## 5. 换整套外观
 
-1. 只改 packages/ui/src/styles/globals.css：:root 与 .dark 的语义令牌值；需要新语义时补 @theme inline 桥。
-2. 不改 packages/ui/src/components、packages/components、apps/web 的任何类名。
-3. 跑 pnpm run check:design 与 pnpm run ready；CI 的 verify 会在 vp check 之后运行设计护栏。
+1. 先改 packages/ui/src/styles/globals.css：:root 与 .dark 的语义令牌值；需要新语义时补 @theme inline 桥。
+2. 需要改形状、层次或共享工具类时，在同一文件的 BA 工具类与原语配方里改；页面只消费语义令牌、共享类名和 `ba-*` 工具类，不写原始颜色或任意值。
+3. 跑 pnpm run check:design、pnpm run check:compat 与 pnpm run ready；CI 的 verify 会在 vp check 之后运行设计护栏。
 
 ## 6. 测对比度：先确认主题，再读颜色
 

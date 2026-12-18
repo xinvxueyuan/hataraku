@@ -1,3 +1,5 @@
+import { baAction } from "@hataraku/ui/lib/recipes";
+
 /**
  * Previous/next links for a paginated server-rendered list.
  *
@@ -12,12 +14,7 @@ interface PagerProps {
   totalPages: number;
 }
 
-const linkClass =
-  "inline-flex min-h-11 items-center rounded-sm hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none md:min-h-0";
-
-/** A disabled neighbour reads as unavailable: dimmed, not a link, and announced as disabled. */
-const disabledClass =
-  "text-muted-foreground/60 pointer-events-none cursor-not-allowed opacity-30 select-none";
+const linkClass = `${baAction} min-h-11 md:min-h-8`;
 
 export const Pager = ({
   currentPage,
@@ -33,10 +30,10 @@ export const Pager = ({
   return (
     <nav
       aria-label={label}
-      className="flex items-center justify-between border-t pt-4 text-sm"
+      className="border-border flex items-center justify-between border-t pt-4 text-sm"
     >
       {currentPage <= 1 ? (
-        <span aria-disabled="true" className={disabledClass}>
+        <span aria-disabled="true" className={linkClass}>
           上一页
         </span>
       ) : (
@@ -48,7 +45,7 @@ export const Pager = ({
         第 {currentPage} / {totalPages} 页
       </span>
       {currentPage >= totalPages ? (
-        <span aria-disabled="true" className={disabledClass}>
+        <span aria-disabled="true" className={linkClass}>
           下一页
         </span>
       ) : (

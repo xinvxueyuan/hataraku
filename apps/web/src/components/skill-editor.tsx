@@ -15,6 +15,7 @@ import {
   optionalText,
   useUnsavedChanges,
 } from "#src/components/admin-form-parts.tsx";
+import { fieldSurface } from "#src/components/admin-styles.ts";
 import { api } from "#src/lib/api.ts";
 
 const CATEGORY_SUGGESTIONS = [
@@ -240,7 +241,7 @@ export const SkillEditor = ({ skill }: { skill: EditableSkill | null }) => {
       <div className="grid gap-2">
         <Label htmlFor="skill-description">简介</Label>
         <textarea
-          className="border-input bg-background min-h-20 rounded-md border px-3 py-2 text-sm"
+          className={`${fieldSurface} min-h-20 px-3 py-2 text-sm`}
           id="skill-description"
           onChange={(event) => {
             patch({ description: event.target.value });

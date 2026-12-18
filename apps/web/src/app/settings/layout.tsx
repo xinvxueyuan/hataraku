@@ -48,7 +48,7 @@ const SettingsLayout = async ({ children }: { children: ReactNode }) => {
     <section className="mx-auto w-full max-w-5xl" data-slot="admin-shell">
       <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
         <div
-          className="lg:sticky lg:top-20 lg:self-start"
+          className="border-border bg-muted/70 rounded-2xl border p-3 lg:sticky lg:top-20 lg:self-start"
           data-slot="admin-sidebar"
         >
           <SettingsSidebar />

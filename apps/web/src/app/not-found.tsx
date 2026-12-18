@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { focusRing } from "@hataraku/components/focus-ring";
 import { Button } from "@hataraku/ui/components/button";
 import { Input } from "@hataraku/ui/components/input";
 
@@ -34,7 +33,7 @@ const NotFound = () => (
         <p className="text-muted-foreground font-mono text-sm tracking-widest">
           404
         </p>
-        <h1 className="font-heading text-5xl font-semibold tracking-tight">
+        <h1 className="ba-section-title font-heading text-foreground text-5xl font-bold tracking-tight">
           这一页不存在
         </h1>
         <p className="text-muted-foreground">
@@ -63,17 +62,17 @@ const NotFound = () => (
       </form>
 
       <nav aria-label="常用入口" className="flex flex-col gap-3">
-        <h2 className="text-muted-foreground text-sm font-semibold">
+        <h2 className="font-heading text-foreground text-sm font-bold tracking-tight">
           常用入口
         </h2>
-        <ul className="grid gap-x-8 border-t sm:grid-cols-2">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {PLACES.map((place) => (
-            <li className="border-b" key={place.href}>
+            <li key={place.href}>
               <Link
-                className={`${focusRing} group flex h-full flex-col gap-1 py-4`}
+                className="ba-content-row group flex h-full flex-col gap-1 p-4"
                 href={place.href}
               >
-                <span className="font-heading group-hover:text-primary text-xl font-semibold">
+                <span className="font-heading group-hover:text-ring text-xl font-bold tracking-tight">
                   {place.label}
                 </span>
                 <span className="text-muted-foreground text-sm">

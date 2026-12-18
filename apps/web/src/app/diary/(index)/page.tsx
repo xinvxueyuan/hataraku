@@ -4,6 +4,7 @@ import { compactLink } from "@hataraku/components/compact-link";
 import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
 
+import { baFocusRing } from "#src/components/ba-focus.ts";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import {
   DiaryImages,
@@ -159,18 +160,24 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
         {filterTag === "" ? null : (
           <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
             <Badge variant="secondary">{filterTag}</Badge>
-            <Link className="underline underline-offset-4" href="/diary">
+            <Link
+              className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+              href="/diary"
+            >
               查看全部日记
             </Link>
           </p>
         )}
 
         {entries.items.length === 0 ? (
-          <p className="text-muted-foreground max-w-2xl border-y py-10 leading-relaxed">
+          <p className="text-muted-foreground ba-card max-w-2xl p-6 leading-relaxed">
             {filterTag === "" ? (
               <>
                 还没有日记。生活里值得记下的一天，之后会出现在这里——先去{" "}
-                <Link className="underline underline-offset-4" href="/notes">
+                <Link
+                  className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+                  href="/notes"
+                >
                   微言
                 </Link>{" "}
                 看看最近的碎片。
@@ -178,7 +185,10 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
             ) : (
               <>
                 标签「{filterTag}」下还没有日记。{" "}
-                <Link className="underline underline-offset-4" href="/diary">
+                <Link
+                  className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+                  href="/diary"
+                >
                   查看全部日记
                 </Link>
                 。
@@ -186,23 +196,16 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
             )}
           </p>
         ) : (
-          <ol
-            className="flex flex-col gap-10 border-l pl-6"
-            data-slot="diary-list"
-          >
+          <ol className="flex flex-col gap-3" data-slot="diary-list">
             {entries.items.map((entry, index) => (
               <li
-                className="relative flex scroll-mt-24 flex-col gap-3"
+                className="ba-content-row relative flex scroll-mt-24 flex-col gap-3 p-5"
                 id={`diary-${entry.slug}`}
                 key={entry.id}
               >
-                <span
-                  aria-hidden="true"
-                  className="bg-primary absolute top-2 -left-[31px] size-2.5 rounded-full"
-                />
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <Link
-                    className="text-muted-foreground hover:text-foreground font-mono text-xs hover:underline"
+                    className={`${baFocusRing} text-muted-foreground hover:text-ring rounded-sm font-mono text-xs hover:underline`}
                     href={`/diary/${entry.slug}`}
                   >
                     <time dateTime={entry.date ?? undefined}>
@@ -210,9 +213,9 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
                     </time>
                   </Link>
                   {entry.title === null ? null : (
-                    <h2 className="font-heading text-xl font-semibold tracking-tight">
+                    <h2 className="font-heading text-xl font-bold tracking-tight">
                       <Link
-                        className="hover:text-primary"
+                        className={`${baFocusRing} hover:text-ring rounded-sm`}
                         href={`/diary/${entry.slug}`}
                       >
                         {entry.title}

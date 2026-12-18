@@ -15,6 +15,7 @@ import {
   firstFailure,
   useUnsavedChanges,
 } from "#src/components/admin-form-parts.tsx";
+import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import { api } from "#src/lib/api.ts";
 
 const MarkdownEditor = dynamic(
@@ -195,7 +196,7 @@ export const ChangelogEditor = ({
       <div className="grid gap-2">
         <Label htmlFor="changelog-changes">变更条目（一行一条）</Label>
         <textarea
-          className="border-input bg-background min-h-28 rounded-md border px-3 py-2 font-mono text-sm"
+          className={`${fieldSurface} min-h-28 px-3 py-2 font-mono text-sm`}
           id="changelog-changes"
           onChange={(event) => {
             patch({ changes: event.target.value });
@@ -211,7 +212,7 @@ export const ChangelogEditor = ({
       >
         <input
           checked={form.highlight}
-          className="size-4"
+          className={checkboxClass}
           id="changelog-highlight"
           onChange={(event) => {
             patch({ highlight: event.target.checked });
@@ -223,7 +224,10 @@ export const ChangelogEditor = ({
 
       <div className="grid gap-2">
         <Label htmlFor="changelog-body">正文（Markdown，可选）</Label>
-        <div className="overflow-hidden rounded-xl border" id="changelog-body">
+        <div
+          className="border-border bg-card text-card-foreground shadow-ba rounded-card border"
+          id="changelog-body"
+        >
           <MarkdownEditor
             onChange={(value) => {
               patch({ bodyMd: value });

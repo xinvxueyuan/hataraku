@@ -20,11 +20,11 @@ const TocDrawer = ({ headings }: { headings: readonly TocHeading[] }) => {
 
   return (
     <details className="relative" onToggle={onToggle} ref={detailsRef}>
-      <summary className="border-border bg-background text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md border px-3 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+      <summary className="border-border bg-card text-foreground focus-visible:ring-ring focus-visible:ring-offset-background shadow-ba-control inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border px-3 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
         本页目录
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </summary>
-      <div className="disclosure-panel bg-popover absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-var(--toc-panel-top,7.25rem)-1rem)] w-64 max-w-full overflow-y-auto overscroll-contain rounded-lg border p-3 wrap-anywhere shadow-lg">
+      <div className="disclosure-panel bg-popover text-popover-foreground border-border shadow-ba absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-var(--toc-panel-top,7.25rem)-1rem)] w-64 max-w-full overflow-y-auto overscroll-contain rounded-xl border p-3 wrap-anywhere">
         <TableOfContents
           headings={headings}
           label="本页目录（移动）"

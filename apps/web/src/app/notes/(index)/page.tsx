@@ -114,7 +114,7 @@ const MicroPage = async ({ searchParams }: PageProps) => {
       />
 
       {result.items.length === 0 ? (
-        <div className="max-w-2xl border-y py-10">
+        <div className="ba-card max-w-2xl p-6">
           <p className="text-muted-foreground w-full leading-relaxed">
             {result.total === 0 ? (
               <>
@@ -143,7 +143,7 @@ const MicroPage = async ({ searchParams }: PageProps) => {
           </p>
         </div>
       ) : (
-        <ol data-slot="micro-list">
+        <ol className="flex flex-col gap-3" data-slot="micro-list">
           {result.items.map((entry, index) => (
             <li key={entry.id}>
               <MicroEntry entry={entry} preload={index === preloadIndex} />

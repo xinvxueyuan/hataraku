@@ -31,9 +31,9 @@ const VARIANTS = {
     label: "说明",
   },
   tip: {
-    className: "border-primary/40 bg-primary/5",
+    className: "border-success/40 bg-success/10",
     icon: Lightbulb,
-    iconClassName: "text-primary",
+    iconClassName: "text-success",
     label: "提示",
   },
   warning: {
@@ -83,7 +83,7 @@ export const Admonition = ({
         className={`mt-0.5 size-5 shrink-0 ${variant.iconClassName}`}
       />
       <div className="flex min-w-0 flex-col gap-1">
-        <p className="m-0 leading-6 font-medium">{label}</p>
+        <p className="m-0 leading-6 font-semibold">{label}</p>
         <div className="text-sm leading-relaxed [&_p]:my-0 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_ul]:my-2">
           {children}
         </div>

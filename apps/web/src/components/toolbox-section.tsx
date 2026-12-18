@@ -37,14 +37,14 @@ export const ToolboxSection = ({
       <header className="flex flex-col gap-3">
         <nav aria-label="工具箱" className="text-sm">
           <Link
-            className={`${compactLink} text-muted-foreground hover:text-primary`}
+            className={`${compactLink} text-muted-foreground hover:text-ring`}
             href="/toolbox"
           >
             ← 工具箱
           </Link>
         </nav>
         <div className="flex flex-col gap-2">
-          <h1 className="font-heading text-5xl font-semibold tracking-tight">
+          <h1 className="ba-section-title font-heading text-foreground text-5xl font-bold tracking-tight">
             {title}
           </h1>
           <p className="text-muted-foreground">{description}</p>

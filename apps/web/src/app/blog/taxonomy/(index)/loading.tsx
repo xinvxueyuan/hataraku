@@ -24,7 +24,7 @@ const Loading = () => (
       <div className="bg-muted h-6 w-16 rounded-md motion-safe:animate-pulse" />
       <div className="grid gap-3 sm:grid-cols-2">
         {CATEGORY_CARDS.map((card) => (
-          <div className="flex flex-col gap-2 rounded-lg border p-4" key={card}>
+          <div className="ba-content-row flex flex-col gap-2 p-4" key={card}>
             <div className="flex items-center justify-between gap-3">
               <div className="bg-muted h-5 w-24 rounded-md motion-safe:animate-pulse" />
               <div className="bg-muted/60 h-3 w-10 rounded-md motion-safe:animate-pulse" />
@@ -48,7 +48,7 @@ const Loading = () => (
       </div>
     </section>
 
-    <div className="border-t pt-4">
+    <div className="border-border border-t pt-4">
       <div className="bg-muted h-4 w-56 max-w-full rounded-md motion-safe:animate-pulse" />
     </div>
   </div>

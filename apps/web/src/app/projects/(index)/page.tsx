@@ -6,6 +6,7 @@ import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
 import { FolderGit2 } from "@hataraku/ui/icons";
 
+import { baFocusRing } from "#src/components/ba-focus.ts";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { MediaImage } from "#src/components/media-image.tsx";
 import { PageHeading } from "#src/components/page-heading.tsx";
@@ -57,8 +58,8 @@ const ProjectCard = ({
   const links = projectLinks(project);
 
   return (
-    <article className="grid gap-5 py-7 sm:grid-cols-[14rem_minmax(0,1fr)] sm:items-start">
-      <div className="bg-muted relative aspect-video overflow-hidden border">
+    <article className="ba-content-row grid gap-5 p-5 sm:grid-cols-[14rem_minmax(0,1fr)] sm:items-start sm:p-6">
+      <div className="bg-muted border-border relative aspect-video overflow-hidden rounded-lg border">
         <MediaImage
           alt={`${project.title} 的封面`}
           assetKey={project.coverKey}
@@ -79,9 +80,9 @@ const ProjectCard = ({
 
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h2 className="font-heading text-2xl leading-snug font-semibold tracking-tight">
+          <h2 className="font-heading text-2xl leading-snug font-bold tracking-tight">
             <Link
-              className="hover:text-primary"
+              className={`${baFocusRing} hover:text-ring rounded-sm`}
               href={`/projects/${project.slug}`}
             >
               {project.title}
@@ -179,8 +180,8 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
       />
 
       {result.items.length === 0 ? (
-        <div className="grid max-w-2xl gap-4 border-y py-10">
-          <p className="font-heading text-3xl font-semibold tracking-tight">
+        <div className="ba-card grid max-w-2xl gap-4 p-6">
+          <p className="font-heading text-3xl font-bold tracking-tight">
             {result.total === 0 ? "项目还在整理中" : "这一页没有项目了"}
           </p>
           <p className="text-muted-foreground max-w-prose leading-relaxed">
@@ -207,9 +208,9 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
           </p>
         </div>
       ) : (
-        <ul data-slot="project-list">
+        <ul className="flex flex-col gap-3" data-slot="project-list">
           {result.items.map((project, index) => (
-            <li className="border-t" key={project.id}>
+            <li key={project.id}>
               <ProjectCard preload={index === preloadIndex} project={project} />
             </li>
           ))}

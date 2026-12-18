@@ -74,14 +74,14 @@ const DocsPage = async () => {
             <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
               {section}
             </h2>
-            <ul>
+            <ul className="flex flex-col gap-3">
               {items.map((doc) => (
-                <li className="border-t" key={doc.slug}>
+                <li key={doc.slug}>
                   <Link
-                    className="group grid gap-2 py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:items-baseline sm:gap-8"
+                    className="ba-content-row group grid gap-2 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:items-baseline sm:gap-8"
                     href={`/docs/${doc.slug}`}
                   >
-                    <span className="font-heading group-hover:text-primary text-xl font-semibold tracking-tight">
+                    <span className="font-heading group-hover:text-ring text-xl font-bold tracking-tight">
                       {doc.title}
                     </span>
                     <span className="flex flex-col gap-1">

@@ -60,9 +60,12 @@ const ChangelogItem = ({
   const date = formatDisplayDate(entry.releasedAt ?? entry.createdAt);
 
   return (
-    <article className="flex flex-col gap-3 border-t py-6" id={entry.slug}>
+    <article
+      className="ba-content-row flex flex-col gap-3 p-5 sm:p-6"
+      id={entry.slug}
+    >
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="font-heading text-2xl font-semibold tracking-tight">
+        <h2 className="font-heading text-2xl font-bold tracking-tight">
           <a
             className={`${focusRing} hover:underline hover:underline-offset-4`}
             href={`#${entry.slug}`}
@@ -165,7 +168,7 @@ const ChangelogPage = async ({ searchParams }: PageProps) => {
       />
 
       {result.items.length === 0 ? (
-        <p className="text-muted-foreground max-w-2xl border-y py-10 leading-relaxed">
+        <p className="text-muted-foreground ba-card max-w-2xl p-6 leading-relaxed">
           {result.total === 0 ? (
             <>
               还没有更新记录。第一次版本发布后，会按时间出现在这里——先去{" "}
@@ -189,7 +192,7 @@ const ChangelogPage = async ({ searchParams }: PageProps) => {
           )}
         </p>
       ) : (
-        <ol data-slot="changelog-list">
+        <ol className="flex flex-col gap-3" data-slot="changelog-list">
           {result.items.map((entry) => (
             <li key={entry.id}>
               <ChangelogItem

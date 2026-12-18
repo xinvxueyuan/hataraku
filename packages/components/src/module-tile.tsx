@@ -1,6 +1,5 @@
 import { ChevronRight } from "@hataraku/ui/icons";
-
-import { focusRing } from "./focus-ring.ts";
+import { baContentRow } from "@hataraku/ui/lib/recipes";
 
 export interface ModuleTileProps {
   description: string;
@@ -16,13 +15,13 @@ export const ModuleTile = ({
   meta,
 }: ModuleTileProps) => (
   <a
-    className={`${focusRing} group flex min-h-20 items-start gap-4 border-t py-4`}
+    className={`${baContentRow} group flex items-start`}
     data-slot="module-tile"
     href={href}
   >
     <span className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
       <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="font-heading group-hover:text-primary text-xl font-semibold tracking-tight">
+        <span className="font-heading group-hover:text-ring text-xl font-bold tracking-tight">
           {label}
         </span>
         {meta === undefined ? null : (

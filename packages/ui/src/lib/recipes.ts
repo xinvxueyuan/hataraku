@@ -12,7 +12,7 @@
 
 /** The focus treatment: a visible ring on the token, never the browser outline. */
 export const focusRing =
-  "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3 outline-none";
+  "focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-3 outline-none";
 
 /** The invalid treatment, including the stronger ring and the dark-mode border. */
 export const invalidState =
@@ -20,6 +20,21 @@ export const invalidState =
 
 /** Disabled controls stop receiving the pointer and fade together. */
 export const disabledState = "disabled:pointer-events-none disabled:opacity-50";
+
+/**
+ * Press feedback: a quick 0.95 compression on controls that perform an action. Popup triggers stay
+ * put so the menu they open does not appear to move with the pointer, and reduced motion removes
+ * both the transition and the scale.
+ */
+export const pressFeedback =
+  "transition-[color,background-color,border-color,box-shadow,transform,scale] duration-[var(--ba-press-duration)] ease-out active:not-aria-[haspopup]:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100";
+
+/**
+ * Shared BA utility names for composites in `@hataraku/components`. The literals live beside the
+ * theme so every composite composes the same class contract instead of spelling it again.
+ */
+export const baAction = "ba-action";
+export const baContentRow = "ba-content-row";
 
 /** Icons inside a control follow the control: no pointer events, never larger than its slot. */
 export const iconSizing =

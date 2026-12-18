@@ -4,6 +4,7 @@ import { compactLink } from "@hataraku/components/compact-link";
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Badge } from "@hataraku/ui/components/badge";
 
+import { baFocusRing } from "#src/components/ba-focus.ts";
 import { notesTagPath } from "#src/components/content-path.ts";
 import { formatDisplayDate } from "#src/components/display-date.ts";
 import { MediaImage } from "#src/components/media-image.tsx";
@@ -76,7 +77,9 @@ export const MicroEntry = ({
   return (
     <article
       className={
-        standalone ? "flex flex-col gap-4" : "flex flex-col gap-3 border-t py-6"
+        standalone
+          ? "border-border bg-card text-card-foreground shadow-ba rounded-card flex flex-col gap-4 border p-5 wrap-anywhere sm:p-8"
+          : "ba-content-row flex flex-col gap-3 p-5 wrap-anywhere"
       }
       id={entry.slug}
     >
@@ -98,7 +101,7 @@ export const MicroEntry = ({
       </header>
 
       {heading ? (
-        <h1 className="font-heading text-3xl leading-tight font-semibold tracking-tight whitespace-pre-line">
+        <h1 className="ba-section-title font-heading text-foreground text-3xl leading-tight font-bold tracking-tight whitespace-pre-line">
           {entry.content}
         </h1>
       ) : (
@@ -124,7 +127,7 @@ export const MicroEntry = ({
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {images.map((image, index) => (
             <li
-              className="bg-muted relative aspect-4/3 overflow-hidden rounded-md border"
+              className="bg-muted border-border relative aspect-4/3 overflow-hidden rounded-lg border"
               key={image.key ?? image.src ?? String(index)}
             >
               <MediaImage
@@ -142,11 +145,11 @@ export const MicroEntry = ({
       )}
 
       {entry.tags.length === 0 ? null : (
-        <ul className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs">
+        <ul className="flex flex-wrap gap-2">
           {entry.tags.map((tag) => (
             <li key={tag}>
               <Link
-                className={`${compactLink} hover:underline`}
+                className={`${baFocusRing} ba-chip hover:border-ba-line inline-flex min-h-6 max-w-full items-center`}
                 href={notesTagPath(tag)}
               >
                 #{tag}

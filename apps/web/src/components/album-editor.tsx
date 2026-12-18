@@ -20,6 +20,7 @@ import {
   splitTags,
   useUnsavedChanges,
 } from "#src/components/admin-form-parts.tsx";
+import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import { ImageUploader } from "#src/components/image-uploader.tsx";
 import { MediaImage } from "#src/components/media-image.tsx";
 import { api } from "#src/lib/api.ts";
@@ -149,7 +150,7 @@ const PhotoCard = ({
   };
 
   return (
-    <li className="flex flex-col overflow-hidden rounded-xl border">
+    <li className="ba-card flex flex-col overflow-hidden">
       <div className="bg-muted relative aspect-[4/3]">
         <MediaImage
           alt={photo.title ?? "相册照片"}
@@ -158,7 +159,7 @@ const PhotoCard = ({
           fill
           sizes="(min-width: 1280px) 22rem, (min-width: 640px) 45vw, 100vw"
         />
-        <span className="bg-background/90 absolute top-2 left-2 rounded-full border px-2 py-0.5 text-xs">
+        <span className="bg-card/90 text-foreground border-border absolute top-2 left-2 rounded-full border px-2 py-0.5 text-xs">
           {index + 1} / {total}
         </span>
       </div>
@@ -178,7 +179,7 @@ const PhotoCard = ({
         <div className="grid gap-2">
           <Label htmlFor={`photo-${photo.id}-description`}>说明</Label>
           <textarea
-            className="border-input bg-background min-h-16 rounded-md border px-3 py-2 text-sm"
+            className={`${fieldSurface} min-h-16 px-3 py-2 text-sm`}
             id={`photo-${photo.id}-description`}
             onChange={(event) => {
               setDescription(event.target.value);
@@ -298,7 +299,7 @@ const PhotoManager = ({ album }: { album: EditableAlbum }) => {
     <section className="grid gap-4" data-slot="album-photo-manager">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1">
-          <h2 className="font-heading text-2xl font-semibold tracking-tight">
+          <h2 className="ba-section-title font-heading text-foreground text-2xl font-bold tracking-tight">
             照片
           </h2>
           <p className="text-muted-foreground text-sm">
@@ -307,7 +308,7 @@ const PhotoManager = ({ album }: { album: EditableAlbum }) => {
         </div>
       </div>
 
-      <div className="grid gap-4 rounded-xl border p-4">
+      <div className="ba-card grid gap-4 p-4">
         <ImageUploader
           label="添加照片"
           onChange={(key, size) => {
@@ -352,7 +353,7 @@ const PhotoManager = ({ album }: { album: EditableAlbum }) => {
       </div>
 
       {album.photos.length === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed p-6 text-sm">
+        <p className="text-muted-foreground border-border rounded-xl border border-dashed p-6 text-sm">
           还没有照片。上传一张，它会立刻出现在这里，也会成为相册封面（如果没有单独设置）。
         </p>
       ) : (
@@ -483,7 +484,7 @@ export const AlbumEditor = ({ album }: { album: EditableAlbum | null }) => {
         <div className="grid gap-2">
           <Label htmlFor="album-description">简介</Label>
           <textarea
-            className="border-input bg-background min-h-20 rounded-md border px-3 py-2 text-sm"
+            className={`${fieldSurface} min-h-20 px-3 py-2 text-sm`}
             id="album-description"
             onChange={(event) => {
               patch({ description: event.target.value });
@@ -510,7 +511,7 @@ export const AlbumEditor = ({ album }: { album: EditableAlbum | null }) => {
         >
           <input
             checked={form.published}
-            className="size-4"
+            className={checkboxClass}
             id="album-published"
             onChange={(event) => {
               patch({ published: event.target.checked });
@@ -552,7 +553,7 @@ export const AlbumEditor = ({ album }: { album: EditableAlbum | null }) => {
       </form>
 
       {album === null ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed p-6 text-sm">
+        <p className="text-muted-foreground border-border rounded-xl border border-dashed p-6 text-sm">
           先保存相册信息，再回来添加照片。
         </p>
       ) : (

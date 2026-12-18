@@ -141,7 +141,10 @@ const DiaryEntryPage = async ({ params }: PageProps) => {
   return (
     <ContentFrame width="reading">
       <JsonLd data={graph} />
-      <article className="flex flex-col gap-8" data-slot="diary-entry">
+      <article
+        className="border-border bg-card text-card-foreground shadow-ba rounded-card flex flex-col gap-8 p-5 sm:p-8 print:border-0 print:p-0 print:shadow-none"
+        data-slot="diary-entry"
+      >
         <header className="flex flex-col gap-4">
           <Breadcrumbs
             items={[
@@ -162,7 +165,7 @@ const DiaryEntryPage = async ({ params }: PageProps) => {
                 : [<span key={part.label}>{part.value}</span>]
             )}
           </div>
-          <h1 className="font-heading text-4xl leading-tight font-semibold tracking-tight wrap-anywhere">
+          <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight wrap-anywhere">
             {title}
           </h1>
           {entry.tags.length === 0 ? null : (

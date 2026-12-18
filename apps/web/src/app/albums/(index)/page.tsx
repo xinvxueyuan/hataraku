@@ -63,7 +63,7 @@ interface PageProps {
 }
 
 const focusRing =
-  "rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
+  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
 
 const AlbumCard = ({ album, preload }: { album: Album; preload: boolean }) => {
   const date = formatDate(album);
@@ -72,7 +72,7 @@ const AlbumCard = ({ album, preload }: { album: Album; preload: boolean }) => {
 
   return (
     <Link
-      className={`${focusRing} group flex h-full flex-col overflow-hidden border transition-colors`}
+      className="ba-card group flex h-full flex-col overflow-hidden"
       href={contentPath("/albums", album)}
     >
       <span className="bg-muted relative block aspect-[16/9] overflow-hidden">
@@ -94,7 +94,7 @@ const AlbumCard = ({ album, preload }: { album: Album; preload: boolean }) => {
         ) : null}
       </span>
       <span className="flex flex-1 flex-col gap-2 p-4">
-        <span className="font-heading group-hover:text-primary text-xl font-semibold tracking-tight">
+        <span className="font-heading group-hover:text-ring text-xl font-bold tracking-tight">
           {album.title}
         </span>
         {album.description === null ? null : (
@@ -160,7 +160,7 @@ const AlbumsPage = async ({ searchParams }: PageProps) => {
       />
 
       {result.items.length === 0 ? (
-        <p className="text-muted-foreground max-w-2xl border-y py-10 leading-relaxed">
+        <p className="text-muted-foreground ba-card max-w-2xl p-6 leading-relaxed">
           {result.total === 0 ? (
             <>
               还没有相册。整理好第一组照片后，它会出现在这里——先去{" "}

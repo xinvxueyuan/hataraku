@@ -15,6 +15,7 @@ import {
   firstFailure,
   FormFailure,
 } from "#src/components/admin-form-parts.tsx";
+import { rowLinkClass, statusPillClass } from "#src/components/admin-styles.ts";
 import { contentPath } from "#src/components/content-path.ts";
 import { api } from "#src/lib/api.ts";
 
@@ -32,9 +33,7 @@ const formatDate = (value: Date | null): string =>
   value === null ? "—" : dateFormatter.format(value);
 
 const statusClassName = (status: "draft" | "published"): string =>
-  status === "published"
-    ? "bg-success/15 text-success rounded-full px-2 py-0.5 text-xs font-medium"
-    : "bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium";
+  statusPillClass(status === "published");
 
 /**
  * One page of posts, drafts included, with the two actions the index needs: publish or unpublish,
@@ -92,7 +91,7 @@ export const AdminPostList = ({
           >
             <div className="grid min-w-0 flex-1 gap-0.5">
               <Link
-                className="truncate font-medium hover:underline"
+                className={`${rowLinkClass} truncate`}
                 href={`/settings/admin/posts/${post.id}`}
               >
                 {post.title}

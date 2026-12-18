@@ -1,7 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
 
-import { focusRing } from "@hataraku/components/focus-ring";
 import { ChevronRight } from "@hataraku/ui/icons";
 
 /**
@@ -25,24 +24,22 @@ export const ToolboxHubCard = ({
   label: string;
 }) => (
   <Link
-    className={`${focusRing} group grid min-h-24 min-w-0 gap-3 py-6 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-start sm:gap-6`}
+    className="ba-content-row group grid min-h-24 min-w-0 gap-3 p-5 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center sm:gap-6"
     data-slot="toolbox-hub-card"
     href={href}
   >
-    <span className="font-heading group-hover:text-primary text-2xl font-semibold tracking-tight">
+    <span className="font-heading group-hover:text-ring text-2xl font-bold tracking-tight">
       {label}
     </span>
     <span className="text-muted-foreground max-w-prose text-sm leading-relaxed">
       {description}
     </span>
     <span className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:justify-end">
-      <span className="text-muted-foreground text-xs tabular-nums">
-        {`${count} ${countUnit}`}
-      </span>
+      <span className="ba-chip tabular-nums">{`${count} ${countUnit}`}</span>
       {count === 0 ? (
         <span className="text-muted-foreground">还没有内容</span>
       ) : (
-        <span className="group-hover:text-primary font-medium">查看全部</span>
+        <span className="group-hover:text-ring font-medium">查看全部</span>
       )}
       <ChevronRight
         aria-hidden="true"

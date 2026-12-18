@@ -11,10 +11,10 @@ const Loading = () => (
     <span className="sr-only">正在加载工具箱</span>
     <PageHeadingSkeleton />
 
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-3">
       {MODULES.map((module) => (
         <div
-          className="grid min-h-24 gap-3 border-t py-6 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-start sm:gap-6"
+          className="ba-content-row grid min-h-24 gap-3 p-5 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center sm:gap-6"
           key={module}
         >
           <div className="bg-muted h-8 w-20 rounded-md motion-safe:animate-pulse" />

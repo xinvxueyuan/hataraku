@@ -175,9 +175,9 @@ const ArchiveEntry = ({
         {day === null ? "待定" : `${day} 日`}
       </time>
       <div className="flex min-w-0 flex-col gap-1">
-        <h4 className="text-base leading-snug font-medium">
+        <h4 className="font-heading text-base leading-snug font-bold tracking-tight">
           <Link
-            className={`${compactLink} hover:underline`}
+            className={`${compactLink} hover:text-ring hover:underline`}
             href={contentPath("/blog", post)}
           >
             {post.title}
@@ -254,7 +254,7 @@ const ArchivePage = async () => {
       />
 
       {total === 0 ? (
-        <p className="text-muted-foreground max-w-2xl border-y py-10 leading-relaxed">
+        <p className="text-muted-foreground ba-card max-w-2xl p-6 leading-relaxed">
           还没有可归档的文章。发布第一篇后，它会按月份出现在这里——先去{" "}
           <Link className={`${compactLink} underline`} href="/blog">
             写作
@@ -274,7 +274,7 @@ const ArchivePage = async () => {
             >
               {years.map((year) => (
                 <a
-                  className="hover:bg-accent focus-visible:ring-ring focus-visible:ring-offset-background inline-flex items-center gap-2 rounded-full border px-3 py-1 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                  className="border-border bg-card hover:bg-accent focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-9 items-center gap-2 rounded-full border px-3 py-1 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                   href={`#year-${year.year}`}
                   key={year.year}
                 >
@@ -295,7 +295,7 @@ const ArchivePage = async () => {
               key={year.year}
             >
               <h2
-                className="text-2xl font-semibold tracking-tight"
+                className="ba-section-title font-heading text-foreground text-2xl font-bold tracking-tight"
                 id={`year-${year.year}-heading`}
               >
                 {year.label}
@@ -316,9 +316,12 @@ const ArchivePage = async () => {
                   >
                     {month.label}
                   </h3>
-                  <ul className="divide-border flex flex-col divide-y">
+                  <ul className="flex flex-col gap-2">
                     {month.posts.map((post) => (
-                      <li className="py-3" key={post.id}>
+                      <li
+                        className="ba-content-row flex min-h-0 p-3"
+                        key={post.id}
+                      >
                         <ArchiveEntry
                           categoryName={categoryNameOf(post)}
                           post={post}
@@ -337,7 +340,7 @@ const ArchivePage = async () => {
               className="flex flex-col gap-2"
             >
               <h2
-                className="text-2xl font-semibold tracking-tight"
+                className="ba-section-title font-heading text-foreground text-2xl font-bold tracking-tight"
                 id="undated-heading"
               >
                 日期待定
@@ -348,9 +351,9 @@ const ArchivePage = async () => {
               <p className="text-muted-foreground text-sm">
                 这些文章还没有发布时间，补上之后会排进对应月份。
               </p>
-              <ul className="divide-border flex flex-col divide-y">
+              <ul className="flex flex-col gap-2">
                 {undated.map((post) => (
-                  <li className="py-3" key={post.id}>
+                  <li className="ba-content-row flex min-h-0 p-3" key={post.id}>
                     <ArchiveEntry
                       categoryName={categoryNameOf(post)}
                       post={post}
@@ -363,7 +366,7 @@ const ArchivePage = async () => {
         </>
       )}
 
-      <footer className="text-muted-foreground border-t pt-4 text-sm">
+      <footer className="text-muted-foreground border-border border-t pt-4 text-sm">
         换个角度看：按{" "}
         <Link className={`${compactLink} underline`} href="/blog/taxonomy">
           分类与标签

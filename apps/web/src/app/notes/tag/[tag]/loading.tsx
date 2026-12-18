@@ -15,9 +15,9 @@ const Loading = () => (
 
       <PageHeadingSkeleton />
 
-      <div>
+      <div className="flex flex-col gap-3">
         {ENTRIES.map((entry) => (
-          <div className="flex flex-col gap-3 border-t py-6" key={entry}>
+          <div className="ba-content-row flex flex-col gap-3 p-5" key={entry}>
             <div className="bg-muted/60 h-3 w-32 rounded-md motion-safe:animate-pulse" />
             <div className="flex flex-col gap-2">
               <div className="bg-muted/60 h-4 w-full rounded-md motion-safe:animate-pulse" />

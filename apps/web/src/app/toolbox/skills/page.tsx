@@ -92,7 +92,7 @@ const SkillsPage = async () => {
         count={`共 ${skills.length} 项技能`}
         description="按分类整理的技术栈与熟练度。"
         empty={
-          <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+          <p className="text-muted-foreground ba-card p-6">
             技能清单还没有整理。等它准备好后，会按分类列在这里——先去{" "}
             <Link className={`${focusRing} underline`} href="/blog/archive">
               归档
@@ -105,8 +105,8 @@ const SkillsPage = async () => {
       >
         <div className="grid gap-4 sm:grid-cols-2" data-slot="skill-list">
           {groups.map((group) => (
-            <section className="rounded-xl border p-4" key={group.category}>
-              <h2 className="mb-2 text-sm font-medium">
+            <section className="ba-card p-4" key={group.category}>
+              <h2 className="font-heading mb-2 text-sm font-bold tracking-tight">
                 {skillCategoryLabel(group.category)}
               </h2>
               <ul className="text-muted-foreground flex flex-col gap-1 text-sm">

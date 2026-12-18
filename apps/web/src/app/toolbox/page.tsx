@@ -95,9 +95,9 @@ const ToolboxPage = async () => {
           title="工具箱"
         />
 
-        <ul data-slot="toolbox-hub-list">
+        <ul className="flex flex-col gap-3" data-slot="toolbox-hub-list">
           {modules.map((module) => (
-            <li className="min-w-0 border-t" key={module.href}>
+            <li className="min-w-0" key={module.href}>
               <ToolboxHubCard
                 count={module.count}
                 countUnit={module.countUnit}

@@ -23,20 +23,20 @@ export const Header = async () => {
   const isAdmin = session === null ? false : isSiteOwner(session.user.email);
 
   return (
-    <header className="bg-background/80 sticky top-0 z-20 border-b backdrop-blur-md print:hidden">
+    <header className="bg-card/85 border-border sticky top-0 z-20 h-16 border-b backdrop-blur-md print:hidden">
       <div
         aria-hidden="true"
-        className="reading-progress bg-primary/80 pointer-events-none absolute inset-x-0 -bottom-px h-0.5"
+        className="reading-progress bg-primary pointer-events-none absolute inset-x-0 -bottom-px h-0.5"
         data-slot="reading-progress"
       />
-      <div className="mx-auto flex min-h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
+      <div className="mx-auto flex h-full max-w-6xl items-center gap-2 px-4 sm:px-6">
         <Link
-          className={`${focusRing} font-heading flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-2 text-lg font-semibold tracking-tight lg:flex-none`}
+          className={`${focusRing} font-heading text-foreground flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-2 text-lg font-bold tracking-tight lg:flex-none`}
           href="/"
         >
           <span
             aria-hidden="true"
-            className="bg-primary before:bg-primary-foreground/50 relative size-3 shrink-0 rounded-sm before:absolute before:inset-x-0 before:top-1/2 before:h-px"
+            className="bg-primary before:bg-primary-foreground shadow-ba-control relative size-3.5 shrink-0 rounded-sm before:absolute before:inset-x-0 before:top-1/2 before:h-0.5 before:-translate-y-1/2"
           />
           <span className="truncate">{site.name}</span>
         </Link>

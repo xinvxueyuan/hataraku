@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import type { AdminPath } from "#src/components/admin-nav.tsx";
+import { baFocusRing } from "#src/components/ba-focus.ts";
 
 /**
  * A settings page's header and content. The frame (sidebar + content column) lives in
@@ -19,7 +20,7 @@ export const SettingsPageHeader = ({
 }) => (
   <div className="flex flex-wrap items-end justify-between gap-4">
     <div className="grid gap-1">
-      <h1 className="font-heading text-4xl leading-tight font-semibold tracking-tight">
+      <h1 className="ba-section-title font-heading text-foreground text-3xl leading-tight font-bold tracking-tight sm:text-4xl">
         {title}
       </h1>
       <p className="text-muted-foreground text-sm">{description}</p>
@@ -31,7 +32,10 @@ export const SettingsPageHeader = ({
 /** The way back from an editor to its index. */
 export const AdminBackLink = ({ href }: { href: AdminPath }) => (
   <nav className="text-sm">
-    <Link className="text-muted-foreground hover:underline" href={href}>
+    <Link
+      className={`${baFocusRing} text-muted-foreground hover:text-ring rounded-sm hover:underline`}
+      href={href}
+    >
       ← 返回列表
     </Link>
   </nav>

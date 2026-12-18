@@ -13,6 +13,7 @@ import {
   ConfirmDeleteButton,
   FormFailure,
 } from "#src/components/admin-form-parts.tsx";
+import { rowLinkClass } from "#src/components/admin-styles.ts";
 import { api } from "#src/lib/api.ts";
 
 type ChangelogListInput = NonNullable<
@@ -68,7 +69,7 @@ export const ChangelogList = ({
           >
             <div className="grid min-w-0 flex-1 gap-0.5">
               <Link
-                className="truncate font-medium hover:underline"
+                className={`${rowLinkClass} truncate`}
                 href={`/settings/admin/changelog/${entry.id}`}
               >
                 {entry.version}

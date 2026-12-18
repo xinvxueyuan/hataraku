@@ -18,6 +18,7 @@ import {
 import { Input } from "@hataraku/ui/components/input";
 import { Label } from "@hataraku/ui/components/label";
 
+import { baFocusRing } from "#src/components/ba-focus.ts";
 import {
   authClient,
   setTwoFactorRequiredHandler,
@@ -335,7 +336,7 @@ export const AuthForm = ({
           </div>
           {mode === "sign-in" ? (
             <Link
-              className="text-muted-foreground text-right text-sm underline-offset-4 hover:underline"
+              className={`${baFocusRing} text-muted-foreground hover:text-ring rounded-sm text-right text-sm underline-offset-4 hover:underline`}
               href="/forgot-password"
             >
               忘记密码？

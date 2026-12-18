@@ -44,7 +44,7 @@ const FriendCard = ({ friend }: { friend: Friend }) => {
 
   return (
     <article
-      className="flex h-full scroll-mt-24 flex-col gap-2 rounded-xl border p-4"
+      className="ba-card flex h-full scroll-mt-24 flex-col gap-2 p-4"
       id={`friend-${friend.slug}`}
     >
       <div className="flex items-center gap-3">
@@ -67,7 +67,7 @@ const FriendCard = ({ friend }: { friend: Friend }) => {
             />
           )}
         </span>
-        <h2 className="font-medium">{friend.name}</h2>
+        <h2 className="font-heading font-bold tracking-tight">{friend.name}</h2>
       </div>
 
       {friend.description === null ? null : (
@@ -129,7 +129,7 @@ const FriendsPage = async () => {
         count={`共 ${friends.length} 位朋友`}
         description="常读的站点与写字的人。"
         empty={
-          <p className="text-muted-foreground rounded-lg border border-dashed p-6">
+          <p className="text-muted-foreground ba-card p-6">
             还没有友链。等和更多写作者建立来往后再补上——先去{" "}
             <Link className={`${focusRing} underline`} href="/projects">
               项目

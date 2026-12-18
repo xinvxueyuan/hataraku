@@ -7,6 +7,7 @@ import { readingMinutesFor } from "@hataraku/api/reading-time";
 import { compactLink } from "@hataraku/components/compact-link";
 
 import { ArticleToc, ArticleTocMobile } from "#src/components/article-toc.tsx";
+import { baFocusRing } from "#src/components/ba-focus.ts";
 import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { PostCover } from "#src/components/post-cover.tsx";
@@ -139,7 +140,7 @@ const ArticleByline = ({
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           {post.tags.map((tag) => (
             <Link
-              className={`${compactLink} hover:text-foreground hover:underline`}
+              className={`${baFocusRing} ba-chip hover:border-ba-line inline-flex min-h-6 max-w-full items-center`}
               href={`/blog/taxonomy/tag/${tag}`}
               key={tag}
             >
@@ -160,7 +161,7 @@ const RelatedPosts = ({ posts }: { posts: readonly RelatedPost[] }) => {
   return (
     <section
       aria-labelledby="related-heading"
-      className="flex flex-col gap-4 border-t pt-8 print:hidden"
+      className="border-border flex flex-col gap-4 border-t pt-8 print:hidden"
     >
       <h2
         className="text-muted-foreground text-xs font-semibold tracking-wide uppercase"
@@ -172,10 +173,10 @@ const RelatedPosts = ({ posts }: { posts: readonly RelatedPost[] }) => {
         {posts.map((item) => (
           <li key={item.id}>
             <Link
-              className="group hover:bg-accent flex h-full flex-col gap-2 rounded-lg border p-4 transition-colors"
+              className="ba-content-row group flex h-full flex-col gap-2 p-4"
               href={contentPath("/blog", item)}
             >
-              <span className="font-heading group-hover:text-primary leading-snug font-semibold tracking-tight">
+              <span className="font-heading group-hover:text-ring leading-snug font-bold tracking-tight">
                 {item.title}
               </span>
               <span className="text-muted-foreground mt-auto flex flex-wrap items-center gap-x-2 text-xs">
@@ -204,11 +205,11 @@ const AdjacentPosts = ({ adjacent }: { adjacent: Adjacent }) => {
   return (
     <nav
       aria-label="上一篇与下一篇"
-      className="grid gap-3 border-t pt-6 text-sm sm:grid-cols-2 print:hidden"
+      className="border-border grid gap-3 border-t pt-6 text-sm sm:grid-cols-2 print:hidden"
     >
       {adjacent.previous === null ? null : (
         <Link
-          className="hover:bg-accent flex flex-col gap-1 rounded-lg border p-4 transition-colors"
+          className="ba-content-row flex flex-col gap-1 p-4"
           href={contentPath("/blog", adjacent.previous)}
           rel="prev"
         >
@@ -220,7 +221,7 @@ const AdjacentPosts = ({ adjacent }: { adjacent: Adjacent }) => {
       )}
       {adjacent.next === null ? null : (
         <Link
-          className={`hover:bg-accent flex flex-col gap-1 rounded-lg border p-4 transition-colors sm:text-right ${
+          className={`ba-content-row flex flex-col gap-1 p-4 sm:text-right ${
             adjacent.previous === null ? "sm:col-start-2" : ""
           }`}
           href={contentPath("/blog", adjacent.next)}
@@ -352,7 +353,7 @@ const PostPage = async ({ params }: PageProps) => {
       <JsonLd data={articleGraph} />
       {headings.length > 0 ? <ArticleTocMobile headings={headings} /> : null}
 
-      <article className="flex min-w-0 flex-1 flex-col gap-8 wrap-anywhere lg:max-w-3xl print:max-w-none">
+      <article className="border-border bg-card text-card-foreground shadow-ba rounded-card flex min-w-0 flex-1 flex-col gap-8 p-5 wrap-anywhere sm:p-8 lg:max-w-3xl print:max-w-none print:border-0 print:p-0 print:shadow-none">
         <Breadcrumbs
           items={[
             { href: "/", label: "首页" },
@@ -370,7 +371,7 @@ const PostPage = async ({ params }: PageProps) => {
         />
 
         <header className="flex flex-col gap-3">
-          <h1 className="font-heading text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
+          <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
             <PostTitleTransition postId={post.id}>
               <span>{post.title}</span>
             </PostTitleTransition>

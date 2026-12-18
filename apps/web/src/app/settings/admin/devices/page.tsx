@@ -5,6 +5,7 @@ import { Card } from "@hataraku/ui/components/card";
 
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
 import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
+import { rowLinkClass, statusPillClass } from "#src/components/admin-styles.ts";
 import {
   deviceCategoryLabel,
   deviceStatusLabel,
@@ -43,7 +44,7 @@ const AdminDevicesPage = async () => {
       <SettingsPageHeader
         action={
           <Link
-            className="bg-primary text-primary-foreground inline-flex h-9 items-center rounded-md px-4 text-sm font-medium"
+            className="ba-action inline-flex h-9 items-center rounded-lg px-4 text-sm font-medium"
             href={`${PATH}/new`}
           >
             新建
@@ -67,7 +68,7 @@ const AdminDevicesPage = async () => {
               >
                 <div className="grid min-w-0 flex-1 gap-0.5">
                   <Link
-                    className="truncate font-medium hover:underline"
+                    className={`${rowLinkClass} truncate`}
                     href={`${PATH}/${device.id}`}
                   >
                     {device.name}
@@ -79,13 +80,7 @@ const AdminDevicesPage = async () => {
                 </div>
 
                 <Badge variant="outline">{device.brand ?? "未填品牌"}</Badge>
-                <span
-                  className={
-                    device.published
-                      ? "bg-success/15 text-success rounded-full px-2 py-0.5 text-xs font-medium"
-                      : "bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium"
-                  }
-                >
+                <span className={statusPillClass(device.published)}>
                   {device.published ? "已发布" : "草稿"}
                 </span>
               </li>

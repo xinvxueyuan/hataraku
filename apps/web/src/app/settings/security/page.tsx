@@ -12,6 +12,7 @@ import {
 } from "@hataraku/ui/components/card";
 
 import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
+import { baFocusRing } from "#src/components/ba-focus.ts";
 import { SessionRevoke } from "#src/components/session-revoke.tsx";
 import { isForbidden, requireSession } from "#src/server/admin.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -97,7 +98,10 @@ const SecurityPage = async () => {
         <CardContent>
           <ul className="grid gap-3" data-slot="session-list">
             {overview.activeSessions.map((entry) => (
-              <li className="grid gap-1 rounded-lg border p-3" key={entry.id}>
+              <li
+                className="border-border bg-muted/40 grid gap-1 rounded-lg border p-3"
+                key={entry.id}
+              >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-medium">
                     {entry.isCurrent ? "当前会话" : "会话"}
@@ -132,14 +136,14 @@ const SecurityPage = async () => {
         {attempts === null ? null : (
           <CardContent>
             {attempts.length === 0 ? (
-              <p className="text-muted-foreground rounded-lg border border-dashed p-6 text-sm">
+              <p className="text-muted-foreground border-border rounded-xl border border-dashed p-6 text-sm">
                 还没有记录到登录尝试。
               </p>
             ) : (
               <ul className="grid gap-2" data-slot="attempt-list">
                 {attempts.map((entry) => (
                   <li
-                    className="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm"
+                    className="border-border bg-muted/40 flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm"
                     key={entry.id}
                   >
                     <span className="font-medium">
@@ -181,7 +185,7 @@ const SecurityPage = async () => {
               {overview.twoFactorEnabled ? "已开启" : "未开启"}
             </Badge>
             <Link
-              className="text-sm underline underline-offset-4"
+              className={`${baFocusRing} hover:text-ring rounded-sm text-sm underline underline-offset-4`}
               href="/settings/two-factor"
             >
               {overview.twoFactorEnabled

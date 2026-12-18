@@ -21,13 +21,13 @@ const Loading = () => (
 
     <PageHeadingSkeleton />
 
-    <div>
+    <div className="flex flex-col gap-3">
       {PROJECT_CARDS.map((card) => (
         <div
-          className="grid gap-5 border-t py-7 sm:grid-cols-[14rem_minmax(0,1fr)]"
+          className="ba-content-row grid gap-5 p-5 sm:grid-cols-[14rem_minmax(0,1fr)] sm:p-6"
           key={card}
         >
-          <div className="bg-muted aspect-video w-full border motion-safe:animate-pulse" />
+          <div className="bg-muted border-border aspect-video w-full rounded-lg border motion-safe:animate-pulse" />
           <div className="flex flex-1 flex-col gap-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="bg-muted h-5 w-2/3 rounded-md motion-safe:animate-pulse" />

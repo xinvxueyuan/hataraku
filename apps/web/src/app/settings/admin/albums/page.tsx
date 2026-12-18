@@ -71,7 +71,7 @@ const AdminAlbumsPage = async ({ searchParams }: PageProps) => {
       <SettingsPageHeader
         action={
           <Link
-            className="bg-primary text-primary-foreground inline-flex h-9 items-center rounded-md px-4 text-sm font-medium"
+            className="ba-action inline-flex h-9 items-center rounded-lg px-4 text-sm font-medium"
             href={`${PATH}/new`}
           >
             新建
