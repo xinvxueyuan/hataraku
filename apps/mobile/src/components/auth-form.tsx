@@ -38,8 +38,13 @@ const TwoFactorStep = ({
   useBackupCode: boolean;
 }) => (
   <View className="gap-3">
-    <View className="mb-3 gap-1">
-      <Text className="text-3xl font-semibold tracking-tight">两步验证</Text>
+    <View className="mb-3 gap-1.5">
+      <Text className="text-3xl font-bold tracking-tight">两步验证</Text>
+      <View
+        accessibilityElementsHidden
+        className="bg-highlight h-1 w-14 rounded-full"
+        importantForAccessibility="no-hide-descendants"
+      />
       <Text className="text-muted-foreground">
         {useBackupCode
           ? "输入注册两步验证时保存的备用验证码。"
@@ -192,10 +197,15 @@ export const AuthForm = () => {
 
   return (
     <View className="gap-3">
-      <View className="mb-3 gap-1">
-        <Text className="text-3xl font-semibold tracking-tight">
+      <View className="mb-3 gap-1.5">
+        <Text className="text-3xl font-bold tracking-tight">
           {mode === "sign-in" ? "登录" : "创建账号"}
         </Text>
+        <View
+          accessibilityElementsHidden
+          className="bg-highlight h-1 w-14 rounded-full"
+          importantForAccessibility="no-hide-descendants"
+        />
         <Text className="text-muted-foreground">
           {mode === "sign-in"
             ? "使用邮箱和密码继续。"
@@ -231,12 +241,12 @@ export const AuthForm = () => {
       {mode === "sign-in" ? (
         <Pressable
           accessibilityRole="link"
-          className="min-h-11 justify-center self-end active:opacity-60"
+          className="min-h-11 justify-center self-end rounded-lg px-1 active:opacity-60"
           onPress={() => {
             void openPortalUrl(portalUrl(apiUrl, "/forgot-password"));
           }}
         >
-          <Text className="text-muted-foreground text-sm underline">
+          <Text className="text-ring text-sm font-medium underline">
             忘记密码？
           </Text>
         </Pressable>

@@ -145,19 +145,13 @@ const Home = () => {
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
       >
-        <View className="w-full max-w-2xl gap-9 self-center px-4">
-          <View className="border-border gap-8 border-b pb-8">
-            <PortalHero
-              hero={home.hero}
-              onOpen={handleOpen}
-              onSearch={search}
-            />
-            <View className="gap-7">
-              <RecentWriting onOpen={handleOpen} posts={home.writing.posts} />
-              {home.recentDoc === null ? null : (
-                <RecentDocument doc={home.recentDoc} onOpen={handleOpen} />
-              )}
-            </View>
+        <View className="w-full max-w-2xl gap-8 self-center px-4">
+          <PortalHero hero={home.hero} onOpen={handleOpen} onSearch={search} />
+          <View className="gap-3">
+            <RecentWriting onOpen={handleOpen} posts={home.writing.posts} />
+            {home.recentDoc === null ? null : (
+              <RecentDocument doc={home.recentDoc} onOpen={handleOpen} />
+            )}
           </View>
           <ContentIndex modules={home.modules} onOpen={handleOpen} />
           <PortalFooter home={home} onOpen={handleOpen} />

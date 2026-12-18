@@ -3,6 +3,7 @@ import { Circle, CircleCheck, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
 
+import { AccentBar } from "#src/components/ui/ba.tsx";
 import { Button } from "#src/components/ui/button.tsx";
 import { Input } from "#src/components/ui/input.tsx";
 import { Text } from "#src/components/ui/text.tsx";
@@ -54,17 +55,19 @@ const Todos = () => {
 
   return (
     <View className="bg-background flex-1 gap-4 px-5 pt-5">
-      <View className="flex-row items-center gap-2">
+      <View className="border-border bg-card flex-row items-center gap-2 rounded-2xl border p-2">
         <Input
           accessibilityLabel="新待办"
-          className="flex-1"
+          className="h-11 flex-1 border-0 bg-transparent px-3"
           onChangeText={setTitle}
           placeholder="接下来要做什么？"
           value={title}
         />
         <Button
+          className="h-11 min-h-11 rounded-xl px-4"
           disabled={createTodo.isPending || title.trim() === ""}
           label="添加"
+          labelClassName="text-sm font-semibold"
           onPress={() => {
             createTodo.mutate(
               { title },
@@ -109,17 +112,18 @@ const Todos = () => {
           </View>
         }
         renderItem={({ item }) => (
-          <View className="flex-row items-center gap-1 pr-2">
+          <View className="flex-row items-stretch gap-1 pr-2">
+            <AccentBar className="my-3 ml-3" />
             <Pressable
               accessibilityRole="checkbox"
               accessibilityState={{ checked: item.completed }}
-              className="flex-1 flex-row items-center gap-3 py-3.5 pl-4 active:opacity-60"
+              className="active:bg-muted min-h-11 flex-1 flex-row items-center gap-3 py-3 pl-2 active:opacity-80"
               onPress={() => {
                 updateTodo.mutate({ completed: !item.completed, id: item.id });
               }}
             >
               {item.completed ? (
-                <CircleCheck className="text-primary" size={22} />
+                <CircleCheck className="text-success" size={22} />
               ) : (
                 <Circle className="text-muted-foreground" size={22} />
               )}
@@ -136,7 +140,7 @@ const Todos = () => {
             <Pressable
               accessibilityLabel={`删除 ${item.title}`}
               accessibilityRole="button"
-              className="size-10 items-center justify-center rounded-full active:opacity-60"
+              className="active:bg-muted size-11 items-center justify-center rounded-full active:opacity-80"
               hitSlop={4}
               onPress={() => {
                 deleteTodo.mutate({ id: item.id });

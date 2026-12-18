@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Keyboard, Pressable, View, useWindowDimensions } from "react-native";
 
 import { ApiStatus } from "#src/components/api-status.tsx";
+import { AccentBar, Chip, SectionHeading } from "#src/components/ui/ba.tsx";
 import { Button } from "#src/components/ui/button.tsx";
 import { Input } from "#src/components/ui/input.tsx";
 import { Text } from "#src/components/ui/text.tsx";
@@ -38,11 +39,7 @@ export const PortalHero = ({
   return (
     <View className="gap-5">
       <View className="gap-3">
-        {hero.badge === null ? null : (
-          <Text className="text-primary text-xs font-semibold tracking-widest">
-            {hero.badge}
-          </Text>
-        )}
+        {hero.badge === null ? null : <Chip>{hero.badge}</Chip>}
         <Text
           className={
             width < 360
@@ -66,12 +63,12 @@ export const PortalHero = ({
         )}
       </View>
 
-      <View className="flex-row items-center gap-2">
+      <View className="border-border bg-card flex-row items-center gap-2 rounded-2xl border p-2">
         <Input
           accessibilityLabel="搜索关键词"
           autoCapitalize="none"
           autoCorrect={false}
-          className="h-11 flex-1 rounded-lg px-3.5 text-sm"
+          className="h-11 flex-1 border-0 bg-transparent px-3 text-sm"
           onChangeText={setQuery}
           onSubmitEditing={submitSearch}
           placeholder="输入关键词"
@@ -79,20 +76,20 @@ export const PortalHero = ({
           value={query}
         />
         <Button
-          className="h-11 rounded-lg px-4"
+          className="h-11 rounded-xl px-4"
           label="搜索"
-          labelClassName="text-sm font-medium"
+          labelClassName="text-sm font-semibold"
           onPress={submitSearch}
-          variant="outline"
+          variant="secondary"
         />
       </View>
 
       {cta === null || ctaHref === null ? null : (
         <View className="flex-row flex-wrap items-center gap-x-4 gap-y-2">
           <Button
-            className="h-10 rounded-lg px-4"
+            className="h-11 min-h-11 rounded-xl px-5"
             label={cta}
-            labelClassName="text-sm font-medium"
+            labelClassName="text-sm font-semibold"
             onPress={() => {
               onOpen(ctaHref);
             }}
@@ -113,60 +110,62 @@ export const RecentWriting = ({
   onOpen: OpenPath;
   posts: readonly PortalPost[];
 }) => (
-  <View className="gap-2">
+  <View className="gap-3">
     <View className="flex-row items-center justify-between gap-4">
-      <Text className="text-muted-foreground text-xs font-semibold tracking-wide">
+      <SectionHeading className="text-base" underlineClassName="w-8">
         最近写作
-      </Text>
+      </SectionHeading>
       <Pressable
         accessibilityRole="link"
-        className="min-h-9 justify-center active:opacity-60"
+        className="min-h-11 justify-center rounded-lg px-1 active:opacity-60"
         hitSlop={8}
         onPress={() => {
           onOpen("/blog");
         }}
       >
-        <Text className="text-muted-foreground text-xs">全部 →</Text>
+        <Text className="text-ring text-xs font-semibold">全部 →</Text>
       </Pressable>
     </View>
     {posts.length === 0 ? (
-      <Text className="text-muted-foreground py-3 text-sm leading-6">
-        还没有文章。先从写作开始。
-      </Text>
+      <View className="border-border bg-card rounded-xl border p-4">
+        <Text className="text-muted-foreground text-sm leading-6">
+          还没有文章。先从写作开始。
+        </Text>
+      </View>
     ) : (
-      <View>
+      <View className="gap-2">
         {posts.map((post, index) => (
           <Pressable
             accessibilityRole="link"
-            className={cn(
-              "gap-1.5 py-3 active:opacity-70",
-              index < posts.length - 1 && "border-border border-b"
-            )}
+            className="border-border bg-card active:bg-muted flex-row items-stretch gap-3 rounded-xl border p-3 active:opacity-90"
             key={post.id}
             onPress={() => {
               onOpen(post.href);
             }}
           >
-            <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
-              {post.date === null ? null : (
-                <Text className="text-muted-foreground text-xs">
-                  {post.date}
-                </Text>
-              )}
-              {post.readingMinutes === null ? null : (
-                <Text className="text-muted-foreground text-xs">
-                  {post.readingMinutes} 分钟
-                </Text>
-              )}
+            <AccentBar />
+            <View className="min-w-0 flex-1 gap-1.5">
+              <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+                {post.date === null ? null : (
+                  <Text className="text-muted-foreground text-xs">
+                    {post.date}
+                  </Text>
+                )}
+                {post.readingMinutes === null ? null : (
+                  <Text className="text-muted-foreground text-xs">
+                    {post.readingMinutes} 分钟
+                  </Text>
+                )}
+              </View>
+              <Text
+                className={cn(
+                  "text-foreground leading-snug font-bold tracking-tight",
+                  index === 0 ? "text-xl" : "text-lg"
+                )}
+              >
+                {post.title}
+              </Text>
             </View>
-            <Text
-              className={cn(
-                "text-foreground leading-snug font-semibold tracking-tight",
-                index === 0 ? "text-xl" : "text-lg"
-              )}
-            >
-              {post.title}
-            </Text>
           </Pressable>
         ))}
       </View>
@@ -183,20 +182,30 @@ export const RecentDocument = ({
 }) => (
   <Pressable
     accessibilityRole="link"
-    className="gap-2 active:opacity-70"
+    className="border-border bg-card active:bg-muted flex-row items-stretch gap-3 rounded-xl border p-3.5 active:opacity-90"
     onPress={() => {
       onOpen(doc.href);
     }}
   >
-    <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
-      <Text className="text-muted-foreground text-sm">{doc.label}</Text>
-      {doc.date === null ? null : (
-        <Text className="text-muted-foreground text-sm">{doc.date}</Text>
-      )}
+    <AccentBar />
+    <View className="min-w-0 flex-1 gap-1.5">
+      <View className="gap-1">
+        <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+          <Text className="text-muted-foreground text-sm">{doc.label}</Text>
+          {doc.date === null ? null : (
+            <Text className="text-muted-foreground text-sm">{doc.date}</Text>
+          )}
+        </View>
+        <View
+          accessibilityElementsHidden
+          className="bg-highlight h-0.5 w-8 rounded-full"
+          importantForAccessibility="no-hide-descendants"
+        />
+      </View>
+      <Text className="text-foreground text-xl leading-snug font-bold tracking-tight">
+        {doc.title}
+      </Text>
     </View>
-    <Text className="text-foreground text-xl leading-snug font-semibold tracking-tight">
-      {doc.title}
-    </Text>
   </Pressable>
 );
 
@@ -207,34 +216,33 @@ export const ContentIndex = ({
   modules: readonly PortalModule[];
   onOpen: OpenPath;
 }) => (
-  <View className="gap-5">
-    <View className="gap-1.5">
-      <Text className="text-foreground text-2xl font-semibold tracking-tight">
-        内容索引
-      </Text>
+  <View className="gap-4">
+    <View className="gap-2">
+      <SectionHeading>内容索引</SectionHeading>
       <Text className="text-muted-foreground text-sm leading-6">
         从最近一次记录进入，再沿目录继续阅读。
       </Text>
     </View>
-    <View className="border-border border-t">
+    <View className="gap-2">
       {modules.map((module) => (
         <Pressable
           accessibilityRole="link"
-          className="border-border flex-row items-start gap-3 border-b py-4 active:opacity-70"
+          className="border-border bg-card active:bg-muted flex-row items-stretch gap-3 rounded-xl border p-4 active:opacity-90"
           key={module.key}
           onPress={() => {
             onOpen(module.href);
           }}
         >
+          <AccentBar />
           <View className="min-w-0 flex-1 gap-1.5">
-            <View className="flex-row items-baseline justify-between gap-3">
-              <Text className="text-foreground text-xl font-semibold tracking-tight">
+            <View className="flex-row items-center justify-between gap-3">
+              <Text className="text-foreground text-xl font-bold tracking-tight">
                 {module.label}
               </Text>
               {module.meta === null ? null : (
-                <Text className="text-muted-foreground text-xs">
+                <Chip className="self-center py-0.5" textClassName="text-xs">
                   {module.meta}
-                </Text>
+                </Chip>
               )}
             </View>
             <Text className="text-muted-foreground text-sm leading-6">
@@ -259,7 +267,7 @@ const FooterLinks = ({
     {links.map((link) => (
       <Pressable
         accessibilityRole="link"
-        className="min-h-11 w-1/2 justify-center active:opacity-60"
+        className="active:bg-muted min-h-11 w-1/2 justify-center rounded-lg px-1 active:opacity-80"
         key={link.href}
         onPress={() => {
           onOpen(link.href);
@@ -280,7 +288,7 @@ export const PortalFooter = ({
 }) => (
   <View className="border-border gap-7 border-t pt-8">
     <View className="gap-2">
-      <Text className="text-foreground text-lg font-semibold">
+      <Text className="text-foreground text-lg font-bold tracking-tight">
         {home.footer.title}
       </Text>
       {home.footer.description === null ? null : (

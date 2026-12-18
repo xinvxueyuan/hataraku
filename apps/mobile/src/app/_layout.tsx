@@ -15,7 +15,7 @@ const RootLayout = () => {
   if (isPending) {
     return (
       <View className="bg-background flex-1 items-center justify-center">
-        <ActivityIndicator />
+        <ActivityIndicator colorClassName="accent-primary" />
       </View>
     );
   }
