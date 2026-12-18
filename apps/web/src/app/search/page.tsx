@@ -637,7 +637,9 @@ const SearchPage = async ({ searchParams }: PageProps) => {
     categories.map((category) => [category.slug, category.name])
   );
 
-  const docHits = query.length === 0 ? [] : searchDocs(docs, query);
+  // Repository docs have no pagination; introduce them on the first page only so later pages
+  // stay aligned with the database pager instead of repeating the same docs above every page.
+  const docHits = page === 1 && query.length > 0 ? searchDocs(docs, query) : [];
 
   return (
     <ContentFrame>
