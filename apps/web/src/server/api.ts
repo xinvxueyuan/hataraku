@@ -321,12 +321,32 @@ export const getAuth = (): Auth => {
 
 const notFound = () => new Response("Not Found", { status: 404 });
 
+const normalizeApiPathname = (pathname: string): string => {
+  const trimmed = pathname.replace(/\/+$/u, "");
+
+  return trimmed === "" ? "/" : trimmed;
+};
+
+const normalizedApiRequest = (request: Request): Request => {
+  const url = new URL(request.url);
+  const pathname = normalizeApiPathname(url.pathname);
+
+  if (pathname === url.pathname) {
+    return request;
+  }
+
+  url.pathname = pathname;
+
+  return new Request(url, request);
+};
+
 /**
  * Handles one request for a catch-all transport route without leaving the process.
  *
  * /api/auth/* belongs to Better Auth, /rpc/* to the RPC transport, and the rest of /api/* to the
  * OpenAPI transport. The context is built per request, so a procedure sees the visitor's session
- * and no other request's.
+ * and no other request's. Trailing slashes under /api are normalized before dispatch so a
+ * cross-origin read or preflight never loses its CORS headers to a routing redirect.
  *
  * CORS is deliberately narrow: only the public read allowlist (and the document itself) answers
  * preflight, and only GET/HEAD carry a wildcard origin. Admin and auth paths fall through with no
@@ -337,7 +357,10 @@ export const handleApiRequest = async (
   request: Request,
   prefix: typeof API_PREFIX | "/rpc"
 ) => {
-  const { pathname } = new URL(request.url);
+  const apiRequest =
+    prefix === API_PREFIX ? normalizedApiRequest(request) : request;
+
+  const { pathname } = new URL(apiRequest.url);
 
   const relativePath =
     prefix === API_PREFIX
@@ -345,11 +368,11 @@ export const handleApiRequest = async (
       : pathname;
 
   if (prefix === API_PREFIX) {
-    if (request.method === "OPTIONS") {
+    if (apiRequest.method === "OPTIONS") {
       const headers = publicApiCorsHeaders(
         "OPTIONS",
         relativePath,
-        request.headers.get("access-control-request-method") ?? undefined
+        apiRequest.headers.get("access-control-request-method") ?? undefined
       );
 
       return headers === null
@@ -357,7 +380,7 @@ export const handleApiRequest = async (
         : new Response(null, { headers, status: 204 });
     }
 
-    const documentation = await documentationResponse(request, relativePath);
+    const documentation = await documentationResponse(apiRequest, relativePath);
 
     if (documentation !== undefined) {
       return documentation;
@@ -368,20 +391,20 @@ export const handleApiRequest = async (
     prefix === API_PREFIX &&
     (pathname === AUTH_PREFIX || pathname.startsWith(`${AUTH_PREFIX}/`))
   ) {
-    return noStore(await getAuth().handler(request));
+    return noStore(await getAuth().handler(apiRequest));
   }
 
   const db = getDb();
 
   const session = await getAuth().api.getSession({
-    headers: request.headers,
+    headers: apiRequest.headers,
   });
 
   const context: Context = {
     adminEmails: readEnv().ADMIN_EMAILS,
     apiToken:
       session === null
-        ? await resolveApiToken(db, request.headers.get("authorization"))
+        ? await resolveApiToken(db, apiRequest.headers.get("authorization"))
         : null,
     db,
     session,
@@ -396,7 +419,13 @@ export const handleApiRequest = async (
     return noStore(matched ? response : notFound());
   }
 
-  const { matched, response } = await openApiHandler.handle(request, {
+  const wantsHead = apiRequest.method === "HEAD";
+
+  const transportRequest = wantsHead
+    ? new Request(apiRequest, { method: "GET" })
+    : apiRequest;
+
+  const { matched, response } = await openApiHandler.handle(transportRequest, {
     context,
     prefix: API_PREFIX,
   });
@@ -405,14 +434,22 @@ export const handleApiRequest = async (
     return noStore(notFound());
   }
 
-  const cors = publicApiCorsHeaders(request.method, relativePath);
+  const result = wantsHead
+    ? new Response(null, {
+        headers: response.headers,
+        status: response.status,
+        statusText: response.statusText,
+      })
+    : response;
+
+  const cors = publicApiCorsHeaders(apiRequest.method, relativePath);
 
   if (cors === null) {
-    return noStore(response);
+    return noStore(result);
   }
 
   return withHeaders(
-    response,
+    result,
     isNoStorePublicApiPath(relativePath)
       ? { ...cors, "cache-control": "no-store" }
       : cors
