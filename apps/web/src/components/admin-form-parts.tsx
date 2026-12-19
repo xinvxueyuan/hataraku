@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { ComponentProps, ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import type {
+  ComponentProps,
+  KeyboardEvent as ReactKeyboardEvent,
+  ReactNode,
+} from "react";
 
 import { Button } from "@hataraku/ui/components/button";
 
@@ -139,11 +143,51 @@ export const ConfirmDeleteButton = ({
   variant?: ButtonProps["variant"];
 }) => {
   const [confirming, setConfirming] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const confirmationRef = useRef<HTMLSpanElement>(null);
+  const restoreFocusRef = useRef(false);
+  const dialogId = useId();
+
+  const closeConfirmation = useCallback((restoreFocus: boolean) => {
+    if (
+      restoreFocus ||
+      (confirmationRef.current?.contains(document.activeElement) ?? false)
+    ) {
+      restoreFocusRef.current = true;
+    }
+
+    setConfirming(false);
+  }, []);
+
+  const cancelOnEscape = useCallback(
+    (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closeConfirmation(true);
+      }
+    },
+    [closeConfirmation]
+  );
+
+  useEffect(() => {
+    if (confirming) {
+      cancelRef.current?.focus();
+
+      return;
+    }
+
+    if (restoreFocusRef.current) {
+      restoreFocusRef.current = false;
+      triggerRef.current?.focus();
+    }
+  }, [confirming]);
 
   useEffect(() => {
     const timer = confirming
       ? window.setTimeout(() => {
-          setConfirming(false);
+          closeConfirmation(false);
         }, 5000)
       : undefined;
 
@@ -152,17 +196,21 @@ export const ConfirmDeleteButton = ({
         window.clearTimeout(timer);
       }
     };
-  }, [confirming]);
+  }, [closeConfirmation, confirming]);
 
   if (!confirming) {
     return (
       <Button
         aria-label={ariaLabel}
+        aria-controls={dialogId}
+        aria-haspopup="dialog"
         className={className}
         disabled={disabled}
+        focusableWhenDisabled={disabled}
         onClick={() => {
           setConfirming(true);
         }}
+        ref={triggerRef}
         size={size}
         type="button"
         variant={variant}
@@ -173,12 +221,20 @@ export const ConfirmDeleteButton = ({
   }
 
   return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
+    <span
+      aria-label={ariaLabel === undefined ? "确认删除" : `确认${ariaLabel}`}
+      className={`inline-flex items-center gap-2 ${className}`}
+      id={dialogId}
+      ref={confirmationRef}
+      role="alertdialog"
+    >
       <Button
         disabled={disabled}
         onClick={() => {
-          setConfirming(false);
+          closeConfirmation(true);
         }}
+        onKeyDown={cancelOnEscape}
+        ref={cancelRef}
         size={confirmSize}
         type="button"
         variant="outline"
@@ -188,9 +244,10 @@ export const ConfirmDeleteButton = ({
       <Button
         disabled={disabled}
         onClick={() => {
-          setConfirming(false);
+          closeConfirmation(true);
           onConfirm();
         }}
+        onKeyDown={cancelOnEscape}
         size={confirmSize}
         type="button"
         variant="destructive"

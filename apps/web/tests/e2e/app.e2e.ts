@@ -2796,6 +2796,39 @@ test("deleting from an admin list requires confirmation", async ({
   await expect(screen.getByText(content)).toBeHidden();
 });
 
+test("delete confirmation moves focus and restores it", async ({
+  browser,
+  screen,
+}) => {
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/admin/diary/new");
+
+  const title = `E2E 焦点日记 ${Date.now()}`;
+
+  await screen.getByLabel("标题").fill(title);
+  await screen.getByLabel("正文").fill("这条日记用来验证删除确认的焦点。");
+  await screen.getByRole("button", { name: "创建" }).tap();
+  await expect(screen.getByRole("heading", { name: "编辑日记" })).toBeVisible();
+
+  const trigger = screen.getByRole("button", { name: "删除" });
+
+  await trigger.tap();
+  const cancel = screen.getByRole("button", { name: "取消" });
+  const confirm = screen.getByRole("button", { name: "确认删除" });
+
+  await expect(cancel).toBeFocused();
+
+  await cancel.press("Escape");
+  await expect(confirm).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  await trigger.tap();
+  await expect(cancel).toBeFocused();
+  await sleep(5200);
+  await expect(confirm).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
 test("an editor flags changes until they are saved", async ({
   browser,
   screen,
