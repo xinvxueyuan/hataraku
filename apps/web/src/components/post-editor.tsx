@@ -215,7 +215,10 @@ export const PostEditor = ({
         });
 
   const isPublished = (post?.status ?? "draft") === "published";
-  const busy = create.isPending || update.isPending;
+
+  const busy = [create, update, publish, unpublish, remove].some(
+    (mutation) => mutation.isPending
+  );
 
   const failure = [
     create.error,
@@ -232,7 +235,7 @@ export const PostEditor = ({
   if (post !== null && isPublished) {
     statusAction = (
       <Button
-        disabled={unpublish.isPending}
+        disabled={busy}
         onClick={() => {
           unpublish.mutate({ id: post.id });
         }}
@@ -245,7 +248,7 @@ export const PostEditor = ({
   } else if (post !== null) {
     statusAction = (
       <Button
-        disabled={publish.isPending}
+        disabled={busy}
         onClick={() => {
           publish.mutate({ id: post.id });
         }}
@@ -466,7 +469,7 @@ export const PostEditor = ({
         {post === null ? null : (
           <ConfirmDeleteButton
             className="ml-auto"
-            disabled={remove.isPending}
+            disabled={busy}
             label="删除"
             onConfirm={() => {
               remove.mutate({ id: post.id });

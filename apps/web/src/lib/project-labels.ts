@@ -1,6 +1,7 @@
 const STATUS_LABELS = new Map([
   ["active", "进行中"],
   ["archived", "已归档"],
+  ["planned", "计划中"],
   ["wip", "筹备中"],
 ]);
 

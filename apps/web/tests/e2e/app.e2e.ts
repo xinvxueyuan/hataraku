@@ -2880,6 +2880,51 @@ test("deleting an admin entry requires confirmation", async ({
   await expect(screen.getByText(title)).toBeHidden();
 });
 
+test("related editor actions wait for a pending mutation", async ({
+  browser,
+  screen,
+}) => {
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/admin/diary/new");
+
+  const title = `E2E 并发保护 ${Date.now()}`;
+
+  await screen.getByLabel("标题").fill(title);
+  await screen.getByLabel("正文").fill("这条日记用来验证保存和删除互锁。");
+  await screen.getByRole("button", { name: "创建" }).tap();
+  await expect(screen.getByRole("heading", { name: "编辑日记" })).toBeVisible();
+
+  const save = screen.getByRole("button", { name: "保存" });
+  const remove = screen.getByRole("button", { name: "删除" });
+
+  await browser.route(/\/rpc(?:\/|$)/u, async (route) => {
+    await sleep(350);
+    await route.continue();
+  });
+
+  await save.tap();
+  await sleep(100);
+  expect(await save.isDisabled()).toBe(true);
+  expect(await remove.isDisabled()).toBe(true);
+
+  /* oxlint-disable no-await-in-loop -- wait for the delayed save response */
+  let removeDisabled = true;
+
+  for (let attempt = 0; attempt < 30 && removeDisabled; attempt += 1) {
+    await sleep(100);
+    removeDisabled = await remove.isDisabled();
+  }
+  /* oxlint-enable no-await-in-loop */
+
+  expect(removeDisabled).toBe(false);
+
+  await remove.tap();
+  await screen.getByRole("button", { name: "确认删除" }).tap();
+  await sleep(100);
+  expect(await save.isDisabled()).toBe(true);
+  await expect(browser).toHaveURL("/settings/admin/diary");
+});
+
 test("deleting from an admin list requires confirmation", async ({
   browser,
   screen,
@@ -3261,6 +3306,42 @@ test("a project opens its detail page with its body", async ({
   await expect(screen.getByRole("heading", { name: "E2E 项目" })).toBeVisible();
   await expect(screen.getByText("这是项目正文。")).toBeVisible();
   await expect(screen.getByText("分享这个项目")).toBeVisible();
+});
+
+test("admin views localize micro types and project statuses", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const stamp = Date.now();
+  const content = `代码微言 ${stamp}`;
+  const slug = `planned-e2e-${stamp}`;
+
+  await client.content.micro.create({
+    content,
+    published: true,
+    type: "code",
+  });
+  await client.content.projects.create({
+    bodyMd: "计划中的项目正文。",
+    description: "计划项目摘要",
+    published: true,
+    slug,
+    status: "planned",
+    title: `计划项目 ${stamp}`,
+  });
+
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/admin/micro");
+  await expect(screen.getByText(/代码 · \/notes\//u)).toBeVisible();
+
+  await visit(browser, "/settings/admin/projects");
+  await expect(
+    screen.getByText(new RegExp(`计划中 · 排序 \\d+ · /projects/${slug}`, "u"))
+  ).toBeVisible();
+
+  await visit(browser, `/projects/${slug}`);
+  await expect(screen.getByText("计划中")).toBeVisible();
 });
 
 test("an article lets a reader copy its link", async ({ browser, screen }) => {

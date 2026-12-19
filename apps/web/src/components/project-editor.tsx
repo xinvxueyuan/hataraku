@@ -20,6 +20,7 @@ import {
 import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import { ImageUploader } from "#src/components/image-uploader.tsx";
 import { api } from "#src/lib/api.ts";
+import { projectStatusLabel } from "#src/lib/project-labels.ts";
 
 const MarkdownEditor = dynamic(
   async () => {
@@ -239,7 +240,7 @@ export const ProjectEditor = ({
           >
             {STATUSES.map((option) => (
               <option key={option} value={option}>
-                {option}
+                {projectStatusLabel(option)}
               </option>
             ))}
           </select>
