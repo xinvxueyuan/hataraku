@@ -19,6 +19,7 @@ import {
   toolbarPlugin,
   UndoRedo,
 } from "@mdxeditor/editor";
+import { useEffect, useRef } from "react";
 
 import "@mdxeditor/editor/style.css";
 
@@ -72,16 +73,39 @@ const PLUGINS = [
  * Markdown, which is exactly what the renderer compiles — no JSX, no component props.
  */
 export const MarkdownEditor = ({
+  editorId,
+  labelId,
   onChange,
   value,
 }: {
+  editorId: string;
+  labelId: string;
   onChange: (markdown: string) => void;
   value: string;
-}) => (
-  <MDXEditor
-    contentEditableClassName="prose prose-neutral dark:prose-invert max-w-none min-h-[22rem] px-4 py-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
-    markdown={value}
-    onChange={onChange}
-    plugins={PLUGINS}
-  />
-);
+}) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const editor = containerRef.current?.querySelector<HTMLElement>(
+      '[contenteditable="true"]'
+    );
+
+    if (editor === undefined || editor === null) {
+      return;
+    }
+
+    editor.id = editorId;
+    editor.setAttribute("aria-labelledby", labelId);
+  }, [editorId, labelId]);
+
+  return (
+    <div className="contents" ref={containerRef}>
+      <MDXEditor
+        contentEditableClassName="prose prose-neutral dark:prose-invert max-w-none min-h-[22rem] px-4 py-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+        markdown={value}
+        onChange={onChange}
+        plugins={PLUGINS}
+      />
+    </div>
+  );
+};

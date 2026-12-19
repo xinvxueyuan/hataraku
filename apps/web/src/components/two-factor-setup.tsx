@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { SubmitEvent } from "react";
 import { QRCode } from "react-qr-code";
 
@@ -75,10 +75,44 @@ const BackupCodeRotation = ({
   pending: boolean;
   regenerating: boolean;
 }) => {
+  const codesRef = useRef<HTMLDivElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const startRef = useRef<HTMLButtonElement>(null);
+  const flowActiveRef = useRef(false);
+  const codesTitleId = useId();
+
+  useEffect(() => {
+    if (codes !== null) {
+      flowActiveRef.current = true;
+      codesRef.current?.focus();
+
+      return;
+    }
+
+    if (regenerating) {
+      flowActiveRef.current = true;
+      passwordRef.current?.focus();
+
+      return;
+    }
+
+    if (flowActiveRef.current) {
+      flowActiveRef.current = false;
+      startRef.current?.focus();
+    }
+  }, [codes, regenerating]);
+
   if (codes !== null) {
     return (
-      <div className="border-border bg-muted/40 grid gap-2 rounded-lg border p-4">
-        <p className="text-sm font-medium">新的备用验证码</p>
+      <section
+        aria-labelledby={codesTitleId}
+        className="border-border bg-muted/40 grid gap-2 rounded-lg border p-4"
+        ref={codesRef}
+        tabIndex={-1}
+      >
+        <p className="text-sm font-medium" id={codesTitleId}>
+          新的备用验证码
+        </p>
         <p className="text-muted-foreground text-sm">
           旧验证码已失效。每个新验证码只能使用一次，且只显示这一次。
         </p>
@@ -107,7 +141,7 @@ const BackupCodeRotation = ({
             我已保存
           </Button>
         </div>
-      </div>
+      </section>
     );
   }
 
@@ -131,6 +165,7 @@ const BackupCodeRotation = ({
             onChange={(event) => {
               onPassword(event.target.value);
             }}
+            ref={passwordRef}
             required
             type="password"
             value={password}
@@ -154,7 +189,7 @@ const BackupCodeRotation = ({
   }
 
   return (
-    <Button onClick={onStart} type="button" variant="outline">
+    <Button onClick={onStart} ref={startRef} type="button" variant="outline">
       重新生成备用验证码
     </Button>
   );
@@ -181,6 +216,30 @@ export const TwoFactorSetup = ({
   const [copied, setCopied] = useState<string | null>(null);
   const [verifyProblem, setVerifyProblem] = useState<string | null>(null);
   const codeRef = useRef<HTMLInputElement>(null);
+  const disablePasswordRef = useRef<HTMLInputElement>(null);
+  const disabledFeedbackRef = useRef<HTMLOutputElement>(null);
+  const enabledFeedbackRef = useRef<HTMLOutputElement>(null);
+  const enrollmentHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (enrollment !== null) {
+      enrollmentHeadingRef.current?.focus();
+    }
+  }, [enrollment]);
+
+  useEffect(() => {
+    if (disabling) {
+      disablePasswordRef.current?.focus();
+    }
+  }, [disabling]);
+
+  useEffect(() => {
+    if (feedback === "enabled") {
+      enabledFeedbackRef.current?.focus();
+    } else if (feedback === "disabled") {
+      disabledFeedbackRef.current?.focus();
+    }
+  }, [feedback]);
 
   const startEnrollment = useMutation({
     mutationFn: async (accountPassword: string) => {
@@ -327,7 +386,9 @@ export const TwoFactorSetup = ({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>扫描二维码</CardTitle>
+          <CardTitle ref={enrollmentHeadingRef} tabIndex={-1}>
+            扫描二维码
+          </CardTitle>
           <CardDescription>
             使用验证器应用扫描二维码，也可以手动输入密钥。验证码每 30
             秒更新一次。
@@ -490,7 +551,13 @@ export const TwoFactorSetup = ({
         <CardContent>
           <div className="grid gap-4">
             {feedback === "enabled" && (
-              <output className="text-sm font-medium">两步验证已开启。</output>
+              <output
+                className="text-sm font-medium"
+                ref={enabledFeedbackRef}
+                tabIndex={-1}
+              >
+                两步验证已开启。
+              </output>
             )}
             <BackupCodeRotation
               codes={regeneratedCodes}
@@ -534,6 +601,7 @@ export const TwoFactorSetup = ({
                     onChange={(event) => {
                       setPassword(event.target.value);
                     }}
+                    ref={disablePasswordRef}
                     required
                     type="password"
                     value={password}
@@ -593,7 +661,13 @@ export const TwoFactorSetup = ({
       <CardContent>
         <div className="grid gap-4">
           {feedback === "disabled" && (
-            <output className="text-sm font-medium">两步验证已关闭。</output>
+            <output
+              className="text-sm font-medium"
+              ref={disabledFeedbackRef}
+              tabIndex={-1}
+            >
+              两步验证已关闭。
+            </output>
           )}
           <form className="grid gap-4" onSubmit={handleStart}>
             <div className="grid gap-2">

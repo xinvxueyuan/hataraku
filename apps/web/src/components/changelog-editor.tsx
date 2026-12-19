@@ -223,12 +223,20 @@ export const ChangelogEditor = ({
       </label>
 
       <div className="grid gap-2">
-        <Label htmlFor="changelog-body">正文（Markdown，可选）</Label>
-        <div
-          className="border-border bg-card text-card-foreground shadow-ba rounded-card border"
-          id="changelog-body"
+        <button
+          className="flex cursor-pointer items-center gap-2 text-left text-sm leading-none font-medium select-none"
+          id="changelog-body-label"
+          onClick={() => {
+            document.querySelector<HTMLElement>("#changelog-body")?.focus();
+          }}
+          type="button"
         >
+          正文（Markdown，可选）
+        </button>
+        <div className="border-border bg-card text-card-foreground shadow-ba rounded-card border">
           <MarkdownEditor
+            editorId="changelog-body"
+            labelId="changelog-body-label"
             onChange={(value) => {
               patch({ bodyMd: value });
             }}

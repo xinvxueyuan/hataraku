@@ -413,12 +413,20 @@ export const PostEditor = ({
       />
 
       <div className="grid gap-2">
-        <Label htmlFor="post-body">正文（Markdown / MDX）</Label>
-        <div
-          className="border-border bg-card text-card-foreground shadow-ba rounded-card border"
-          id="post-body"
+        <button
+          className="flex cursor-pointer items-center gap-2 text-left text-sm leading-none font-medium select-none"
+          id="post-body-label"
+          onClick={() => {
+            document.querySelector<HTMLElement>("#post-body")?.focus();
+          }}
+          type="button"
         >
+          正文（Markdown / MDX）
+        </button>
+        <div className="border-border bg-card text-card-foreground shadow-ba rounded-card border">
           <MarkdownEditor
+            editorId="post-body"
+            labelId="post-body-label"
             onChange={(value) => {
               patch({ bodyMd: value });
             }}
