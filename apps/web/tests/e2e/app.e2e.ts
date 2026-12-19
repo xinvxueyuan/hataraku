@@ -530,6 +530,7 @@ test("the post tag filter accepts scalar and repeated values", async () => {
               parameters: z
                 .array(
                   z.object({
+                    explode: z.boolean().optional(),
                     name: z.string(),
                     schema: z.object({ type: z.string() }),
                     style: z.string().optional(),
@@ -547,7 +548,8 @@ test("the post tag filter accepts scalar and repeated values", async () => {
     (item) => item.name === "tagSlugs"
   );
 
-  expect(parameter?.style).not.toBe("deepObject");
+  expect(parameter?.style).toBe("form");
+  expect(parameter?.explode).toBe(true);
   expect(parameter?.schema.type).toBe("array");
 });
 

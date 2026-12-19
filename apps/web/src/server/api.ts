@@ -128,6 +128,41 @@ type OpenApiDocument = Awaited<ReturnType<OpenAPIGenerator["generate"]>>;
  */
 const documents = new Map<string, Promise<OpenApiDocument>>();
 
+const HTTP_METHODS = [
+  "get",
+  "put",
+  "post",
+  "delete",
+  "options",
+  "head",
+  "patch",
+] as const;
+
+/**
+ * oRPC documents every non-primitive query parameter as deepObject (`?tagSlugs[0]=git`). Its
+ * reader also accepts repeated keys (`?tagSlugs=git&tagSlugs=windows`), and that is the form
+ * the API guide shows and a generated client should send, so array query parameters are
+ * republished as the OpenAPI form style.
+ */
+const publishFormStyleArrays = (document: OpenApiDocument) => {
+  for (const pathItem of Object.values(document.paths ?? {})) {
+    for (const method of HTTP_METHODS) {
+      for (const parameter of pathItem?.[method]?.parameters ?? []) {
+        if (
+          "schema" in parameter &&
+          parameter.in === "query" &&
+          parameter.schema !== undefined &&
+          "type" in parameter.schema &&
+          parameter.schema.type === "array"
+        ) {
+          parameter.style = "form";
+          parameter.explode = true;
+        }
+      }
+    }
+  }
+};
+
 const buildDocument = async (origin: string): Promise<OpenApiDocument> => {
   const document = await openApiGenerator.generate(appRouter, {
     components: {
@@ -172,6 +207,8 @@ const buildDocument = async (origin: string): Promise<OpenApiDocument> => {
       operation.security = [...WRITE_API_SECURITY];
     }
   }
+
+  publishFormStyleArrays(document);
 
   return document;
 };
