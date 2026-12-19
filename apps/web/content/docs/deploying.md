@@ -44,9 +44,12 @@ pnpm run ready
    `hataraku` 用户，避免服务用户在 root 写入期间替换文件或放置符号链接。
 4. **smoke**：从 VPS 上由无特权的 `smoke` 用户执行固定命令 `/usr/local/bin/hataraku-smoke`，
    以公开域名重试健康检查、OpenAPI 文档、首页、RSS/Atom/JSON 三套 feed、微言与日记 feed、
-   `llms.txt`、manifest、图标与 Turnstile 文档，检查文章列表与文档页的 canonical、40 位
-   `/REVISION` 以及 `robots.txt` 中的 sitemap，并确认 8 个缺失的详情地址（文章、微言、日记、
-   项目、相册、分类、标签、文档）返回 404，而不是 200 的 not-found 页面。托管 runner 的出口
+   `llms.txt`、manifest、图标与 Turnstile 文档，检查首页的 canonical 与 `og:url`、文章列表
+   与文档页的 canonical、40 位 `/REVISION` 以及 `robots.txt` 与 sitemap 中的首页，确认
+   `/api/openapi.json/` 和带查询参数的 `/api/posts/` 在尾斜杠下仍返回 200 并携带 CORS，
+   `HEAD /api/posts` 保留同样的响应头，页面尾斜杠仍以 308 跳到无斜杠地址，并确认 8 个缺失的
+   详情地址（文章、微言、日记、项目、相册、分类、标签、文档）返回 404，而不是 200 的
+   not-found 页面。托管 runner 的出口
    会被 Cloudflare 的机器人策略拦截，因此这一步走 VPS 的出口，但仍经过公开域名与 Cloudflare。
    该用户的 key 只能运行这个命令，没有 sudo 或 release 写权限。
 
