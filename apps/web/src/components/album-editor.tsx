@@ -361,7 +361,7 @@ const PhotoManager = ({ album }: { album: EditableAlbum }) => {
           {album.photos.map((photo, index) => (
             <PhotoCard
               index={index}
-              key={`${photo.id}-${photo.sortOrder}`}
+              key={photo.id}
               onMove={move}
               photo={photo}
               total={album.photos.length}

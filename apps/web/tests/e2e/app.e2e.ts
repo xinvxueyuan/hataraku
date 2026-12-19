@@ -3627,6 +3627,61 @@ test("an owner creates an album and adds a photo from the writing desk", async (
   await expect(screen.getByRole("button", { name: /查看照片/u })).toBeVisible();
 });
 
+test("reordering album photos preserves unsaved edits", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+
+  const album = await client.media.albums.create({
+    published: true,
+    title: `E2E 相册排序 ${Date.now()}`,
+  });
+
+  await client.media.albums.photos.create({
+    albumId: album.id,
+    height: 192,
+    imageKey: "/icons/icon-192.png",
+    sortOrder: 0,
+    title: "第一张",
+    width: 192,
+  });
+  await client.media.albums.photos.create({
+    albumId: album.id,
+    height: 512,
+    imageKey: "/icons/icon-512.png",
+    sortOrder: 1,
+    title: "第二张",
+    width: 512,
+  });
+
+  await signUpThroughUi(browser, screen);
+  await visit(browser, `/settings/admin/albums/${album.id}`);
+
+  const managerSelector = '[data-slot="album-photo-manager"]';
+  const edited = "尚未保存的新标题";
+
+  await browser
+    .locator(`${managerSelector} li:nth-child(1) input[id$="-title"]`)
+    .fill(edited);
+  await browser
+    .locator(`${managerSelector} li:nth-child(1) button[aria-label="下移照片"]`)
+    .tap();
+
+  /* oxlint-disable no-await-in-loop -- poll router.refresh until the reorder commits */
+  let value = "";
+
+  for (let attempt = 0; attempt < 30 && value !== edited; attempt += 1) {
+    await sleep(100);
+    value = await browser
+      .locator(`${managerSelector} li:nth-child(2) input[id$="-title"]`)
+      .inputValue();
+  }
+  /* oxlint-enable no-await-in-loop */
+
+  expect(value).toBe(edited);
+});
+
 test("an unusable password reset link explains the next step", async ({
   browser,
   screen,
