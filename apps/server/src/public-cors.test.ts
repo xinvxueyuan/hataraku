@@ -52,6 +52,19 @@ describe(publicCors, () => {
     );
   });
 
+  it("answers a preflight for a trailing-slash public path", async () => {
+    const response = await createApp().request("/api/health/", {
+      headers: {
+        "access-control-request-method": "GET",
+        origin,
+      },
+      method: "OPTIONS",
+    });
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+  });
+
   it("grants CORS to the API document and spec", async () => {
     const docs = await createApp().request("/api", { headers: { origin } });
 

@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SubmitEvent } from "react";
 
 import { Button } from "@hataraku/ui/components/button";
@@ -19,6 +19,7 @@ import {
   optionalText,
   splitTags,
   useUnsavedChanges,
+  useUnloadGuard,
 } from "#src/components/admin-form-parts.tsx";
 import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import { ImageUploader } from "#src/components/image-uploader.tsx";
@@ -117,6 +118,31 @@ const PhotoCard = ({
   const [description, setDescription] = useState(photo.description ?? "");
   const [takenAt, setTakenAt] = useState(toDateInput(photo.takenAt));
 
+  const previousServer = useRef({
+    description: photo.description ?? "",
+    takenAt: toDateInput(photo.takenAt),
+    title: photo.title ?? "",
+  });
+
+  useEffect(() => {
+    const previous = previousServer.current;
+
+    const next = {
+      description: photo.description ?? "",
+      takenAt: toDateInput(photo.takenAt),
+      title: photo.title ?? "",
+    };
+
+    setTitle((current) => (current === previous.title ? next.title : current));
+    setDescription((current) =>
+      current === previous.description ? next.description : current
+    );
+    setTakenAt((current) =>
+      current === previous.takenAt ? next.takenAt : current
+    );
+    previousServer.current = next;
+  }, [photo.description, photo.takenAt, photo.title]);
+
   const update = useMutation(
     api.media.albums.photos.update.mutationOptions({
       onSuccess: () => {
@@ -133,11 +159,17 @@ const PhotoCard = ({
     })
   );
 
-  const unsaved = useUnsavedChanges(
-    JSON.stringify({ description, takenAt, title }),
-    update.isPending,
-    update.isSuccess
-  );
+  // A background refresh can rewrite fields this card never touched, and the effect above adopts
+  // them. Comparing the normalized draft with the stored row, rather than a frozen save baseline,
+  // keeps those refreshes from reading as edits.
+  const unsaved =
+    optionalText(title) !== optionalText(photo.title ?? "") ||
+    optionalText(description) !== optionalText(photo.description ?? "") ||
+    takenAt !== toDateInput(photo.takenAt);
+
+  useUnloadGuard(unsaved);
+
+  const busy = update.isPending || remove.isPending;
 
   const save = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -203,7 +235,7 @@ const PhotoCard = ({
         <FormFailure message={firstFailure([update.error, remove.error])} />
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button disabled={update.isPending} size="sm" type="submit">
+          <Button disabled={busy} size="sm" type="submit">
             保存照片
           </Button>
 
@@ -213,7 +245,7 @@ const PhotoCard = ({
 
           <Button
             aria-label="上移照片"
-            disabled={index === 0}
+            disabled={busy || index === 0}
             onClick={() => {
               onMove(index, index - 1);
             }}
@@ -226,7 +258,7 @@ const PhotoCard = ({
 
           <Button
             aria-label="下移照片"
-            disabled={index === total - 1}
+            disabled={busy || index === total - 1}
             onClick={() => {
               onMove(index, index + 1);
             }}
@@ -241,7 +273,7 @@ const PhotoCard = ({
             ariaLabel={`删除照片：${photo.title ?? "未命名"}`}
             className="ml-auto"
             confirmSize="sm"
-            disabled={remove.isPending}
+            disabled={busy}
             icon={<Trash2 aria-hidden="true" className="size-4" />}
             onConfirm={() => {
               remove.mutate({ id: photo.id });
@@ -361,7 +393,7 @@ const PhotoManager = ({ album }: { album: EditableAlbum }) => {
           {album.photos.map((photo, index) => (
             <PhotoCard
               index={index}
-              key={`${photo.id}-${photo.sortOrder}`}
+              key={photo.id}
               onMove={move}
               photo={photo}
               total={album.photos.length}

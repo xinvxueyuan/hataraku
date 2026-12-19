@@ -209,6 +209,10 @@ export const postsRouter = {
       }
 
       if (input.tagSlugs !== undefined) {
+        const tagSlugs = Array.isArray(input.tagSlugs)
+          ? input.tagSlugs
+          : [input.tagSlugs];
+
         // A subquery rather than a join: joining would duplicate a post per matching tag.
         // `inArray` is what binds the slug list as a parameter; interpolating the array into raw
         // SQL sends it as a bare string and PostgreSQL rejects the array literal.
@@ -219,7 +223,7 @@ export const postsRouter = {
               .select({ postId: postTags.postId })
               .from(postTags)
               .innerJoin(tags, eq(tags.id, postTags.tagId))
-              .where(inArray(tags.slug, input.tagSlugs))
+              .where(inArray(tags.slug, tagSlugs))
           )
         );
       }

@@ -127,7 +127,7 @@ const staticEntries = (
     changeFrequency: page.changeFrequency,
     lastModified: dates.get(page.path) ?? undefined,
     priority: page.priority,
-    url: absoluteUrl(origin, page.path),
+    url: page.path === "/" ? origin : absoluteUrl(origin, page.path),
   }));
 
 const docEntries = (origin: string): MetadataRoute.Sitemap =>

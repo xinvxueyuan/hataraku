@@ -60,13 +60,30 @@ export const splitLines = (value: string): string[] =>
 type ButtonProps = ComponentProps<typeof Button>;
 
 /**
- * Whether a form differs from the last saved snapshot, and a native warning if the page unloads
- * while it does.
+ * Warns before the tab closes while `dirty` holds. The visible marker covers the in-app navigation
+ * the browser cannot intercept.
+ */
+export const useUnloadGuard = (dirty: boolean) => {
+  useEffect(() => {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (dirty) {
+        event.preventDefault();
+      }
+    };
+
+    window.addEventListener("beforeunload", onBeforeUnload);
+
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+    };
+  }, [dirty]);
+};
+
+/**
+ * Whether a form differs from the last saved snapshot.
  *
  * The snapshot is taken when the save starts, not when it succeeds: an edit made while the request
- * is in flight is not part of what was stored, so it must stay flagged as unsaved. The warning
- * covers reloads and tab closes; the visible marker covers the in-app navigation the browser
- * cannot intercept.
+ * is in flight is not part of what was stored, so it must stay flagged as unsaved.
  */
 export const useUnsavedChanges = (
   snapshot: string,
@@ -94,19 +111,7 @@ export const useUnsavedChanges = (
 
   const dirty = snapshot !== baseline;
 
-  useEffect(() => {
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (dirty) {
-        event.preventDefault();
-      }
-    };
-
-    window.addEventListener("beforeunload", onBeforeUnload);
-
-    return () => {
-      window.removeEventListener("beforeunload", onBeforeUnload);
-    };
-  }, [dirty]);
+  useUnloadGuard(dirty);
 
   return dirty;
 };
@@ -278,10 +283,11 @@ export const FormActions = ({
   submitLabel: string;
 }) => {
   const deleting = isDeleting === true;
+  const busy = isSaving || isCreating === true || deleting;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button disabled={isSaving || isCreating === true} type="submit">
+      <Button disabled={busy} type="submit">
         {submitLabel}
       </Button>
 
@@ -309,7 +315,7 @@ export const FormActions = ({
       {deleteLabel === undefined || onDelete === undefined ? null : (
         <ConfirmDeleteButton
           className="ml-auto"
-          disabled={deleting}
+          disabled={busy}
           label={deleteLabel}
           onConfirm={onDelete}
           variant="destructive"
