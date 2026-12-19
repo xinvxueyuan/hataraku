@@ -4,10 +4,10 @@ import { baFocusRing } from "#src/components/ba-focus.ts";
 import { contentPath } from "#src/components/content-path.ts";
 import { headingContainsName } from "#src/components/hero-name.ts";
 import { MagneticLink } from "#src/components/magnetic-link.tsx";
-import { PostTitleTransition } from "#src/components/post-title-transition.tsx";
 import { SearchForm } from "#src/components/search-form.tsx";
 import type { SitePost, SiteProfile } from "#src/components/site-content.ts";
 import { describeSite } from "#src/components/site-content.ts";
+import { TitleTransition } from "#src/components/title-transition.tsx";
 import { resolveHeroMeta } from "#src/lib/hero-meta.ts";
 import type { PortalModule } from "#src/server/portal.ts";
 
@@ -88,7 +88,7 @@ const RecentWriting = ({ posts }: { posts: readonly SitePost[] }) => (
                   <span>{post.readingMinutes} 分钟</span>
                 )}
               </span>
-              <PostTitleTransition postId={post.id}>
+              <TitleTransition name={`post-title-${post.id}`}>
                 <span
                   className={`font-heading group-hover:text-ring leading-snug font-bold tracking-tight wrap-anywhere ${
                     index === 0 ? "text-xl" : "text-base"
@@ -96,7 +96,7 @@ const RecentWriting = ({ posts }: { posts: readonly SitePost[] }) => (
                 >
                   {post.title}
                 </span>
-              </PostTitleTransition>
+              </TitleTransition>
             </Link>
           </li>
         ))}

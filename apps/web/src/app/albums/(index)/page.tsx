@@ -11,6 +11,7 @@ import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { TitleTransition } from "#src/components/title-transition.tsx";
 import { readPage } from "#src/lib/search-params.ts";
 import type { SearchParam } from "#src/lib/search-params.ts";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
@@ -95,7 +96,9 @@ const AlbumCard = ({ album, preload }: { album: Album; preload: boolean }) => {
       </span>
       <span className="flex flex-1 flex-col gap-2 p-4">
         <span className="font-heading group-hover:text-ring text-xl font-bold tracking-tight">
-          {album.title}
+          <TitleTransition name={`album-title-${album.id}`}>
+            <span>{album.title}</span>
+          </TitleTransition>
         </span>
         {album.description === null ? null : (
           <span className="text-muted-foreground line-clamp-2 text-sm">

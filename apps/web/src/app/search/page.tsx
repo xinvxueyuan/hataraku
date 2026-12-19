@@ -10,8 +10,8 @@ import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath, notesTagPath } from "#src/components/content-path.ts";
 import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
-import { PostTitleTransition } from "#src/components/post-title-transition.tsx";
 import { SearchForm } from "#src/components/search-form.tsx";
+import { TitleTransition } from "#src/components/title-transition.tsx";
 import { timelineCategoryLabel } from "#src/lib/content-labels.ts";
 import { searchDocs } from "#src/lib/search-docs.ts";
 import { readPage, readQuery } from "#src/lib/search-params.ts";
@@ -284,9 +284,9 @@ const HitTitle = ({ hit, query }: { hit: SearchHitData; query: string }) => {
       {hit.postId === null ? (
         title
       ) : (
-        <PostTitleTransition postId={hit.postId}>
+        <TitleTransition name={`post-title-${hit.postId}`}>
           <span>{title}</span>
-        </PostTitleTransition>
+        </TitleTransition>
       )}
     </Link>
   );

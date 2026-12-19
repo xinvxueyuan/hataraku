@@ -15,6 +15,7 @@ import {
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { TitleTransition } from "#src/components/title-transition.tsx";
 import { prepareBody } from "#src/lib/prepare-body.ts";
 import {
   breadcrumbSchema,
@@ -141,7 +142,11 @@ const DocPage = async ({ params }: PageProps) => {
         <article className="border-border bg-card text-card-foreground shadow-ba rounded-card flex flex-col gap-6 p-5 sm:p-8 print:border-0 print:p-0 print:shadow-none">
           <header className="flex flex-col gap-2">
             <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
-              {doc.title}
+              <TitleTransition
+                name={`doc-title-${encodeURIComponent(doc.slug)}`}
+              >
+                <span>{doc.title}</span>
+              </TitleTransition>
             </h1>
             {doc.description === undefined ? null : (
               <p className="text-muted-foreground">{doc.description}</p>
@@ -178,7 +183,13 @@ const DocPage = async ({ params }: PageProps) => {
                 rel="prev"
               >
                 <span className="text-muted-foreground text-xs">← 上一篇</span>
-                <span className="font-medium">{previous.title}</span>
+                <span className="font-medium">
+                  <TitleTransition
+                    name={`doc-title-${encodeURIComponent(previous.slug)}`}
+                  >
+                    <span>{previous.title}</span>
+                  </TitleTransition>
+                </span>
               </Link>
             )}
             {next === undefined ? null : (
@@ -188,7 +199,13 @@ const DocPage = async ({ params }: PageProps) => {
                 rel="next"
               >
                 <span className="text-muted-foreground text-xs">下一篇 →</span>
-                <span className="font-medium">{next.title}</span>
+                <span className="font-medium">
+                  <TitleTransition
+                    name={`doc-title-${encodeURIComponent(next.slug)}`}
+                  >
+                    <span>{next.title}</span>
+                  </TitleTransition>
+                </span>
               </Link>
             )}
           </nav>
