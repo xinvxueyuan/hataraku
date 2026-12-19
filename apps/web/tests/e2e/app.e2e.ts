@@ -3417,6 +3417,62 @@ test("the sitemap percent-encodes non-ASCII taxonomy slugs", async () => {
   }
 });
 
+test("taxonomy links percent-encode slugs with reserved and non-ASCII characters", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const stamp = String(Date.now());
+  const categorySlug = `安全分类-${stamp}`;
+  const tagSlug = `c#${stamp}`;
+  const title = `编码分类与标签 ${stamp}`;
+
+  const created = await client.posts.create({
+    categoryName: "安全分类",
+    categorySlug,
+    publishedAt: "2030-01-01",
+    status: "published",
+    tagSlugs: [tagSlug],
+    title,
+  });
+
+  const categoryHref = `/blog/taxonomy/category/${encodeURIComponent(categorySlug)}`;
+  const tagHref = `/blog/taxonomy/tag/${encodeURIComponent(tagSlug)}`;
+  const articlePath = `/blog/${created.slug ?? String(created.id)}`;
+
+  /* oxlint-disable no-await-in-loop -- the pages are read one at a time for clear failures */
+  for (const path of [
+    articlePath,
+    "/blog/archive",
+    "/blog/taxonomy",
+    tagHref,
+  ]) {
+    const html = await fetchHtml(path);
+
+    expect({ category: html.includes(`href="${categoryHref}"`), path }).toEqual(
+      { category: true, path }
+    );
+    expect({ path, tag: html.includes(`href="${tagHref}"`) }).toEqual({
+      path,
+      tag: true,
+    });
+  }
+  /* oxlint-enable no-await-in-loop */
+
+  const index = await fetchHtml("/blog/taxonomy");
+  expect(index).toContain(`${e2eBaseURL}${categoryHref}`);
+  expect(index).toContain(`${e2eBaseURL}${tagHref}`);
+
+  const tagPage = await fetchHtml(tagHref);
+  expect(tagPage).toContain(`${e2eBaseURL}${tagHref}#collection`);
+
+  await visit(browser, tagHref);
+  await expect(screen.getByRole("heading", { level: 1 })).toContainText(
+    `c#${stamp}`
+  );
+  await expect(screen.getByRole("link", { name: title })).toBeVisible();
+});
+
 test("a project opens its detail page with its body", async ({
   browser,
   screen,

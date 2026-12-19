@@ -168,12 +168,12 @@ const taxonomyRows = (origin: string, taxonomy: TaxonomyOverview) => ({
     (category) =>
       `- [${category.name}](${absoluteUrl(
         origin,
-        `/blog/taxonomy/category/${category.slug}`
+        `/blog/taxonomy/category/${encodeURIComponent(category.slug)}`
       )}): ${category.postCount} 篇`
   ),
   tags: taxonomy.tags.map(
     (tag) =>
-      `- [${tag.name}](${absoluteUrl(origin, `/blog/taxonomy/tag/${tag.slug}`)}): ${
+      `- [${tag.name}](${absoluteUrl(origin, `/blog/taxonomy/tag/${encodeURIComponent(tag.slug)}`)}): ${
         tag.postCount
       } 篇`
   ),
