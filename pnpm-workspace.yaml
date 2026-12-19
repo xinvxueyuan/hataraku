@@ -15,8 +15,8 @@ catalog:
   "@types/hast": ^3.0.5
   "@types/mdast": ^4.0.4
   e2e: ^0.21.2
-  knip: ^6.56.0
-  typescript: ^7.0.2
+  knip: ^6.56.2
+  typescript: ^7.1.2
   # Exact pin: 8.3.x requires Oxlint rules absent from Vite+ 1.5.1.
   ultracite: 8.0.1
   undici: ^8.12.2
