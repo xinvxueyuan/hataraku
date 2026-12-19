@@ -190,7 +190,7 @@ const ArchiveEntry = ({
           {post.categorySlug === null || categoryName === null ? null : (
             <Link
               className={compactLink}
-              href={`/blog/taxonomy/category/${post.categorySlug}`}
+              href={`/blog/taxonomy/category/${encodeURIComponent(post.categorySlug)}`}
             >
               <Badge variant="secondary">{categoryName}</Badge>
             </Link>
@@ -198,7 +198,7 @@ const ArchiveEntry = ({
           {post.tags.map((tag) => (
             <Link
               className={`${compactLink} hover:underline`}
-              href={`/blog/taxonomy/tag/${tag}`}
+              href={`/blog/taxonomy/tag/${encodeURIComponent(tag)}`}
               key={tag}
             >
               #{tag}

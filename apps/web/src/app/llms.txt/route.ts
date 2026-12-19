@@ -163,20 +163,32 @@ const pageRows = (origin: string): string[] =>
       `- [${page.title}](${absoluteUrl(origin, page.path)}): ${page.description}`
   );
 
+/** Link text: an unescaped bracket would end the markdown label early. */
+const linkText = (value: string): string =>
+  value.replaceAll("[", "\\[").replaceAll("]", "\\]");
+
+/** Link destination: parentheses would close the markdown destination early. */
+const linkUrl = (url: string): string =>
+  url.replaceAll("(", "%28").replaceAll(")", "%29");
+
 const taxonomyRows = (origin: string, taxonomy: TaxonomyOverview) => ({
-  categories: taxonomy.categories.map(
-    (category) =>
-      `- [${category.name}](${absoluteUrl(
+  categories: taxonomy.categories.map((category) => {
+    const url = linkUrl(
+      absoluteUrl(
         origin,
-        `/blog/taxonomy/category/${category.slug}`
-      )}): ${category.postCount} 篇`
-  ),
-  tags: taxonomy.tags.map(
-    (tag) =>
-      `- [${tag.name}](${absoluteUrl(origin, `/blog/taxonomy/tag/${tag.slug}`)}): ${
-        tag.postCount
-      } 篇`
-  ),
+        `/blog/taxonomy/category/${encodeURIComponent(category.slug)}`
+      )
+    );
+
+    return `- [${linkText(category.name)}](${url}): ${category.postCount} 篇`;
+  }),
+  tags: taxonomy.tags.map((tag) => {
+    const url = linkUrl(
+      absoluteUrl(origin, `/blog/taxonomy/tag/${encodeURIComponent(tag.slug)}`)
+    );
+
+    return `- [${linkText(tag.name)}](${url}): ${tag.postCount} 篇`;
+  }),
 });
 
 const albumRows = (origin: string, albums: AlbumRow[]): string[] =>

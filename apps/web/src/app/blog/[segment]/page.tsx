@@ -121,7 +121,7 @@ const ArticleByline = ({
         {post.category === null ? null : (
           <Link
             className={`${compactLink} hover:text-foreground hover:underline`}
-            href={`/blog/taxonomy/category/${post.category.slug}`}
+            href={`/blog/taxonomy/category/${encodeURIComponent(post.category.slug)}`}
           >
             {post.category.name}
           </Link>
@@ -141,7 +141,7 @@ const ArticleByline = ({
           {post.tags.map((tag) => (
             <Link
               className={`${baFocusRing} ba-chip hover:border-ba-line inline-flex min-h-6 max-w-full items-center`}
-              href={`/blog/taxonomy/tag/${tag}`}
+              href={`/blog/taxonomy/tag/${encodeURIComponent(tag)}`}
               key={tag}
             >
               #{tag}

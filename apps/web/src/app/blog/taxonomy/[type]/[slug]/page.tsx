@@ -137,8 +137,8 @@ interface PageProps {
 
 const hrefFor = (kind: TaxonomyKind, slug: string, page: number): string =>
   page <= 1
-    ? `/blog/taxonomy/${kind}/${slug}`
-    : `/blog/taxonomy/${kind}/${slug}?page=${page}`;
+    ? `/blog/taxonomy/${kind}/${encodeURIComponent(slug)}`
+    : `/blog/taxonomy/${kind}/${encodeURIComponent(slug)}?page=${page}`;
 
 const focusRing =
   "rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
@@ -163,7 +163,7 @@ export const generateMetadata = async ({
     description:
       detail.description ??
       `${KINDS[type].label}「${detail.name}」下的全部文章。`,
-    path: `/blog/taxonomy/${type}/${detail.slug}`,
+    path: `/blog/taxonomy/${type}/${encodeURIComponent(detail.slug)}`,
     robots:
       detail.posts.total === 0 ? { follow: false, index: false } : undefined,
     title: `${KINDS[type].label}：${detail.name}`,
@@ -197,7 +197,7 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
 
   const url = absoluteUrl(
     origin,
-    `/blog/taxonomy/${detail.kind}/${detail.slug}`
+    `/blog/taxonomy/${detail.kind}/${encodeURIComponent(detail.slug)}`
   );
 
   const listGraph: JsonLdDocument = {
@@ -313,7 +313,7 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
                     {post.categorySlug === null ? null : (
                       <Link
                         className={compactLink}
-                        href={`/blog/taxonomy/category/${post.categorySlug}`}
+                        href={`/blog/taxonomy/category/${encodeURIComponent(post.categorySlug)}`}
                       >
                         <Badge variant="secondary">
                           {detail.categoryNames.get(post.categorySlug) ??
@@ -324,7 +324,7 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
                     {post.tags.map((tag) => (
                       <Link
                         className={`${compactLink} hover:underline`}
-                        href={`/blog/taxonomy/tag/${tag}`}
+                        href={`/blog/taxonomy/tag/${encodeURIComponent(tag)}`}
                         key={tag}
                       >
                         #{tag}

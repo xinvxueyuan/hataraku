@@ -50,12 +50,15 @@ const TaxonomyPage = async () => {
             name: `分类：${category.name}`,
             url: absoluteUrl(
               origin,
-              `/blog/taxonomy/category/${category.slug}`
+              `/blog/taxonomy/category/${encodeURIComponent(category.slug)}`
             ),
           })),
           ...tags.map((tag) => ({
             name: `标签：${tag.name}`,
-            url: absoluteUrl(origin, `/blog/taxonomy/tag/${tag.slug}`),
+            url: absoluteUrl(
+              origin,
+              `/blog/taxonomy/tag/${encodeURIComponent(tag.slug)}`
+            ),
           })),
         ],
         locale: SITE_LOCALE,
@@ -98,7 +101,7 @@ const TaxonomyPage = async () => {
               <li key={category.id}>
                 <Link
                   className="ba-content-row flex h-full flex-col gap-1 p-4"
-                  href={`/blog/taxonomy/category/${category.slug}`}
+                  href={`/blog/taxonomy/category/${encodeURIComponent(category.slug)}`}
                 >
                   <span className="flex items-center justify-between gap-3">
                     <span className="font-medium">{category.name}</span>
@@ -142,7 +145,7 @@ const TaxonomyPage = async () => {
               <li key={tag.id}>
                 <Link
                   className={`${focusRing} border-border bg-card hover:bg-accent inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors`}
-                  href={`/blog/taxonomy/tag/${tag.slug}`}
+                  href={`/blog/taxonomy/tag/${encodeURIComponent(tag.slug)}`}
                 >
                   <span>{tag.name}</span>
                   <Badge variant="secondary">{tag.postCount}</Badge>
