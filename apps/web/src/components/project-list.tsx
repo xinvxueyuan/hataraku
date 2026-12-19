@@ -17,6 +17,7 @@ import {
 } from "#src/components/admin-form-parts.tsx";
 import { rowLinkClass, statusPillClass } from "#src/components/admin-styles.ts";
 import { api } from "#src/lib/api.ts";
+import { projectStatusLabel } from "#src/lib/project-labels.ts";
 
 type ProjectsListInput = NonNullable<
   Parameters<typeof api.content.projects.adminList.queryKey>[0]
@@ -84,7 +85,8 @@ export const ProjectList = ({
                 {project.title}
               </Link>
               <span className="text-muted-foreground truncate text-xs">
-                {project.status} · 排序 {project.sortOrder} · /projects/
+                {projectStatusLabel(project.status)} · 排序 {project.sortOrder}{" "}
+                · /projects/
                 {project.slug}
               </span>
             </div>
