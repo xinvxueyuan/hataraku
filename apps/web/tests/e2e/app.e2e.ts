@@ -11,12 +11,6 @@ import { createTodo, password, signUp, uniqueEmail } from "../support/api.ts";
 import { e2eBaseURL } from "../support/server.ts";
 import { freshTotp } from "../support/totp.ts";
 
-declare global {
-  interface Window {
-    __layoutShift?: number;
-  }
-}
-
 const visit = async (browser: Browser, path: string) => {
   await browser.goto(path, { waitUntil: "networkidle" });
 };
@@ -1674,39 +1668,83 @@ test("a late font load does not reflow search results", async ({
   browser,
   screen,
 }) => {
-  await browser.setViewport({ height: 844, width: 390 });
-  await browser.addInitScript(() => {
-    window.__layoutShift = 0;
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) {
-        if (
-          "hadRecentInput" in entry &&
-          entry.hadRecentInput === false &&
-          "value" in entry
-        ) {
-          const value = Number(entry.value);
+  const fontPattern =
+    /\/_next\/static\/media\/geist-latin-wght-normal\.[^/]+\.woff2$/u;
 
-          if (Number.isFinite(value)) {
-            window.__layoutShift = (window.__layoutShift ?? 0) + value;
-          }
-        }
-      }
-    }).observe({ buffered: true, type: "layout-shift" });
-  });
-  await browser.route(/\/_next\/static\/media\/.*\.woff2$/u, async (route) => {
-    await sleep(500);
+  const fontGate = Promise.withResolvers<boolean>();
+  const fontRequested = Promise.withResolvers<boolean>();
+
+  await browser.setViewport({ height: 844, width: 390 });
+  await browser.route(fontPattern, async (route) => {
+    fontRequested.resolve(true);
+    await fontGate.promise;
     await route.continue();
   });
 
-  await visit(browser, `/search?q=${encodeURIComponent("API 指南")}`);
+  await browser.goto(`/search?q=${encodeURIComponent("API 指南")}`, {
+    waitUntil: "domcontentloaded",
+  });
   await expect(
     screen.getByRole("link", { name: "API 使用指南" })
   ).toBeVisible();
-  await sleep(100);
 
-  const layoutShift = await browser.evaluate(() => window.__layoutShift ?? 0);
+  const requested = await Promise.race([
+    fontRequested.promise,
+    sleep(5000).then(() => null),
+  ]);
 
-  expect(layoutShift).toBeLessThan(0.01);
+  if (requested === null) {
+    throw new Error("The search page did not request the Geist font.");
+  }
+
+  await sleep(150);
+
+  const measure = async () =>
+    await browser.evaluate(() => {
+      const list = document.querySelector('[data-slot="search-docs"]');
+      const link = list?.querySelector("a");
+
+      if (list === null || link === null || link === undefined) {
+        throw new Error("The search docs result is missing.");
+      }
+
+      const listBox = list.getBoundingClientRect();
+      const linkBox = link.getBoundingClientRect();
+
+      return {
+        link: {
+          height: linkBox.height,
+          width: linkBox.width,
+          x: linkBox.x,
+          y: linkBox.y,
+        },
+        list: {
+          height: listBox.height,
+          width: listBox.width,
+          x: listBox.x,
+          y: listBox.y,
+        },
+      };
+    });
+
+  const before = await measure();
+  const fontResponse = browser.waitForResponse(fontPattern, { timeout: 5000 });
+
+  fontGate.resolve(true);
+  const response = await fontResponse;
+
+  expect(response.status).toBe(200);
+
+  const fontReady = await browser.evaluate(async () => {
+    await document.fonts.load('16px "Geist Variable"', "API");
+    await document.fonts.ready;
+
+    return document.fonts.check('16px "Geist Variable"', "API");
+  });
+
+  expect(fontReady).toBe(true);
+
+  expect(await measure()).toEqual(before);
 });
 
 test("search includes the repository docs", async ({ browser, screen }) => {
