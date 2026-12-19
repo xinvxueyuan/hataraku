@@ -24,7 +24,7 @@ export const readAdminQuery = (
 export const readAdminPage = (value: string | string[] | undefined): number => {
   const parsed = Number(firstValue(value) ?? "1");
 
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
 };
 
 /** A value that must be one of a closed set; anything else falls back to the default. */
