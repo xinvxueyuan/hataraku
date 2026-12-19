@@ -3845,6 +3845,82 @@ test("an owner creates an album and adds a photo from the writing desk", async (
   await expect(screen.getByRole("button", { name: /查看照片/u })).toBeVisible();
 });
 
+test("reordering album photos preserves unsaved edits", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+
+  const album = await client.media.albums.create({
+    published: true,
+    title: `E2E 相册排序 ${Date.now()}`,
+  });
+
+  await client.media.albums.photos.create({
+    albumId: album.id,
+    height: 192,
+    imageKey: "/icons/icon-192.png",
+    sortOrder: 0,
+    title: "第一张",
+    width: 192,
+  });
+
+  const second = await client.media.albums.photos.create({
+    albumId: album.id,
+    height: 512,
+    imageKey: "/icons/icon-512.png",
+    sortOrder: 1,
+    title: "第二张",
+    width: 512,
+  });
+
+  await signUpThroughUi(browser, screen);
+  await visit(browser, `/settings/admin/albums/${album.id}`);
+
+  const managerSelector = '[data-slot="album-photo-manager"]';
+  const edited = "尚未保存的新标题";
+  const external = "另一窗口改过的标题";
+
+  await browser
+    .locator(`${managerSelector} li:nth-child(1) input[id$="-title"]`)
+    .fill(edited);
+
+  await client.media.albums.photos.update({
+    id: second.id,
+    title: external,
+  });
+
+  await browser
+    .locator(`${managerSelector} li:nth-child(1) button[aria-label="下移照片"]`)
+    .tap();
+
+  /* oxlint-disable no-await-in-loop -- poll router.refresh until the reorder commits */
+  let value = "";
+  let synced = "";
+
+  for (
+    let attempt = 0;
+    attempt < 30 && (value !== edited || synced !== external);
+    attempt += 1
+  ) {
+    await sleep(100);
+    value = await browser
+      .locator(`${managerSelector} li:nth-child(2) input[id$="-title"]`)
+      .inputValue();
+    synced = await browser
+      .locator(`${managerSelector} li:nth-child(1) input[id$="-title"]`)
+      .inputValue();
+  }
+  /* oxlint-enable no-await-in-loop */
+
+  expect({ synced, value }).toEqual({ synced: external, value: edited });
+  await expect(
+    browser
+      .locator(`${managerSelector} output`)
+      .filter({ hasText: "有未保存的更改" })
+  ).toHaveCount(1);
+});
+
 test("an unusable password reset link explains the next step", async ({
   browser,
   screen,
