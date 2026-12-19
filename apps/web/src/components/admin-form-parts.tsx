@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type {
   ComponentProps,
   KeyboardEvent as ReactKeyboardEvent,
@@ -147,6 +147,7 @@ export const ConfirmDeleteButton = ({
   const cancelRef = useRef<HTMLButtonElement>(null);
   const confirmationRef = useRef<HTMLSpanElement>(null);
   const restoreFocusRef = useRef(false);
+  const dialogId = useId();
 
   const closeConfirmation = useCallback((restoreFocus: boolean) => {
     if (
@@ -201,6 +202,7 @@ export const ConfirmDeleteButton = ({
     return (
       <Button
         aria-label={ariaLabel}
+        aria-controls={dialogId}
         aria-haspopup="dialog"
         className={className}
         disabled={disabled}
@@ -221,6 +223,7 @@ export const ConfirmDeleteButton = ({
     <span
       aria-label={ariaLabel === undefined ? "确认删除" : `确认${ariaLabel}`}
       className={`inline-flex items-center gap-2 ${className}`}
+      id={dialogId}
       ref={confirmationRef}
       role="alertdialog"
     >
@@ -240,7 +243,7 @@ export const ConfirmDeleteButton = ({
       <Button
         disabled={disabled}
         onClick={() => {
-          setConfirming(false);
+          closeConfirmation(true);
           onConfirm();
         }}
         onKeyDown={cancelOnEscape}
