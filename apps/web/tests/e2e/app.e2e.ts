@@ -448,6 +448,111 @@ test("the standalone API mirrors the public CORS contract", async () => {
   expect(writePreflight.headers.get("access-control-allow-origin")).toBeNull();
 });
 
+test("public API HEAD and trailing slash requests carry CORS", async () => {
+  const webOrigin = e2eBaseURL;
+  const standalone = new URL(e2eBaseURL);
+
+  standalone.port = String(Number(standalone.port) + 1);
+
+  await Promise.all(
+    [
+      { origin: webOrigin, spec: "/api/openapi.json/" },
+      { origin: standalone.origin, spec: "/api/spec.json/" },
+    ].map(async ({ origin, spec }) => {
+      const head = await fetch(`${origin}/api/posts?page=1&pageSize=1`, {
+        headers: { origin: "https://example.com" },
+        method: "HEAD",
+      });
+
+      expect(head.status).toBe(200);
+      expect(head.headers.get("access-control-allow-origin")).toBe("*");
+
+      const reads = await Promise.all(
+        ["/api/posts/?page=1&pageSize=1", spec].map(async (path) => {
+          const response = await fetch(`${origin}${path}`, {
+            headers: { origin: "https://example.com" },
+            redirect: "manual",
+          });
+
+          await response.arrayBuffer();
+
+          return response;
+        })
+      );
+
+      for (const response of reads) {
+        expect(response.status).toBe(200);
+        expect(response.headers.get("access-control-allow-origin")).toBe("*");
+      }
+
+      const preflight = await fetch(`${origin}/api/posts/`, {
+        headers: {
+          "access-control-request-method": "GET",
+          origin: "https://example.com",
+        },
+        method: "OPTIONS",
+      });
+
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers.get("access-control-allow-origin")).toBe("*");
+    })
+  );
+});
+
+test("non-API pages keep the default trailing slash redirect", async () => {
+  const response = await fetch(`${e2eBaseURL}/about/`, {
+    redirect: "manual",
+  });
+
+  expect(response.status).toBe(308);
+  expect(response.headers.get("location")).toMatch(/\/about$/u);
+});
+
+test("the post tag filter accepts scalar and repeated values", async () => {
+  const [single, repeated, documentResponse] = await Promise.all([
+    fetch(`${e2eBaseURL}/api/posts?page=1&pageSize=3&tagSlugs=git`),
+    fetch(
+      `${e2eBaseURL}/api/posts?page=1&pageSize=3&tagSlugs=git&tagSlugs=windows`
+    ),
+    fetch(`${e2eBaseURL}/api/openapi.json`),
+  ]);
+
+  expect(single.status).toBe(200);
+  expect(repeated.status).toBe(200);
+
+  const document = z
+    .object({
+      paths: z.record(
+        z.string(),
+        z.object({
+          get: z
+            .object({
+              parameters: z
+                .array(
+                  z.object({
+                    explode: z.boolean().optional(),
+                    name: z.string(),
+                    schema: z.object({ type: z.string() }),
+                    style: z.string().optional(),
+                  })
+                )
+                .optional(),
+            })
+            .optional(),
+        })
+      ),
+    })
+    .parse(await documentResponse.json());
+
+  const parameter = document.paths["/posts"]?.get?.parameters?.find(
+    (item) => item.name === "tagSlugs"
+  );
+
+  expect(parameter?.style).toBe("form");
+  expect(parameter?.explode).toBe(true);
+  expect(parameter?.schema.type).toBe("array");
+});
+
 test("non-public API and RPC responses are not cacheable", async () => {
   const api = await fetch(`${e2eBaseURL}/api/does-not-exist`);
   const rpc = await fetch(`${e2eBaseURL}/rpc/does-not-exist`);
@@ -2807,6 +2912,51 @@ test("deleting an admin entry requires confirmation", async ({
   await expect(screen.getByText(title)).toBeHidden();
 });
 
+test("related editor actions wait for a pending mutation", async ({
+  browser,
+  screen,
+}) => {
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/admin/diary/new");
+
+  const title = `E2E 并发保护 ${Date.now()}`;
+
+  await screen.getByLabel("标题").fill(title);
+  await screen.getByLabel("正文").fill("这条日记用来验证保存和删除互锁。");
+  await screen.getByRole("button", { name: "创建" }).tap();
+  await expect(screen.getByRole("heading", { name: "编辑日记" })).toBeVisible();
+
+  const save = screen.getByRole("button", { name: "保存" });
+  const remove = screen.getByRole("button", { name: "删除" });
+
+  await browser.route(/\/rpc(?:\/|$)/u, async (route) => {
+    await sleep(350);
+    await route.continue();
+  });
+
+  await save.tap();
+  await sleep(100);
+  expect(await save.isDisabled()).toBe(true);
+  expect(await remove.isDisabled()).toBe(true);
+
+  /* oxlint-disable no-await-in-loop -- wait for the delayed save response */
+  let removeDisabled = true;
+
+  for (let attempt = 0; attempt < 30 && removeDisabled; attempt += 1) {
+    await sleep(100);
+    removeDisabled = await remove.isDisabled();
+  }
+  /* oxlint-enable no-await-in-loop */
+
+  expect(removeDisabled).toBe(false);
+
+  await remove.tap();
+  await screen.getByRole("button", { name: "确认删除" }).tap();
+  await sleep(100);
+  expect(await save.isDisabled()).toBe(true);
+  await expect(browser).toHaveURL("/settings/admin/diary");
+});
+
 test("deleting from an admin list requires confirmation", async ({
   browser,
   screen,
@@ -3188,6 +3338,42 @@ test("a project opens its detail page with its body", async ({
   await expect(screen.getByRole("heading", { name: "E2E 项目" })).toBeVisible();
   await expect(screen.getByText("这是项目正文。")).toBeVisible();
   await expect(screen.getByText("分享这个项目")).toBeVisible();
+});
+
+test("admin views localize micro types and project statuses", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const stamp = Date.now();
+  const content = `代码微言 ${stamp}`;
+  const slug = `planned-e2e-${stamp}`;
+
+  await client.content.micro.create({
+    content,
+    published: true,
+    type: "code",
+  });
+  await client.content.projects.create({
+    bodyMd: "计划中的项目正文。",
+    description: "计划项目摘要",
+    published: true,
+    slug,
+    status: "planned",
+    title: `计划项目 ${stamp}`,
+  });
+
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/admin/micro");
+  await expect(screen.getByText(/代码 · \/notes\//u)).toBeVisible();
+
+  await visit(browser, "/settings/admin/projects");
+  await expect(
+    screen.getByText(new RegExp(`计划中 · 排序 \\d+ · /projects/${slug}`, "u"))
+  ).toBeVisible();
+
+  await visit(browser, `/projects/${slug}`);
+  await expect(screen.getByText("计划中")).toBeVisible();
 });
 
 test("an article lets a reader copy its link", async ({ browser, screen }) => {

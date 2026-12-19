@@ -116,6 +116,7 @@ const nextConfig: NextConfig = {
       source: "/favicon.ico",
     },
   ],
+  skipTrailingSlashRedirect: true,
   transpilePackages: ["@hataraku/components", "@hataraku/ui"],
   typedRoutes: true,
 };

@@ -17,6 +17,7 @@ import {
 } from "#src/components/admin-form-parts.tsx";
 import { rowLinkClass, statusPillClass } from "#src/components/admin-styles.ts";
 import { api } from "#src/lib/api.ts";
+import { projectStatusLabel } from "#src/lib/project-labels.ts";
 
 type ProjectsListInput = NonNullable<
   Parameters<typeof api.content.projects.adminList.queryKey>[0]
@@ -54,6 +55,7 @@ export const ProjectList = ({
   );
 
   const failure = firstFailure([update.error, remove.error]);
+  const busy = update.isPending || remove.isPending;
 
   if (data.items.length === 0) {
     return (
@@ -84,7 +86,8 @@ export const ProjectList = ({
                 {project.title}
               </Link>
               <span className="text-muted-foreground truncate text-xs">
-                {project.status} · 排序 {project.sortOrder} · /projects/
+                {projectStatusLabel(project.status)} · 排序 {project.sortOrder}{" "}
+                · /projects/
                 {project.slug}
               </span>
             </div>
@@ -101,6 +104,7 @@ export const ProjectList = ({
 
             <Button
               aria-label={`${project.published ? "撤下" : "发布"}项目：${project.title}`}
+              disabled={busy}
               onClick={() => {
                 update.mutate({
                   id: project.id,
@@ -116,7 +120,7 @@ export const ProjectList = ({
 
             <ConfirmDeleteButton
               ariaLabel={`删除项目：${project.title}`}
-              disabled={remove.isPending}
+              disabled={busy}
               onConfirm={() => {
                 remove.mutate({ id: project.id });
               }}
