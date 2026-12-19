@@ -142,6 +142,7 @@ const Home = () => {
       <ScrollView
         className="bg-background flex-1"
         contentContainerClassName="bg-background pt-6 pb-12"
+        keyboardShouldPersistTaps="handled"
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
       >
