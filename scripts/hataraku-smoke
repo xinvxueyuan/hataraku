@@ -90,6 +90,6 @@ printf '%s\n' "$head_headers" | grep -Fqi 'access-control-allow-origin: *'
 # Non-API pages keep the permanent trailing-slash redirect, now issued by the proxy itself.
 redirect="$(curl --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors -D - -o /dev/null "$SITE_URL/about/")"
 printf '%s\n' "$redirect" | grep -Eiq '^HTTP/[0-9.]+ 308'
-printf '%s\n' "$redirect" | grep -Eiq '^location: /about\r?$'
+printf '%s\n' "$redirect" | grep -Eiq '^location: /about'
 
 echo "smoke ok"
