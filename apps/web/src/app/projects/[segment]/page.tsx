@@ -14,6 +14,7 @@ import { pageMetadata } from "#src/components/page-metadata.ts";
 import { ShareActions } from "#src/components/share-actions.tsx";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { TitleTransition } from "#src/components/title-transition.tsx";
 import { prepareBody } from "#src/lib/prepare-body.ts";
 import { projectLinks, projectStatusLabel } from "#src/lib/project-labels.ts";
 import {
@@ -147,7 +148,9 @@ const ProjectPage = async ({ params }: PageProps) => {
 
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
-              {project.title}
+              <TitleTransition name={`project-title-${project.id}`}>
+                <span>{project.title}</span>
+              </TitleTransition>
             </h1>
             <Badge variant="secondary">
               {projectStatusLabel(project.status)}

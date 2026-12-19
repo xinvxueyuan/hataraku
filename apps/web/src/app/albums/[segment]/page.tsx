@@ -15,6 +15,7 @@ import { contentPath } from "#src/components/content-path.ts";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { TitleTransition } from "#src/components/title-transition.tsx";
 import {
   breadcrumbSchema,
   imageGallerySchema,
@@ -137,7 +138,9 @@ const AlbumPage = async ({ params }: PageProps) => {
           ]}
         />
         <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
-          {album.title}
+          <TitleTransition name={`album-title-${album.id}`}>
+            <span>{album.title}</span>
+          </TitleTransition>
         </h1>
         {album.description === null ? null : (
           <p className="text-muted-foreground">{album.description}</p>

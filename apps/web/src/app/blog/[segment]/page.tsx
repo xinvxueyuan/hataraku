@@ -11,7 +11,6 @@ import { baFocusRing } from "#src/components/ba-focus.ts";
 import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { PostCover } from "#src/components/post-cover.tsx";
-import { PostTitleTransition } from "#src/components/post-title-transition.tsx";
 import { ShareActions } from "#src/components/share-actions.tsx";
 import { loadSiteIdentity } from "#src/components/site-content.ts";
 import type { SiteIdentity } from "#src/components/site-content.ts";
@@ -23,6 +22,7 @@ import {
   siteOrigin,
 } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { TitleTransition } from "#src/components/title-transition.tsx";
 import { prepareBody } from "#src/lib/prepare-body.ts";
 import { socialCardUrl } from "#src/lib/social-card.ts";
 import { articleSchema, breadcrumbSchema } from "#src/lib/structured-data.ts";
@@ -177,7 +177,9 @@ const RelatedPosts = ({ posts }: { posts: readonly RelatedPost[] }) => {
               href={contentPath("/blog", item)}
             >
               <span className="font-heading group-hover:text-ring leading-snug font-bold tracking-tight">
-                {item.title}
+                <TitleTransition name={`post-title-${item.id}`}>
+                  <span>{item.title}</span>
+                </TitleTransition>
               </span>
               <span className="text-muted-foreground mt-auto flex flex-wrap items-center gap-x-2 text-xs">
                 {item.publishedAt === null ? null : (
@@ -215,7 +217,9 @@ const AdjacentPosts = ({ adjacent }: { adjacent: Adjacent }) => {
         >
           <span className="text-muted-foreground text-xs">← 上一篇</span>
           <span className="leading-snug font-medium">
-            {adjacent.previous.title}
+            <TitleTransition name={`post-title-${adjacent.previous.id}`}>
+              <span>{adjacent.previous.title}</span>
+            </TitleTransition>
           </span>
         </Link>
       )}
@@ -229,7 +233,9 @@ const AdjacentPosts = ({ adjacent }: { adjacent: Adjacent }) => {
         >
           <span className="text-muted-foreground text-xs">下一篇 →</span>
           <span className="leading-snug font-medium">
-            {adjacent.next.title}
+            <TitleTransition name={`post-title-${adjacent.next.id}`}>
+              <span>{adjacent.next.title}</span>
+            </TitleTransition>
           </span>
         </Link>
       )}
@@ -372,9 +378,9 @@ const PostPage = async ({ params }: PageProps) => {
 
         <header className="flex flex-col gap-3">
           <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
-            <PostTitleTransition postId={post.id}>
+            <TitleTransition name={`post-title-${post.id}`}>
               <span>{post.title}</span>
-            </PostTitleTransition>
+            </TitleTransition>
           </h1>
           {post.description === null ? null : (
             <p className="text-muted-foreground">{post.description}</p>

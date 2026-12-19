@@ -10,9 +10,9 @@ import { contentPath } from "#src/components/content-path.ts";
 import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { hasCover, PostCover } from "#src/components/post-cover.tsx";
-import { PostTitleTransition } from "#src/components/post-title-transition.tsx";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { TitleTransition } from "#src/components/title-transition.tsx";
 import { readFilter, readPage } from "#src/lib/search-params.ts";
 import type { SearchParam } from "#src/lib/search-params.ts";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
@@ -285,9 +285,9 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                         } hover:text-ring`}
                         href={contentPath("/blog", post)}
                       >
-                        <PostTitleTransition postId={post.id}>
+                        <TitleTransition name={`post-title-${post.id}`}>
                           <span>{post.title}</span>
-                        </PostTitleTransition>
+                        </TitleTransition>
                       </Link>
                       {post.description === null ? null : (
                         <p className="text-muted-foreground text-sm">

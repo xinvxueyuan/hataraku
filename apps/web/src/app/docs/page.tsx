@@ -9,6 +9,7 @@ import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { TitleTransition } from "#src/components/title-transition.tsx";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
 import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { docs } from "#src/server/docs.ts";
@@ -82,7 +83,11 @@ const DocsPage = async () => {
                     href={`/docs/${doc.slug}`}
                   >
                     <span className="font-heading group-hover:text-ring text-xl font-bold tracking-tight">
-                      {doc.title}
+                      <TitleTransition
+                        name={`doc-title-${encodeURIComponent(doc.slug)}`}
+                      >
+                        <span>{doc.title}</span>
+                      </TitleTransition>
                     </span>
                     <span className="flex flex-col gap-1">
                       {doc.description === undefined ? null : (

@@ -3510,6 +3510,74 @@ test("an article title shares its view transition name between the list and the 
   expect(detailName).toBe(listName);
 });
 
+test("docs, projects and albums share their titles with their detail headings", async ({
+  browser,
+}) => {
+  const { client } = await signUp();
+
+  const projectTitle = `转场项目 ${Date.now()}`;
+
+  const project = await client.content.projects.create({
+    bodyMd: "项目正文。",
+    description: "项目摘要",
+    published: true,
+    slug: `morph-project-${Date.now()}`,
+    title: projectTitle,
+  });
+
+  const album = await client.media.albums.byRef({ segment: "e2e-album" });
+
+  const cases = [
+    {
+      detail: "/docs/getting-started",
+      list: "/docs",
+      name: "doc-title-getting-started",
+      title: "上手",
+    },
+    {
+      detail: "/albums/e2e-album",
+      list: "/albums",
+      name: `album-title-${album.id}`,
+      title: album.title,
+    },
+    {
+      detail: `/projects/${project.slug}`,
+      list: "/projects",
+      name: `project-title-${project.id}`,
+      title: projectTitle,
+    },
+  ];
+
+  /* oxlint-disable no-await-in-loop -- the browser has one active tab, so the cases run in order */
+  for (const item of cases) {
+    await visit(browser, item.list);
+
+    const listName = await browser.evaluate((wantedTitle) => {
+      const link = [...document.querySelectorAll("a")].find(
+        (anchor) =>
+          anchor.textContent?.includes(wantedTitle) &&
+          anchor.querySelector("[vt-name]") !== null
+      );
+
+      return link?.querySelector("[vt-name]")?.getAttribute("vt-name") ?? null;
+    }, item.title);
+
+    await visit(browser, item.detail);
+
+    const detailName = await browser.evaluate(() => {
+      const heading = document.querySelector("h1");
+
+      return (
+        heading?.querySelector("[vt-name]")?.getAttribute("vt-name") ?? null
+      );
+    });
+
+    expect(listName).toBe(item.name);
+    expect(detailName).toBe(item.name);
+  }
+  /* oxlint-enable no-await-in-loop */
+});
+
 test("an article shows a breadcrumb trail back to the writing index", async ({
   browser,
 }) => {

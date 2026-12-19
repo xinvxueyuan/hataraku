@@ -13,6 +13,7 @@ import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { TitleTransition } from "#src/components/title-transition.tsx";
 import { projectLinks, projectStatusLabel } from "#src/lib/project-labels.ts";
 import { readPage } from "#src/lib/search-params.ts";
 import type { SearchParam } from "#src/lib/search-params.ts";
@@ -85,7 +86,9 @@ const ProjectCard = ({
               className={`${baFocusRing} hover:text-ring rounded-sm`}
               href={`/projects/${project.slug}`}
             >
-              {project.title}
+              <TitleTransition name={`project-title-${project.id}`}>
+                <span>{project.title}</span>
+              </TitleTransition>
             </Link>
           </h2>
           <span className="flex shrink-0 flex-wrap gap-1">

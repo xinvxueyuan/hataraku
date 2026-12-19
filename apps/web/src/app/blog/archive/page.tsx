@@ -9,6 +9,7 @@ import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { TitleTransition } from "#src/components/title-transition.tsx";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
 import type { JsonLdDocument } from "#src/lib/structured-data.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -180,7 +181,9 @@ const ArchiveEntry = ({
             className={`${compactLink} hover:text-ring hover:underline`}
             href={contentPath("/blog", post)}
           >
-            {post.title}
+            <TitleTransition name={`post-title-${post.id}`}>
+              <span>{post.title}</span>
+            </TitleTransition>
           </Link>
         </h4>
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
