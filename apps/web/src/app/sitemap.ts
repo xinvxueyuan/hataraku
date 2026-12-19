@@ -168,7 +168,10 @@ const taxonomyEntries = (
         changeFrequency: "weekly",
         lastModified: categoryDates.get(category.slug) ?? undefined,
         priority: 0.5,
-        url: absoluteUrl(origin, `/blog/taxonomy/category/${category.slug}`),
+        url: absoluteUrl(
+          origin,
+          `/blog/taxonomy/category/${encodeURIComponent(category.slug)}`
+        ),
       })
     ),
     ...filterWithPosts(taxonomy.tags).map(
@@ -176,7 +179,10 @@ const taxonomyEntries = (
         changeFrequency: "weekly",
         lastModified: tagDates.get(tag.slug) ?? undefined,
         priority: 0.4,
-        url: absoluteUrl(origin, `/blog/taxonomy/tag/${tag.slug}`),
+        url: absoluteUrl(
+          origin,
+          `/blog/taxonomy/tag/${encodeURIComponent(tag.slug)}`
+        ),
       })
     ),
   ];

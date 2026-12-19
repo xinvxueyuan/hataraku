@@ -178,6 +178,9 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
     category !== undefined || tag !== undefined
   );
 
+  const outOfRange = result.total > 0 && page > 1;
+  const filtered = category !== undefined || tag !== undefined;
+
   return (
     <ContentFrame>
       {collection === null ? null : <JsonLd data={collection} />}
@@ -207,7 +210,31 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
 
       {result.items.length === 0 ? (
         <p className="text-muted-foreground border-ring/60 bg-card/70 max-w-2xl rounded-r-xl border-l-4 py-4 pr-5 pl-5 leading-relaxed">
-          这个条件下没有文章。换一个筛选，或者回到全部文章看看。
+          {outOfRange ? (
+            <>
+              这一页没有文章了。{" "}
+              <Link
+                className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+                href={listHref({ category, tag })}
+              >
+                回到第一页
+              </Link>
+              。
+            </>
+          ) : null}
+          {!outOfRange && !filtered ? "还没有公开文章。" : null}
+          {!outOfRange && filtered ? (
+            <>
+              这个条件下没有文章。换一个筛选，或者{" "}
+              <Link
+                className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+                href="/blog"
+              >
+                回到全部文章
+              </Link>{" "}
+              看看。
+            </>
+          ) : null}
         </p>
       ) : (
         <ul className="flex flex-col gap-3" data-slot="article-list">

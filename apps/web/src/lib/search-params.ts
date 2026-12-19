@@ -21,7 +21,7 @@ export const readPage = (value?: SearchParam): number => {
   // Number("") is 0, which fails the positive check and lands on page 1.
   const parsed = Number(firstValue(value) ?? "1");
 
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
 };
 
 /** A single optional filter value; an empty value means "no filter". */
