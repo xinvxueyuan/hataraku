@@ -2763,10 +2763,11 @@ test("delete confirmation moves focus and restores it", async ({
   await expect(screen.getByRole("heading", { name: "编辑日记" })).toBeVisible();
 
   const trigger = screen.getByRole("button", { name: "删除" });
+
+  await trigger.tap();
   const cancel = screen.getByRole("button", { name: "取消" });
   const confirm = screen.getByRole("button", { name: "确认删除" });
 
-  await trigger.tap();
   await expect(cancel).toBeFocused();
 
   await cancel.press("Escape");
