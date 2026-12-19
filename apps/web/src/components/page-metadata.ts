@@ -65,7 +65,8 @@ export const pageMetadata = async ({
 
 /**
  * Home metadata: the site identity is the page identity, so the layout's title stays in place and
- * canonical/OG/Twitter values share one description with one trailing-slash root URL.
+ * canonical, Open Graph and Twitter values share one description. Next resolves the root canonical
+ * and `og:url` to the bare origin, and the sitemap's homepage entry matches that shape.
  */
 export const homeMetadata = async (): Promise<Metadata> => {
   const [origin, site] = await Promise.all([siteOrigin(), loadSiteIdentity()]);

@@ -874,7 +874,7 @@ test("pages that set a canonical still advertise the site feeds", async () => {
   expect(results).toEqual(pages.map(({ path }) => ({ missing: [], path })));
 });
 
-test("the home page uses one trailing-slash canonical and description", async () => {
+test("the home page uses the origin as its canonical and one description", async () => {
   const html = await fetchHtml("/");
 
   const canonical =
