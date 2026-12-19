@@ -222,20 +222,13 @@ export const ChangelogEditor = ({
         标为重点版本
       </label>
 
-      <div className="grid gap-2">
-        <Label htmlFor="changelog-body">正文（Markdown，可选）</Label>
-        <div
-          className="border-border bg-card text-card-foreground shadow-ba rounded-card border"
-          id="changelog-body"
-        >
-          <MarkdownEditor
-            onChange={(value) => {
-              patch({ bodyMd: value });
-            }}
-            value={form.bodyMd}
-          />
-        </div>
-      </div>
+      <MarkdownEditor
+        label="正文（Markdown，可选）"
+        onChange={(value) => {
+          patch({ bodyMd: value });
+        }}
+        value={form.bodyMd}
+      />
 
       <FormFailure
         message={firstFailure([create.error, update.error, remove.error])}

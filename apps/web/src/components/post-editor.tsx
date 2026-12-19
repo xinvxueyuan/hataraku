@@ -415,20 +415,13 @@ export const PostEditor = ({
         value={form.coverKey}
       />
 
-      <div className="grid gap-2">
-        <Label htmlFor="post-body">正文（Markdown / MDX）</Label>
-        <div
-          className="border-border bg-card text-card-foreground shadow-ba rounded-card border"
-          id="post-body"
-        >
-          <MarkdownEditor
-            onChange={(value) => {
-              patch({ bodyMd: value });
-            }}
-            value={form.bodyMd}
-          />
-        </div>
-      </div>
+      <MarkdownEditor
+        label="正文（Markdown / MDX）"
+        onChange={(value) => {
+          patch({ bodyMd: value });
+        }}
+        value={form.bodyMd}
+      />
 
       {failure === null ? null : (
         <p

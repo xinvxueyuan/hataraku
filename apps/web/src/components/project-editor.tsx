@@ -328,20 +328,13 @@ export const ProjectEditor = ({
         value={form.coverKey}
       />
 
-      <div className="grid gap-2">
-        <Label htmlFor="project-body">详情（Markdown）</Label>
-        <div
-          className="border-border bg-card text-card-foreground shadow-ba rounded-card border"
-          id="project-body"
-        >
-          <MarkdownEditor
-            onChange={(value) => {
-              patch({ bodyMd: value });
-            }}
-            value={form.bodyMd}
-          />
-        </div>
-      </div>
+      <MarkdownEditor
+        label="详情（Markdown）"
+        onChange={(value) => {
+          patch({ bodyMd: value });
+        }}
+        value={form.bodyMd}
+      />
 
       <FormFailure
         message={firstFailure([create.error, update.error, remove.error])}

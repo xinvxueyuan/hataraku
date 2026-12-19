@@ -1574,6 +1574,45 @@ test("two-factor sign-in accepts an authenticator code and a backup code", async
   await expect(browser).toHaveURL("/todos");
 });
 
+test("two-factor setup keeps keyboard focus through its states", async ({
+  browser,
+  screen,
+}) => {
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/two-factor");
+
+  await screen.getByLabel("密码").fill(password);
+  await screen.getByRole("button", { name: "绑定验证器应用" }).tap();
+  await expect(
+    screen.getByRole("heading", { name: "扫描二维码" })
+  ).toBeFocused();
+
+  const secret = (
+    (await browser.locator("[data-testid=totp-secret]").textContent()) ?? ""
+  ).trim();
+
+  await screen.getByRole("checkbox", { name: "我已保存备用验证码" }).check();
+  await screen.getByLabel("验证码").fill(await freshTotp(secret));
+  await screen.getByRole("button", { name: "开启两步验证" }).tap();
+  await expect(screen.getByText("两步验证已开启。")).toBeFocused();
+
+  await screen.getByRole("button", { name: "重新生成备用验证码" }).tap();
+  await expect(screen.getByLabel("密码")).toBeFocused();
+  await screen.getByLabel("密码").fill(password);
+  await screen.getByRole("button", { name: "确认重新生成" }).tap();
+  await expect(
+    screen.getByRole("region", { name: "新的备用验证码" })
+  ).toBeFocused();
+
+  await screen.getByRole("button", { name: "我已保存" }).tap();
+  await expect(
+    screen.getByRole("button", { name: "重新生成备用验证码" })
+  ).toBeFocused();
+
+  await screen.getByRole("button", { name: "关闭两步验证" }).tap();
+  await expect(screen.getByLabel("密码")).toBeFocused();
+});
+
 test("changing a password clears stale validation before saving", async ({
   browser,
   screen,
@@ -3031,6 +3070,29 @@ test("an editor flags changes until they are saved", async ({
 
   await screen.getByRole("button", { name: "保存" }).tap();
   await expect(screen.getByText("有未保存的更改")).toBeHidden();
+});
+
+test("markdown editor is labeled and focused from its visible label", async ({
+  browser,
+  screen,
+}) => {
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/admin/posts/new");
+
+  const editor = browser.locator('[contenteditable="true"]');
+
+  const label = screen.getByRole("button", {
+    name: "正文（Markdown / MDX）",
+  });
+
+  await expect(editor).toBeVisible();
+  expect(await editor.getAttribute("id")).toBeTruthy();
+  expect(await editor.getAttribute("aria-labelledby")).toBe(
+    await label.getAttribute("id")
+  );
+
+  await label.tap();
+  await expect(editor).toBeFocused();
 });
 
 test("an owner previews a saved draft in the article pipeline", async ({
