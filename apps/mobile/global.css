@@ -19,6 +19,8 @@
       --color-button-white: #ffffff;
       --color-button-white-foreground: #2d4664;
       --color-border: #b8d4ea;
+      --color-input: #5c8fb8;
+      --color-ba-line: #77b7df;
       --color-ring: #1f6e9c;
       --color-destructive: #b42318;
       --color-success: #187150;
@@ -41,6 +43,8 @@
       --color-button-white: #ffffff;
       --color-button-white-foreground: #2d4664;
       --color-border: rgb(154 206 240 / 22%);
+      --color-input: rgb(154 206 240 / 38%);
+      --color-ba-line: #4c86b0;
       --color-ring: #72daff;
       --color-destructive: #ff8a7a;
       --color-success: #6be0b3;

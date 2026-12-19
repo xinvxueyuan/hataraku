@@ -145,7 +145,7 @@ export const AuthForm = () => {
         : await authClient.twoFactor.verifyTotp({ code: submitted });
 
       if (verifyFailure) {
-        throw new Error(verifyFailure.message ?? verifyFailure.statusText);
+        throw new Error(readableAuthFailure(verifyFailure));
       }
     },
     onSuccess: () => {
