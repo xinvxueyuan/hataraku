@@ -206,6 +206,7 @@ export const ConfirmDeleteButton = ({
         aria-haspopup="dialog"
         className={className}
         disabled={disabled}
+        focusableWhenDisabled={disabled}
         onClick={() => {
           setConfirming(true);
         }}
