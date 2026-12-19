@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 
 import { ModuleTile } from "@hataraku/components/module-tile";
 
+import { homeMetadata } from "#src/components/page-metadata.ts";
 import { PortalHero } from "#src/components/portal-hero.tsx";
 import { loadSiteProfile } from "#src/components/site-content.ts";
 import { loadPortal } from "#src/server/portal.ts";
 
-export const metadata: Metadata = {
-  description: "夜行栈：写作、文档、项目与生活碎片的个人融合门户。",
-};
+export const generateMetadata = async (): Promise<Metadata> =>
+  await homeMetadata();
 
 const OTHER_LINKS = [
   { description: "按月份翻文章", href: "/blog/archive", label: "归档" },

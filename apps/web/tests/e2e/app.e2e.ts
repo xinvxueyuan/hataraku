@@ -979,6 +979,38 @@ test("pages that set a canonical still advertise the site feeds", async () => {
   expect(results).toEqual(pages.map(({ path }) => ({ missing: [], path })));
 });
 
+test("the home page uses the origin as its canonical and one description", async () => {
+  const html = await fetchHtml("/");
+
+  const canonical =
+    /<link rel="canonical" href="(?<value>[^"]+)"\s*\/?>/u.exec(html)?.groups
+      ?.value ?? "";
+
+  const ogUrl =
+    /<meta property="og:url" content="(?<value>[^"]+)"\s*\/?>/u.exec(html)
+      ?.groups?.value ?? "";
+
+  const description =
+    /<meta name="description" content="(?<value>[^"]+)"\s*\/?>/u.exec(html)
+      ?.groups?.value ?? "";
+
+  const ogDescription =
+    /<meta property="og:description" content="(?<value>[^"]+)"\s*\/?>/u.exec(
+      html
+    )?.groups?.value ?? "";
+
+  const twitterDescription =
+    /<meta name="twitter:description" content="(?<value>[^"]+)"\s*\/?>/u.exec(
+      html
+    )?.groups?.value ?? "";
+
+  expect(canonical).toBe(e2eBaseURL);
+  expect(ogUrl).toBe(canonical);
+  expect(description).not.toBe("");
+  expect(ogDescription).toBe(description);
+  expect(twitterDescription).toBe(description);
+});
+
 test("OpenSearch suggestions return matching titles", async () => {
   const { client } = await signUp();
   const token = `suggest${Date.now()}`;

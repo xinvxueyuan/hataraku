@@ -62,3 +62,37 @@ export const pageMetadata = async ({
 
   return metadata;
 };
+
+/**
+ * Home metadata: the site identity is the page identity, so the layout's title stays in place and
+ * canonical, Open Graph and Twitter values share one description. Next resolves the root canonical
+ * and `og:url` to the bare origin, and the sitemap's homepage entry matches that shape.
+ */
+export const homeMetadata = async (): Promise<Metadata> => {
+  const [origin, site] = await Promise.all([siteOrigin(), loadSiteIdentity()]);
+
+  const image = socialCardUrl(origin, {
+    description: site.description,
+    title: site.title,
+  });
+
+  return {
+    alternates: { canonical: "/", types: SITE_FEED_TYPES },
+    description: site.description,
+    openGraph: {
+      description: site.description,
+      images: [{ alt: site.title, height: 630, url: image, width: 1200 }],
+      locale: SITE_OG_LOCALE,
+      siteName: site.title,
+      title: site.title,
+      type: "website",
+      url: "/",
+    },
+    twitter: {
+      card: "summary_large_image",
+      description: site.description,
+      images: [image],
+      title: site.title,
+    },
+  };
+};
