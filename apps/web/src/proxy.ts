@@ -29,7 +29,7 @@ export const proxy = (request: NextRequest) => {
     const lastSegment = pathname.slice(0, -1).split("/").at(-1) ?? "";
 
     if (!lastSegment.includes(".")) {
-      const url = request.nextUrl.clone();
+      const url = new URL(request.url);
 
       url.pathname = pathname.replace(/\/+$/u, "");
 

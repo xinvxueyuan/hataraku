@@ -455,7 +455,10 @@ test("public API HEAD and trailing slash requests carry CORS", async () => {
   standalone.port = String(Number(standalone.port) + 1);
 
   await Promise.all(
-    [webOrigin, standalone.origin].map(async (origin) => {
+    [
+      { origin: webOrigin, spec: "/api/openapi.json/" },
+      { origin: standalone.origin, spec: "/api/spec.json/" },
+    ].map(async ({ origin, spec }) => {
       const head = await fetch(`${origin}/api/posts?page=1&pageSize=1`, {
         headers: { origin: "https://example.com" },
         method: "HEAD",
@@ -465,18 +468,16 @@ test("public API HEAD and trailing slash requests carry CORS", async () => {
       expect(head.headers.get("access-control-allow-origin")).toBe("*");
 
       const reads = await Promise.all(
-        ["/api/posts/?page=1&pageSize=1", "/api/openapi.json/"].map(
-          async (path) => {
-            const response = await fetch(`${origin}${path}`, {
-              headers: { origin: "https://example.com" },
-              redirect: "manual",
-            });
+        ["/api/posts/?page=1&pageSize=1", spec].map(async (path) => {
+          const response = await fetch(`${origin}${path}`, {
+            headers: { origin: "https://example.com" },
+            redirect: "manual",
+          });
 
-            await response.arrayBuffer();
+          await response.arrayBuffer();
 
-            return response;
-          }
-        )
+          return response;
+        })
       );
 
       for (const response of reads) {
@@ -526,13 +527,15 @@ test("the post tag filter accepts scalar and repeated values", async () => {
         z.object({
           get: z
             .object({
-              parameters: z.array(
-                z.object({
-                  name: z.string(),
-                  schema: z.object({ type: z.string() }),
-                  style: z.string().optional(),
-                })
-              ),
+              parameters: z
+                .array(
+                  z.object({
+                    name: z.string(),
+                    schema: z.object({ type: z.string() }),
+                    style: z.string().optional(),
+                  })
+                )
+                .optional(),
             })
             .optional(),
         })
@@ -540,7 +543,7 @@ test("the post tag filter accepts scalar and repeated values", async () => {
     })
     .parse(await documentResponse.json());
 
-  const parameter = document.paths["/posts"]?.get?.parameters.find(
+  const parameter = document.paths["/posts"]?.get?.parameters?.find(
     (item) => item.name === "tagSlugs"
   );
 
