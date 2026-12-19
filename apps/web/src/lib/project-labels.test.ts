@@ -6,6 +6,8 @@ describe(projectStatusLabel, () => {
   it("translates known statuses and preserves unknown ones", () => {
     expect(projectStatusLabel("active")).toBe("进行中");
     expect(projectStatusLabel("archived")).toBe("已归档");
+    expect(projectStatusLabel("planned")).toBe("计划中");
+    expect(projectStatusLabel("wip")).toBe("筹备中");
     expect(projectStatusLabel("maintenance")).toBe("maintenance");
   });
 });

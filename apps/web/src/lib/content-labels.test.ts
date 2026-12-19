@@ -11,10 +11,27 @@ import {
 
 describe(microTypeLabel, () => {
   it("translates every editor type and preserves unknown values", () => {
-    expect(microTypeLabel("text")).toBe("文本");
-    expect(microTypeLabel("link")).toBe("链接");
-    expect(microTypeLabel("music")).toBe("音乐");
-    expect(microTypeLabel("future-type")).toBe("future-type");
+    expect(
+      [
+        "text",
+        "code",
+        "image",
+        "dialogue",
+        "link",
+        "music",
+        "note",
+        "future-type",
+      ].map((type) => microTypeLabel(type))
+    ).toStrictEqual([
+      "文本",
+      "代码",
+      "图片",
+      "对话",
+      "链接",
+      "音乐",
+      "随记",
+      "future-type",
+    ]);
   });
 });
 
