@@ -1620,11 +1620,14 @@ test("a late font load does not reflow search results", async ({
   browser,
   screen,
 }) => {
+  const fontPattern =
+    /\/_next\/static\/media\/geist-latin-wght-normal\.[^/]+\.woff2$/u;
+
   const fontGate = Promise.withResolvers<boolean>();
   const fontRequested = Promise.withResolvers<boolean>();
 
   await browser.setViewport({ height: 844, width: 390 });
-  await browser.route(/\/_next\/static\/media\/.*\.woff2$/u, async (route) => {
+  await browser.route(fontPattern, async (route) => {
     fontRequested.resolve(true);
     await fontGate.promise;
     await route.continue();
@@ -1636,46 +1639,62 @@ test("a late font load does not reflow search results", async ({
   await expect(
     screen.getByRole("link", { name: "API 使用指南" })
   ).toBeVisible();
-  await fontRequested.promise;
+
+  const requested = await Promise.race([
+    fontRequested.promise,
+    sleep(5000).then(() => null),
+  ]);
+
+  if (requested === null) {
+    throw new Error("The search page did not request the Geist font.");
+  }
+
   await sleep(150);
 
   const measure = async () =>
     await browser.evaluate(() => {
       const list = document.querySelector('[data-slot="search-docs"]');
       const link = list?.querySelector("a");
-      const listBox = list?.getBoundingClientRect();
-      const linkBox = link?.getBoundingClientRect();
+
+      if (list === null || link === null || link === undefined) {
+        throw new Error("The search docs result is missing.");
+      }
+
+      const listBox = list.getBoundingClientRect();
+      const linkBox = link.getBoundingClientRect();
 
       return {
-        link: linkBox
-          ? {
-              height: linkBox.height,
-              width: linkBox.width,
-              x: linkBox.x,
-              y: linkBox.y,
-            }
-          : null,
-        list: listBox
-          ? {
-              height: listBox.height,
-              width: listBox.width,
-              x: listBox.x,
-              y: listBox.y,
-            }
-          : null,
+        link: {
+          height: linkBox.height,
+          width: linkBox.width,
+          x: linkBox.x,
+          y: linkBox.y,
+        },
+        list: {
+          height: listBox.height,
+          width: listBox.width,
+          x: listBox.x,
+          y: listBox.y,
+        },
       };
     });
 
   const before = await measure();
-
-  const fontResponse = browser.waitForResponse(
-    /\/_next\/static\/media\/.*\.woff2$/u,
-    { timeout: 5000 }
-  );
+  const fontResponse = browser.waitForResponse(fontPattern, { timeout: 5000 });
 
   fontGate.resolve(true);
-  await fontResponse;
-  await sleep(100);
+  const response = await fontResponse;
+
+  expect(response.status).toBe(200);
+
+  const fontReady = await browser.evaluate(async () => {
+    await document.fonts.load('16px "Geist Variable"', "API");
+    await document.fonts.ready;
+
+    return document.fonts.check('16px "Geist Variable"', "API");
+  });
+
+  expect(fontReady).toBe(true);
 
   expect(await measure()).toEqual(before);
 });
