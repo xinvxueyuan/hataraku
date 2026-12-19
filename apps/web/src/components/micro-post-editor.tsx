@@ -20,6 +20,7 @@ import {
 import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import { ImageUploader } from "#src/components/image-uploader.tsx";
 import { api } from "#src/lib/api.ts";
+import { microTypeLabel } from "#src/lib/content-labels.ts";
 
 const POST_TYPES = [
   "text",
@@ -188,7 +189,7 @@ export const MicroPostEditor = ({
           >
             {POST_TYPES.map((option) => (
               <option key={option} value={option}>
-                {option}
+                {microTypeLabel(option)}
               </option>
             ))}
           </select>

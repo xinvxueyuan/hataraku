@@ -18,6 +18,7 @@ import {
 } from "#src/components/admin-form-parts.tsx";
 import { rowLinkClass, statusPillClass } from "#src/components/admin-styles.ts";
 import { api } from "#src/lib/api.ts";
+import { microTypeLabel } from "#src/lib/content-labels.ts";
 
 type MicroListInput = NonNullable<
   Parameters<typeof api.content.micro.adminList.queryKey>[0]
@@ -92,7 +93,8 @@ export const MicroPostList = ({
                 {excerpt(post.content)}
               </Link>
               <span className="text-muted-foreground truncate text-xs">
-                {post.type} · /notes/{post.slug} · {formatDay(post.publishedAt)}
+                {microTypeLabel(post.type)} · /notes/{post.slug} ·{" "}
+                {formatDay(post.publishedAt)}
               </span>
             </div>
 

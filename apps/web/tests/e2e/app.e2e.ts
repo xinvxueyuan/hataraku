@@ -3158,6 +3158,42 @@ test("a project opens its detail page with its body", async ({
   await expect(screen.getByText("分享这个项目")).toBeVisible();
 });
 
+test("admin views localize micro types and project statuses", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const stamp = Date.now();
+  const content = `代码微言 ${stamp}`;
+  const slug = `planned-e2e-${stamp}`;
+
+  await client.content.micro.create({
+    content,
+    published: true,
+    type: "code",
+  });
+  await client.content.projects.create({
+    bodyMd: "计划中的项目正文。",
+    description: "计划项目摘要",
+    published: true,
+    slug,
+    status: "planned",
+    title: `计划项目 ${stamp}`,
+  });
+
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/admin/micro");
+  await expect(screen.getByText(/代码 · \/notes\//u)).toBeVisible();
+
+  await visit(browser, "/settings/admin/projects");
+  await expect(
+    screen.getByText(new RegExp(`计划中 · 排序 \\d+ · /projects/${slug}`, "u"))
+  ).toBeVisible();
+
+  await visit(browser, `/projects/${slug}`);
+  await expect(screen.getByText("计划中")).toBeVisible();
+});
+
 test("an article lets a reader copy its link", async ({ browser, screen }) => {
   const { client } = await signUp();
 

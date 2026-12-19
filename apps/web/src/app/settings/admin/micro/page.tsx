@@ -13,6 +13,7 @@ import {
 import { AdminListToolbar } from "#src/components/admin-list-toolbar.tsx";
 import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
 import { MicroPostList } from "#src/components/micro-post-list.tsx";
+import { microTypeLabel } from "#src/lib/content-labels.ts";
 import { isForbidden, requireSession } from "#src/server/admin.ts";
 import { getQueryClient, serverApi, serverCall } from "#src/server/query.ts";
 
@@ -87,7 +88,10 @@ const AdminMicroPage = async ({
           {
             label: "类型",
             name: "type",
-            options: TYPES.map((option) => ({ label: option, value: option })),
+            options: TYPES.map((option) => ({
+              label: microTypeLabel(option),
+              value: option,
+            })),
           },
           {
             label: "状态",
