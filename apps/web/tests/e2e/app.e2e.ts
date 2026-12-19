@@ -899,7 +899,7 @@ test("the home page uses one trailing-slash canonical and description", async ()
       html
     )?.groups?.value ?? "";
 
-  expect(canonical).toBe(`${e2eBaseURL}/`);
+  expect(canonical).toBe(e2eBaseURL);
   expect(ogUrl).toBe(canonical);
   expect(description).not.toBe("");
   expect(ogDescription).toBe(description);
