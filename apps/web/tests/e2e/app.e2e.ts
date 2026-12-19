@@ -3430,7 +3430,7 @@ test("taxonomy links percent-encode slugs with reserved and non-ASCII characters
   const created = await client.posts.create({
     categoryName: "安全分类",
     categorySlug,
-    publishedAt: "2030-01-01",
+    publishedAt: "2026-01-01",
     status: "published",
     tagSlugs: [tagSlug],
     title,
@@ -3463,6 +3463,10 @@ test("taxonomy links percent-encode slugs with reserved and non-ASCII characters
   expect(index).toContain(`${e2eBaseURL}${categoryHref}`);
   expect(index).toContain(`${e2eBaseURL}${tagHref}`);
 
+  const llms = await fetchHtml("/llms.txt");
+  expect(llms).toContain(`${e2eBaseURL}${categoryHref}`);
+  expect(llms).toContain(`${e2eBaseURL}${tagHref}`);
+
   const tagPage = await fetchHtml(tagHref);
   expect(tagPage).toContain(`${e2eBaseURL}${tagHref}#collection`);
 
@@ -3471,6 +3475,50 @@ test("taxonomy links percent-encode slugs with reserved and non-ASCII characters
     `c#${stamp}`
   );
   await expect(screen.getByRole("link", { name: title })).toBeVisible();
+});
+
+test("a taxonomy page links to its second page with the encoded slug", async () => {
+  const { client } = await signUp();
+  const stamp = String(Date.now());
+  const tagSlug = `分页#${stamp}`;
+
+  /* oxlint-disable no-await-in-loop -- sequential creates keep the fixture simple */
+  for (let index = 0; index < 21; index += 1) {
+    await client.posts.create({
+      publishedAt: `2020-01-${String(index + 1).padStart(2, "0")}`,
+      status: "published",
+      tagSlugs: [tagSlug],
+      title: `分页标签 ${stamp} ${index}`,
+    });
+  }
+  /* oxlint-enable no-await-in-loop */
+
+  const tagHref = `/blog/taxonomy/tag/${encodeURIComponent(tagSlug)}`;
+  const firstPage = await fetchHtml(tagHref);
+
+  expect(firstPage).toContain(`href="${tagHref}?page=2"`);
+});
+
+test("a taxonomy slug containing a literal percent escape stays reachable", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const stamp = String(Date.now());
+  const tagSlug = `pct%20${stamp}`;
+
+  await client.posts.create({
+    categoryName: "百分号分类",
+    publishedAt: "2026-02-01",
+    status: "published",
+    tagSlugs: [tagSlug],
+    title: `百分号标签 ${stamp}`,
+  });
+
+  await visit(browser, `/blog/taxonomy/tag/${encodeURIComponent(tagSlug)}`);
+  await expect(screen.getByRole("heading", { level: 1 })).toContainText(
+    `pct%20${stamp}`
+  );
 });
 
 test("a project opens its detail page with its body", async ({
