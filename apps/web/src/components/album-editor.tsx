@@ -19,6 +19,7 @@ import {
   optionalText,
   splitTags,
   useUnsavedChanges,
+  useUnloadGuard,
 } from "#src/components/admin-form-parts.tsx";
 import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import { ImageUploader } from "#src/components/image-uploader.tsx";
@@ -158,11 +159,15 @@ const PhotoCard = ({
     })
   );
 
-  const unsaved = useUnsavedChanges(
-    JSON.stringify({ description, takenAt, title }),
-    update.isPending,
-    update.isSuccess
-  );
+  // A background refresh can rewrite fields this card never touched, and the effect above adopts
+  // them. Comparing the normalized draft with the stored row, rather than a frozen save baseline,
+  // keeps those refreshes from reading as edits.
+  const unsaved =
+    optionalText(title) !== optionalText(photo.title ?? "") ||
+    optionalText(description) !== optionalText(photo.description ?? "") ||
+    takenAt !== toDateInput(photo.takenAt);
+
+  useUnloadGuard(unsaved);
 
   const save = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();

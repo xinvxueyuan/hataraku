@@ -3646,7 +3646,8 @@ test("reordering album photos preserves unsaved edits", async ({
     title: "第一张",
     width: 192,
   });
-  await client.media.albums.photos.create({
+
+  const second = await client.media.albums.photos.create({
     albumId: album.id,
     height: 512,
     imageKey: "/icons/icon-512.png",
@@ -3660,26 +3661,46 @@ test("reordering album photos preserves unsaved edits", async ({
 
   const managerSelector = '[data-slot="album-photo-manager"]';
   const edited = "尚未保存的新标题";
+  const external = "另一窗口改过的标题";
 
   await browser
     .locator(`${managerSelector} li:nth-child(1) input[id$="-title"]`)
     .fill(edited);
+
+  await client.media.albums.photos.update({
+    id: second.id,
+    title: external,
+  });
+
   await browser
     .locator(`${managerSelector} li:nth-child(1) button[aria-label="下移照片"]`)
     .tap();
 
   /* oxlint-disable no-await-in-loop -- poll router.refresh until the reorder commits */
   let value = "";
+  let synced = "";
 
-  for (let attempt = 0; attempt < 30 && value !== edited; attempt += 1) {
+  for (
+    let attempt = 0;
+    attempt < 30 && (value !== edited || synced !== external);
+    attempt += 1
+  ) {
     await sleep(100);
     value = await browser
       .locator(`${managerSelector} li:nth-child(2) input[id$="-title"]`)
       .inputValue();
+    synced = await browser
+      .locator(`${managerSelector} li:nth-child(1) input[id$="-title"]`)
+      .inputValue();
   }
   /* oxlint-enable no-await-in-loop */
 
-  expect(value).toBe(edited);
+  expect({ synced, value }).toEqual({ synced: external, value: edited });
+  await expect(
+    browser
+      .locator(`${managerSelector} output`)
+      .filter({ hasText: "有未保存的更改" })
+  ).toHaveCount(1);
 });
 
 test("an unusable password reset link explains the next step", async ({
