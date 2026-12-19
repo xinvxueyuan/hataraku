@@ -19,6 +19,7 @@ import {
   siteOrigin,
 } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { TitleTransition } from "#src/components/title-transition.tsx";
 import { readPage, readQuery } from "#src/lib/search-params.ts";
 import type { SearchParam } from "#src/lib/search-params.ts";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
@@ -234,7 +235,9 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
                         className={`${baFocusRing} hover:text-ring rounded-sm`}
                         href={`/diary/${entry.slug}`}
                       >
-                        {entry.title}
+                        <TitleTransition name={`diary-title-${entry.id}`}>
+                          <span>{entry.title}</span>
+                        </TitleTransition>
                       </Link>
                     </h2>
                   )}

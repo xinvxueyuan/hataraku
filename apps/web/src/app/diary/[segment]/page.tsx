@@ -23,6 +23,7 @@ import {
   siteOrigin,
 } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { TitleTransition } from "#src/components/title-transition.tsx";
 import { socialCardUrl } from "#src/lib/social-card.ts";
 import { articleSchema, breadcrumbSchema } from "#src/lib/structured-data.ts";
 import type { JsonLdDocument } from "#src/lib/structured-data.ts";
@@ -166,7 +167,9 @@ const DiaryEntryPage = async ({ params }: PageProps) => {
             )}
           </div>
           <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight wrap-anywhere">
-            {title}
+            <TitleTransition name={`diary-title-${entry.id}`}>
+              <span>{title}</span>
+            </TitleTransition>
           </h1>
           {entry.tags.length === 0 ? null : (
             <ul className="flex flex-wrap gap-1">

@@ -3578,6 +3578,43 @@ test("docs, projects and albums share their titles with their detail headings", 
   /* oxlint-enable no-await-in-loop */
 });
 
+test("a diary entry shares its title with the diary list", async ({
+  browser,
+}) => {
+  const { client } = await signUp();
+  const title = `转场日记 ${Date.now()}`;
+
+  const entry = await client.media.diary.create({
+    content: "这条日记用来验证标题转场。",
+    date: "2030-01-01",
+    published: true,
+    title,
+  });
+
+  await visit(browser, "/diary");
+
+  const listName = await browser.evaluate((wantedTitle) => {
+    const link = [...document.querySelectorAll("a")].find(
+      (anchor) =>
+        anchor.textContent?.trim() === wantedTitle &&
+        anchor.querySelector("[vt-name]") !== null
+    );
+
+    return link?.querySelector("[vt-name]")?.getAttribute("vt-name") ?? null;
+  }, title);
+
+  await visit(browser, `/diary/${entry.slug}`);
+
+  const detailName = await browser.evaluate(() => {
+    const heading = document.querySelector("h1");
+
+    return heading?.querySelector("[vt-name]")?.getAttribute("vt-name") ?? null;
+  });
+
+  expect(listName).toBe(`diary-title-${entry.id}`);
+  expect(detailName).toBe(listName);
+});
+
 test("an article shows a breadcrumb trail back to the writing index", async ({
   browser,
 }) => {
