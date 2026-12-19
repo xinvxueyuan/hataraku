@@ -51,5 +51,5 @@ export const proxy = (request: NextRequest) => {
 
 export const config = {
   matcher:
-    "/((?!api|rpc|turnstile|_next|icons|favicon\\.ico|icon\\.svg|apple-icon\\.png|manifest\\.webmanifest|sitemap\\.xml|robots\\.txt|rss\\.xml|atom\\.xml|feed\\.json|llms\\.txt|llms-full\\.txt|opensearch|\\.well-known/).*)",
+    "/((?!api(?:/|$)|rpc|turnstile|_next|icons|favicon\\.ico|icon\\.svg|apple-icon\\.png|manifest\\.webmanifest|sitemap\\.xml|robots\\.txt|rss\\.xml|atom\\.xml|feed\\.json|llms\\.txt|llms-full\\.txt|opensearch|\\.well-known/).*)",
 };
