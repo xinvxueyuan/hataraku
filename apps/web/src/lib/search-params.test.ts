@@ -21,6 +21,8 @@ describe(readPage, () => {
     expect(readPage("3")).toBe(3);
     expect(readPage("0")).toBe(1);
     expect(readPage("abc")).toBe(1);
+    expect(readPage("9007199254740992")).toBe(1);
+    expect(readPage("1e21")).toBe(1);
   });
 
   it("reads the first page from a repeated key", () => {

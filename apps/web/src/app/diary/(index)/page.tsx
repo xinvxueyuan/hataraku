@@ -135,6 +135,8 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
         }
       : null;
 
+  const outOfRange = entries.total > 0 && page > 1;
+
   return (
     <div data-slot="diary-page">
       {graph === null ? null : <JsonLd data={graph} />}
@@ -171,7 +173,20 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
 
         {entries.items.length === 0 ? (
           <p className="text-muted-foreground ba-card max-w-2xl p-6 leading-relaxed">
-            {filterTag === "" ? (
+            {outOfRange ? (
+              <>
+                这一页没有日记了。{" "}
+                {/* eslint-disable-next-line next/no-html-link-for-pages -- a filtered query URL is not a typed route */}
+                <a
+                  className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+                  href={hrefFor(1)}
+                >
+                  回到第一页
+                </a>
+                。
+              </>
+            ) : null}
+            {!outOfRange && filterTag === "" ? (
               <>
                 还没有日记。生活里值得记下的一天，之后会出现在这里——先去{" "}
                 <Link
@@ -182,7 +197,8 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
                 </Link>{" "}
                 看看最近的碎片。
               </>
-            ) : (
+            ) : null}
+            {!outOfRange && filterTag !== "" ? (
               <>
                 标签「{filterTag}」下还没有日记。{" "}
                 <Link
@@ -193,7 +209,7 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
                 </Link>
                 。
               </>
-            )}
+            ) : null}
           </p>
         ) : (
           <ol className="flex flex-col gap-3" data-slot="diary-list">

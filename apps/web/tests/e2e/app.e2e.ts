@@ -1200,6 +1200,54 @@ test("an out-of-range blog page hides the pager", async ({
   }
 });
 
+test("an out-of-range blog page links back to the first page", async ({
+  browser,
+  screen,
+}) => {
+  const { client } = await signUp();
+  const stamp = Date.now();
+
+  const post = await client.posts.create({
+    bodyMd: "分页恢复测试文章。",
+    publishedAt: "2099-01-01",
+    status: "published",
+    title: `分页恢复 ${stamp}`,
+  });
+
+  try {
+    await visit(browser, "/blog?page=999");
+
+    const reset = screen.getByRole("link", { name: "回到第一页" });
+
+    await expect(reset).toBeVisible();
+    expect(await reset.getAttribute("href")).toBe("/blog");
+  } finally {
+    await client.posts.remove({ id: post.id });
+  }
+});
+
+test("unsafe page numbers fall back to the first page", async () => {
+  const paths = [
+    "/blog?page=9007199254740992",
+    "/blog?page=1e21",
+    "/diary?page=9007199254740992",
+    "/search?q=react&page=9007199254740992",
+  ];
+
+  const responses = await Promise.all(
+    paths.map(async (path) => {
+      const response = await fetch(`${e2eBaseURL}${path}`);
+
+      return { html: await response.text(), path, status: response.status };
+    })
+  );
+
+  for (const { html, path, status } of responses) {
+    expect({ path, status }).toEqual({ path, status: 200 });
+    expect(html).not.toContain("这一页出错了");
+  }
+});
+
 test("a new user signs up and manages todos that persist across reloads", async ({
   browser,
   screen,
@@ -3045,6 +3093,46 @@ test("the taxonomy index publishes a collection schema for its categories and ta
     `${e2eBaseURL}/blog/taxonomy/category/${categorySlug}`
   );
   expect(html).toContain(`${e2eBaseURL}/blog/taxonomy/tag/${tagSlug}`);
+});
+
+test("the sitemap percent-encodes non-ASCII taxonomy slugs", async () => {
+  const { client } = await signUp();
+  const stamp = String(Date.now());
+  const categorySlug = `安全分类-${stamp}`;
+  const tagSlug = `ai安全-${stamp}`;
+
+  await client.posts.create({
+    categoryName: "安全分类",
+    categorySlug,
+    publishedAt: "2026-01-01",
+    status: "published",
+    tagSlugs: [tagSlug],
+    title: `非 ASCII 分类测试 ${stamp}`,
+  });
+
+  const sitemap = await fetchHtml("/sitemap.xml");
+
+  const cases = [
+    { kind: "category", slug: categorySlug },
+    { kind: "tag", slug: tagSlug },
+  ].map(({ kind, slug }) => {
+    const encoded = encodeURIComponent(slug);
+    const url = `${e2eBaseURL}/blog/taxonomy/${kind}/${encoded}`;
+
+    return {
+      page: fetchHtml(`/blog/taxonomy/${kind}/${encoded}`),
+      rawUrl: `${e2eBaseURL}/blog/taxonomy/${kind}/${slug}`,
+      url,
+    };
+  });
+
+  const pages = await Promise.all(cases.map(async (item) => await item.page));
+
+  for (const [index, item] of cases.entries()) {
+    expect(sitemap).toContain(`<loc>${item.url}</loc>`);
+    expect(sitemap).not.toContain(`<loc>${item.rawUrl}</loc>`);
+    expect(pages[index]).toContain(`rel="canonical" href="${item.url}"`);
+  }
 });
 
 test("a project opens its detail page with its body", async ({
