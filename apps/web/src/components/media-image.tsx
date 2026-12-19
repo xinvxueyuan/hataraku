@@ -19,7 +19,7 @@ interface MediaImageProps {
   /** Stretch to a `relative` parent's box. */
   fill?: boolean;
   height?: number | null;
-  /** Responsive width hint for the `fill` branch; pass the real rendered width from the caller. */
+  /** Responsive width hint; pass the real rendered width from the caller. */
   sizes?: string;
   /** The image is likely the largest thing above the fold; let the document preload it. */
   preload?: boolean;
@@ -62,6 +62,7 @@ export const MediaImage = ({
         fetchPriority={preload ? "high" : undefined}
         height={height}
         preload={preload}
+        sizes={sizes}
         src={url}
         unoptimized={!optimized}
         width={width}
