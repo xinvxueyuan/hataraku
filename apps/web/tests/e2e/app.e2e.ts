@@ -11,12 +11,6 @@ import { createTodo, password, signUp, uniqueEmail } from "../support/api.ts";
 import { e2eBaseURL } from "../support/server.ts";
 import { freshTotp } from "../support/totp.ts";
 
-declare global {
-  interface Window {
-    __layoutShift?: number;
-  }
-}
-
 const visit = async (browser: Browser, path: string) => {
   await browser.goto(path, { waitUntil: "networkidle" });
 };
@@ -1626,39 +1620,64 @@ test("a late font load does not reflow search results", async ({
   browser,
   screen,
 }) => {
-  await browser.setViewport({ height: 844, width: 390 });
-  await browser.addInitScript(() => {
-    window.__layoutShift = 0;
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) {
-        if (
-          "hadRecentInput" in entry &&
-          entry.hadRecentInput === false &&
-          "value" in entry
-        ) {
-          const value = Number(entry.value);
+  const fontGate = Promise.withResolvers<boolean>();
+  const fontRequested = Promise.withResolvers<boolean>();
 
-          if (Number.isFinite(value)) {
-            window.__layoutShift = (window.__layoutShift ?? 0) + value;
-          }
-        }
-      }
-    }).observe({ buffered: true, type: "layout-shift" });
-  });
+  await browser.setViewport({ height: 844, width: 390 });
   await browser.route(/\/_next\/static\/media\/.*\.woff2$/u, async (route) => {
-    await sleep(500);
+    fontRequested.resolve(true);
+    await fontGate.promise;
     await route.continue();
   });
 
-  await visit(browser, `/search?q=${encodeURIComponent("API 指南")}`);
+  await browser.goto(`/search?q=${encodeURIComponent("API 指南")}`, {
+    waitUntil: "domcontentloaded",
+  });
   await expect(
     screen.getByRole("link", { name: "API 使用指南" })
   ).toBeVisible();
+  await fontRequested.promise;
+  await sleep(150);
+
+  const measure = async () =>
+    await browser.evaluate(() => {
+      const list = document.querySelector('[data-slot="search-docs"]');
+      const link = list?.querySelector("a");
+      const listBox = list?.getBoundingClientRect();
+      const linkBox = link?.getBoundingClientRect();
+
+      return {
+        link: linkBox
+          ? {
+              height: linkBox.height,
+              width: linkBox.width,
+              x: linkBox.x,
+              y: linkBox.y,
+            }
+          : null,
+        list: listBox
+          ? {
+              height: listBox.height,
+              width: listBox.width,
+              x: listBox.x,
+              y: listBox.y,
+            }
+          : null,
+      };
+    });
+
+  const before = await measure();
+
+  const fontResponse = browser.waitForResponse(
+    /\/_next\/static\/media\/.*\.woff2$/u,
+    { timeout: 5000 }
+  );
+
+  fontGate.resolve(true);
+  await fontResponse;
   await sleep(100);
 
-  const layoutShift = await browser.evaluate(() => window.__layoutShift ?? 0);
-
-  expect(layoutShift).toBeLessThan(0.01);
+  expect(await measure()).toEqual(before);
 });
 
 test("search includes the repository docs", async ({ browser, screen }) => {
