@@ -141,7 +141,7 @@ export const TurnstileWidget = ({
         src={TURNSTILE_SCRIPT_SRC}
         strategy="afterInteractive"
       />
-      <div ref={containerRef} />
+      <div className="min-h-18 w-full" ref={containerRef} />
     </>
   );
 };
