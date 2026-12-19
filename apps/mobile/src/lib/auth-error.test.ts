@@ -36,4 +36,19 @@ describe(readableAuthFailure, () => {
     );
     expect(readableAuthFailure({})).toBe("操作失败，请稍后再试。");
   });
+
+  it("explains two-factor verification failures in Chinese", () => {
+    expect(readableAuthFailure({ code: "INVALID_CODE" })).toBe(
+      "验证码不正确，请重新输入。"
+    );
+    expect(readableAuthFailure({ message: "Invalid backup code" })).toBe(
+      "验证码不正确，请重新输入。"
+    );
+    expect(
+      readableAuthFailure({ code: "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE" })
+    ).toBe("验证码尝试次数过多，请重新获取验证码。");
+    expect(readableAuthFailure({ code: "ACCOUNT_TEMPORARILY_LOCKED" })).toBe(
+      "尝试次数过多，请稍后再试。"
+    );
+  });
 });

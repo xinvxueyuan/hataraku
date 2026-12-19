@@ -63,7 +63,7 @@ export const PortalHero = ({
         )}
       </View>
 
-      <View className="border-border bg-card flex-row items-center gap-2 rounded-2xl border p-2">
+      <View className="border-input bg-card flex-row items-center gap-2 rounded-2xl border p-2">
         <Input
           accessibilityLabel="搜索关键词"
           autoCapitalize="none"
