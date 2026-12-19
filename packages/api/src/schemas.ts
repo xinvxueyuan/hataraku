@@ -28,6 +28,18 @@ const queryBoolean = z.preprocess((value) => {
   return value;
 }, z.boolean());
 
+/** Query-string arrays that also accept one scalar value. */
+const queryList = <Schema extends z.ZodType>(schema: Schema) =>
+  z.preprocess((value: string | string[] | undefined): string[] | undefined => {
+    let normalized: string[] | undefined;
+
+    if (value !== undefined) {
+      normalized = Array.isArray(value) ? value : [value];
+    }
+
+    return normalized;
+  }, schema);
+
 /** Shared page/pageSize fields. `pageSize` is capped so no caller can pull a whole table. */
 const paginationFields = {
   page: z.coerce.number().int().min(1).default(1),
@@ -129,7 +141,7 @@ export const listPostsInput = z.object({
   direction: sortDirectionSchema.optional(),
   featuredOnly: queryBoolean.optional(),
   orderBy: postOrderFieldSchema.optional(),
-  tagSlugs: z.array(z.string().min(1)).min(1).optional(),
+  tagSlugs: queryList(z.array(z.string().min(1)).min(1).optional()),
   ...paginationFields,
 });
 

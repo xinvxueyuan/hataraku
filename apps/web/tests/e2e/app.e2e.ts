@@ -448,6 +448,111 @@ test("the standalone API mirrors the public CORS contract", async () => {
   expect(writePreflight.headers.get("access-control-allow-origin")).toBeNull();
 });
 
+test("public API HEAD and trailing slash requests carry CORS", async () => {
+  const webOrigin = e2eBaseURL;
+  const standalone = new URL(e2eBaseURL);
+
+  standalone.port = String(Number(standalone.port) + 1);
+
+  await Promise.all(
+    [
+      { origin: webOrigin, spec: "/api/openapi.json/" },
+      { origin: standalone.origin, spec: "/api/spec.json/" },
+    ].map(async ({ origin, spec }) => {
+      const head = await fetch(`${origin}/api/posts?page=1&pageSize=1`, {
+        headers: { origin: "https://example.com" },
+        method: "HEAD",
+      });
+
+      expect(head.status).toBe(200);
+      expect(head.headers.get("access-control-allow-origin")).toBe("*");
+
+      const reads = await Promise.all(
+        ["/api/posts/?page=1&pageSize=1", spec].map(async (path) => {
+          const response = await fetch(`${origin}${path}`, {
+            headers: { origin: "https://example.com" },
+            redirect: "manual",
+          });
+
+          await response.arrayBuffer();
+
+          return response;
+        })
+      );
+
+      for (const response of reads) {
+        expect(response.status).toBe(200);
+        expect(response.headers.get("access-control-allow-origin")).toBe("*");
+      }
+
+      const preflight = await fetch(`${origin}/api/posts/`, {
+        headers: {
+          "access-control-request-method": "GET",
+          origin: "https://example.com",
+        },
+        method: "OPTIONS",
+      });
+
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers.get("access-control-allow-origin")).toBe("*");
+    })
+  );
+});
+
+test("non-API pages keep the default trailing slash redirect", async () => {
+  const response = await fetch(`${e2eBaseURL}/about/`, {
+    redirect: "manual",
+  });
+
+  expect(response.status).toBe(308);
+  expect(response.headers.get("location")).toMatch(/\/about$/u);
+});
+
+test("the post tag filter accepts scalar and repeated values", async () => {
+  const [single, repeated, documentResponse] = await Promise.all([
+    fetch(`${e2eBaseURL}/api/posts?page=1&pageSize=3&tagSlugs=git`),
+    fetch(
+      `${e2eBaseURL}/api/posts?page=1&pageSize=3&tagSlugs=git&tagSlugs=windows`
+    ),
+    fetch(`${e2eBaseURL}/api/openapi.json`),
+  ]);
+
+  expect(single.status).toBe(200);
+  expect(repeated.status).toBe(200);
+
+  const document = z
+    .object({
+      paths: z.record(
+        z.string(),
+        z.object({
+          get: z
+            .object({
+              parameters: z
+                .array(
+                  z.object({
+                    explode: z.boolean().optional(),
+                    name: z.string(),
+                    schema: z.object({ type: z.string() }),
+                    style: z.string().optional(),
+                  })
+                )
+                .optional(),
+            })
+            .optional(),
+        })
+      ),
+    })
+    .parse(await documentResponse.json());
+
+  const parameter = document.paths["/posts"]?.get?.parameters?.find(
+    (item) => item.name === "tagSlugs"
+  );
+
+  expect(parameter?.style).toBe("form");
+  expect(parameter?.explode).toBe(true);
+  expect(parameter?.schema.type).toBe("array");
+});
+
 test("non-public API and RPC responses are not cacheable", async () => {
   const api = await fetch(`${e2eBaseURL}/api/does-not-exist`);
   const rpc = await fetch(`${e2eBaseURL}/rpc/does-not-exist`);
