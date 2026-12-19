@@ -1,6 +1,6 @@
 # Dependency patches
 
-## `@orpc/client@1.15.7`
+## `@orpc/client@1.17.4`
 
 Hermes (Expo SDK 58) rejects the rest-destructuring default in `createORPCClient`:
 
