@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SubmitEvent } from "react";
 
 import { Button } from "@hataraku/ui/components/button";
@@ -116,6 +116,31 @@ const PhotoCard = ({
   const [title, setTitle] = useState(photo.title ?? "");
   const [description, setDescription] = useState(photo.description ?? "");
   const [takenAt, setTakenAt] = useState(toDateInput(photo.takenAt));
+
+  const previousServer = useRef({
+    description: photo.description ?? "",
+    takenAt: toDateInput(photo.takenAt),
+    title: photo.title ?? "",
+  });
+
+  useEffect(() => {
+    const previous = previousServer.current;
+
+    const next = {
+      description: photo.description ?? "",
+      takenAt: toDateInput(photo.takenAt),
+      title: photo.title ?? "",
+    };
+
+    setTitle((current) => (current === previous.title ? next.title : current));
+    setDescription((current) =>
+      current === previous.description ? next.description : current
+    );
+    setTakenAt((current) =>
+      current === previous.takenAt ? next.takenAt : current
+    );
+    previousServer.current = next;
+  }, [photo.description, photo.takenAt, photo.title]);
 
   const update = useMutation(
     api.media.albums.photos.update.mutationOptions({
