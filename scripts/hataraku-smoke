@@ -34,6 +34,10 @@ for page in /blog /docs/getting-started; do
   grep -Fq "<link rel=\"canonical\" href=\"$SITE_URL$page\"" <<<"$body"
 done
 
+home="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors "$SITE_URL/")"
+grep -Fq "<link rel=\"canonical\" href=\"$SITE_URL\"" <<<"$home"
+grep -Fq "<meta property=\"og:url\" content=\"$SITE_URL\"" <<<"$home"
+
 # A missing detail page must answer 404, not 200 with its not-found UI: a status a crawler can
 # trust is the difference between a retired URL and a soft 404 that stays indexed.
 for path in \
@@ -59,11 +63,33 @@ grep -Fq "Sitemap: $SITE_URL/sitemap.xml" <<<"$robots"
 
 sitemap="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors "$SITE_URL/sitemap.xml")"
 grep -Fq "<urlset" <<<"$sitemap"
+grep -Fq "<loc>$SITE_URL</loc>" <<<"$sitemap"
 
 headers="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors -D - -o /dev/null "$SITE_URL/")"
 printf '%s\n' "$headers" | grep -Eiq '^content-security-policy:.*nonce-'
 printf '%s\n' "$headers" | grep -Fqi 'origin-agent-cluster: ?1'
 printf '%s\n' "$headers" | grep -Eiq '^cross-origin-opener-policy: same-origin'
 printf '%s\n' "$headers" | grep -Eiq '^x-content-type-options: nosniff'
+
+# A trailing slash under /api must reach the catch-all handler with CORS intact. The standalone
+# server once treated the middleware rewrite as an external URL and answered 500 here, which only
+# the production server could show; HEAD and repeated query values are part of the same contract.
+api_headers="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors -D - -o /dev/null "$SITE_URL/api/openapi.json/")"
+printf '%s\n' "$api_headers" | grep -Eiq '^HTTP/[0-9.]+ 200'
+printf '%s\n' "$api_headers" | grep -Fqi 'access-control-allow-origin: *'
+printf '%s\n' "$api_headers" | grep -iq '^content-type: application/json'
+
+posts_headers="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors -D - -o /dev/null "$SITE_URL/api/posts/?page=1&pageSize=1&tagSlugs=git")"
+printf '%s\n' "$posts_headers" | grep -Eiq '^HTTP/[0-9.]+ 200'
+printf '%s\n' "$posts_headers" | grep -Fqi 'access-control-allow-origin: *'
+
+head_headers="$(curl --fail --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors -D - -o /dev/null --head "$SITE_URL/api/posts")"
+printf '%s\n' "$head_headers" | grep -Eiq '^HTTP/[0-9.]+ 200'
+printf '%s\n' "$head_headers" | grep -Fqi 'access-control-allow-origin: *'
+
+# Non-API pages keep the permanent trailing-slash redirect, now issued by the proxy itself.
+redirect="$(curl --silent --show-error --retry 18 --retry-delay 5 --retry-all-errors -D - -o /dev/null "$SITE_URL/about/")"
+printf '%s\n' "$redirect" | grep -Eiq '^HTTP/[0-9.]+ 308'
+printf '%s\n' "$redirect" | grep -Eiq '^location: /about\r?$'
 
 echo "smoke ok"

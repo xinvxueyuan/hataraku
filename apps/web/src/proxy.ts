@@ -13,18 +13,6 @@ const isDevelopment = process.env.NODE_ENV === "development";
 export const proxy = (request: NextRequest) => {
   const { pathname } = request.nextUrl;
 
-  if (pathname === "/api" || pathname.startsWith("/api/")) {
-    if (pathname.length > 1 && pathname.endsWith("/")) {
-      const url = request.nextUrl.clone();
-
-      url.pathname = pathname.replace(/\/+$/u, "");
-
-      return NextResponse.rewrite(url);
-    }
-
-    return NextResponse.next();
-  }
-
   if (pathname !== "/" && pathname.endsWith("/")) {
     const lastSegment = pathname.slice(0, -1).split("/").at(-1) ?? "";
 
@@ -63,5 +51,5 @@ export const proxy = (request: NextRequest) => {
 
 export const config = {
   matcher:
-    "/((?!rpc|turnstile|_next|icons|favicon\\.ico|icon\\.svg|apple-icon\\.png|manifest\\.webmanifest|sitemap\\.xml|robots\\.txt|rss\\.xml|atom\\.xml|feed\\.json|llms\\.txt|llms-full\\.txt|opensearch|\\.well-known/).*)",
+    "/((?!api(?:/|$)|rpc|turnstile|_next|icons|favicon\\.ico|icon\\.svg|apple-icon\\.png|manifest\\.webmanifest|sitemap\\.xml|robots\\.txt|rss\\.xml|atom\\.xml|feed\\.json|llms\\.txt|llms-full\\.txt|opensearch|\\.well-known/).*)",
 };
