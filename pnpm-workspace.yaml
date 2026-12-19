@@ -4,9 +4,6 @@ packages:
 
 catalogMode: prefer
 
-patchedDependencies:
-  "@orpc/client@1.15.7": patches/@orpc+client@1.15.7.patch
-
 catalog:
   # toolchain
   "@e2e-dev/web": ^0.15.2
@@ -65,11 +62,11 @@ catalog:
   "@orama/stopwords": 3.1.18
 
   # api
-  "@orpc/client": ^1.15.7
-  "@orpc/openapi": ^1.15.7
-  "@orpc/server": ^1.15.7
-  "@orpc/tanstack-query": ^1.15.7
-  "@orpc/zod": ^1.15.7
+  "@orpc/client": ^1.17.4
+  "@orpc/openapi": ^1.17.4
+  "@orpc/server": ^1.17.4
+  "@orpc/tanstack-query": ^1.17.4
+  "@orpc/zod": ^1.17.4
   zod: ^4.6.7
 
   # mobile
@@ -157,3 +154,6 @@ peerDependencyRules:
   allowedVersions:
     "@react-native/metro-config": "0.88.0"
     vite: "*"
+
+patchedDependencies:
+  "@orpc/client@1.17.4": patches/@orpc__client@1.17.4.patch

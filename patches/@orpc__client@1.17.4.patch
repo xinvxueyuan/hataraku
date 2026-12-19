@@ -1,7 +1,9 @@
 diff --git a/dist/index.mjs b/dist/index.mjs
+index d4d4d6c5b6bfa641c0ad5258ede9f48f6ef0b3c3..635165ad7e8deb3c272e7a3c05952c60525d2b56 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
-@@ -66,6 +66,7 @@ function createORPCClient(link, options = {}) {
+@@ -65,7 +65,8 @@ function consumeEventIterator(iterator, options) {
+ 
  function createORPCClient(link, options = {}) {
    const path = options.path ?? [];
 -  const procedureClient = async (...[input, options2 = {}]) => {
