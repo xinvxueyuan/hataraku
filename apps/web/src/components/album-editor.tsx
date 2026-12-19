@@ -139,6 +139,8 @@ const PhotoCard = ({
     update.isSuccess
   );
 
+  const busy = update.isPending || remove.isPending;
+
   const save = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     update.mutate({
@@ -203,7 +205,7 @@ const PhotoCard = ({
         <FormFailure message={firstFailure([update.error, remove.error])} />
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button disabled={update.isPending} size="sm" type="submit">
+          <Button disabled={busy} size="sm" type="submit">
             保存照片
           </Button>
 
@@ -213,7 +215,7 @@ const PhotoCard = ({
 
           <Button
             aria-label="上移照片"
-            disabled={index === 0}
+            disabled={busy || index === 0}
             onClick={() => {
               onMove(index, index - 1);
             }}
@@ -226,7 +228,7 @@ const PhotoCard = ({
 
           <Button
             aria-label="下移照片"
-            disabled={index === total - 1}
+            disabled={busy || index === total - 1}
             onClick={() => {
               onMove(index, index + 1);
             }}
@@ -241,7 +243,7 @@ const PhotoCard = ({
             ariaLabel={`删除照片：${photo.title ?? "未命名"}`}
             className="ml-auto"
             confirmSize="sm"
-            disabled={remove.isPending}
+            disabled={busy}
             icon={<Trash2 aria-hidden="true" className="size-4" />}
             onConfirm={() => {
               remove.mutate({ id: photo.id });

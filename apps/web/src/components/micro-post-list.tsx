@@ -62,6 +62,7 @@ export const MicroPostList = ({
   );
 
   const failure = firstFailure([publish.error, unpublish.error, remove.error]);
+  const busy = publish.isPending || unpublish.isPending || remove.isPending;
 
   if (data.items.length === 0) {
     return (
@@ -106,6 +107,7 @@ export const MicroPostList = ({
                   ? `撤下微言：${excerpt(post.content)}`
                   : `发布微言：${excerpt(post.content)}`
               }
+              disabled={busy}
               onClick={() => {
                 const mutation = post.published ? unpublish : publish;
 
@@ -120,7 +122,7 @@ export const MicroPostList = ({
 
             <ConfirmDeleteButton
               ariaLabel={`删除微言：${excerpt(post.content)}`}
-              disabled={remove.isPending}
+              disabled={busy}
               onConfirm={() => {
                 remove.mutate({ id: post.id });
               }}
