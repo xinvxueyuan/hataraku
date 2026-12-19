@@ -11,6 +11,12 @@ import { createTodo, password, signUp, uniqueEmail } from "../support/api.ts";
 import { e2eBaseURL } from "../support/server.ts";
 import { freshTotp } from "../support/totp.ts";
 
+declare global {
+  interface Window {
+    __layoutShift?: number;
+  }
+}
+
 const visit = async (browser: Browser, path: string) => {
   await browser.goto(path, { waitUntil: "networkidle" });
 };
@@ -1614,6 +1620,45 @@ test("pressing Control+K opens search from any page", async ({
 
   await expect(browser).toHaveURL("/search?focus=1");
   await expect(screen.getByLabel("搜索关键词")).toBeFocused();
+});
+
+test("a late font load does not reflow search results", async ({
+  browser,
+  screen,
+}) => {
+  await browser.setViewport({ height: 844, width: 390 });
+  await browser.addInitScript(() => {
+    window.__layoutShift = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        if (
+          "hadRecentInput" in entry &&
+          entry.hadRecentInput === false &&
+          "value" in entry
+        ) {
+          const value = Number(entry.value);
+
+          if (Number.isFinite(value)) {
+            window.__layoutShift = (window.__layoutShift ?? 0) + value;
+          }
+        }
+      }
+    }).observe({ buffered: true, type: "layout-shift" });
+  });
+  await browser.route(/\/_next\/static\/media\/.*\.woff2$/u, async (route) => {
+    await sleep(500);
+    await route.continue();
+  });
+
+  await visit(browser, `/search?q=${encodeURIComponent("API 指南")}`);
+  await expect(
+    screen.getByRole("link", { name: "API 使用指南" })
+  ).toBeVisible();
+  await sleep(100);
+
+  const layoutShift = await browser.evaluate(() => window.__layoutShift ?? 0);
+
+  expect(layoutShift).toBeLessThan(0.01);
 });
 
 test("search includes the repository docs", async ({ browser, screen }) => {
