@@ -83,8 +83,16 @@ const BackupCodeRotation = ({
 
   useEffect(() => {
     if (codes !== null) {
+      // A request that finishes after the user cancelled must still show the rotated codes — the
+      // server already invalidated the old ones — but it must not pull focus away from the control
+      // the user returned to.
+      const wasActive = flowActiveRef.current;
+
       flowActiveRef.current = true;
-      codesRef.current?.focus();
+
+      if (wasActive) {
+        codesRef.current?.focus();
+      }
 
       return;
     }
