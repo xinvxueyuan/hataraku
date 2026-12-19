@@ -283,10 +283,11 @@ export const FormActions = ({
   submitLabel: string;
 }) => {
   const deleting = isDeleting === true;
+  const busy = isSaving || isCreating === true || deleting;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button disabled={isSaving || isCreating === true} type="submit">
+      <Button disabled={busy} type="submit">
         {submitLabel}
       </Button>
 
@@ -314,7 +315,7 @@ export const FormActions = ({
       {deleteLabel === undefined || onDelete === undefined ? null : (
         <ConfirmDeleteButton
           className="ml-auto"
-          disabled={deleting}
+          disabled={busy}
           label={deleteLabel}
           onConfirm={onDelete}
           variant="destructive"

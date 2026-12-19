@@ -23,17 +23,48 @@ const mount =
     prefix: `/${string}`
   ) =>
   async (c: HonoContext) => {
-    const session = await auth.api.getSession({ headers: c.req.raw.headers });
+    const url = new URL(c.req.url);
 
-    const { matched, response } = await handler.handle(c.req.raw, {
+    if (prefix === "/api") {
+      const pathname = url.pathname.replace(/\/+$/u, "") || "/";
+
+      if (pathname !== url.pathname) {
+        url.pathname = pathname;
+      }
+    }
+
+    const apiRequest =
+      url.href === c.req.url ? c.req.raw : new Request(url, c.req.raw);
+
+    const session = await auth.api.getSession({
+      headers: apiRequest.headers,
+    });
+
+    const wantsHead = prefix === "/api" && apiRequest.method === "HEAD";
+
+    const transportRequest = wantsHead
+      ? new Request(apiRequest, { method: "GET" })
+      : apiRequest;
+
+    const { matched, response } = await handler.handle(transportRequest, {
       // The API owns the rule that reads the allowlist; the server only hands it over.
       context: { adminEmails: env.ADMIN_EMAILS, db, session },
       prefix,
     });
 
-    return matched
-      ? c.newResponse(response.body, response)
-      : await c.notFound();
+    if (!matched) {
+      return await c.notFound();
+    }
+
+    if (wantsHead) {
+      return new Response(null, {
+        headers: response.headers,
+        status: response.status,
+        statusText: response.statusText,
+      });
+    }
+
+    return c.newResponse(response.body, response);
   };
 
 export const rpc = mount(

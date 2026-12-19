@@ -67,6 +67,7 @@ export const AdminPostList = ({
   const remove = useMutation(api.posts.remove.mutationOptions(invalidate));
 
   const failure = firstFailure([publish.error, unpublish.error, remove.error]);
+  const busy = publish.isPending || unpublish.isPending || remove.isPending;
 
   if (data.items.length === 0) {
     return (
@@ -112,6 +113,7 @@ export const AdminPostList = ({
                   ? `撤下：${post.title}`
                   : `发布：${post.title}`
               }
+              disabled={busy}
               onClick={() => {
                 const mutation =
                   post.status === "published" ? unpublish : publish;
@@ -127,7 +129,7 @@ export const AdminPostList = ({
 
             <ConfirmDeleteButton
               ariaLabel={`删除：${post.title}`}
-              disabled={remove.isPending}
+              disabled={busy}
               onConfirm={() => {
                 remove.mutate({ id: post.id });
               }}

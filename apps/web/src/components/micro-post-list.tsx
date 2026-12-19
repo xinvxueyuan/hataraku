@@ -18,6 +18,7 @@ import {
 } from "#src/components/admin-form-parts.tsx";
 import { rowLinkClass, statusPillClass } from "#src/components/admin-styles.ts";
 import { api } from "#src/lib/api.ts";
+import { microTypeLabel } from "#src/lib/content-labels.ts";
 
 type MicroListInput = NonNullable<
   Parameters<typeof api.content.micro.adminList.queryKey>[0]
@@ -62,6 +63,7 @@ export const MicroPostList = ({
   );
 
   const failure = firstFailure([publish.error, unpublish.error, remove.error]);
+  const busy = publish.isPending || unpublish.isPending || remove.isPending;
 
   if (data.items.length === 0) {
     return (
@@ -92,7 +94,8 @@ export const MicroPostList = ({
                 {excerpt(post.content)}
               </Link>
               <span className="text-muted-foreground truncate text-xs">
-                {post.type} · /notes/{post.slug} · {formatDay(post.publishedAt)}
+                {microTypeLabel(post.type)} · /notes/{post.slug} ·{" "}
+                {formatDay(post.publishedAt)}
               </span>
             </div>
 
@@ -106,6 +109,7 @@ export const MicroPostList = ({
                   ? `撤下微言：${excerpt(post.content)}`
                   : `发布微言：${excerpt(post.content)}`
               }
+              disabled={busy}
               onClick={() => {
                 const mutation = post.published ? unpublish : publish;
 
@@ -120,7 +124,7 @@ export const MicroPostList = ({
 
             <ConfirmDeleteButton
               ariaLabel={`删除微言：${excerpt(post.content)}`}
-              disabled={remove.isPending}
+              disabled={busy}
               onConfirm={() => {
                 remove.mutate({ id: post.id });
               }}
