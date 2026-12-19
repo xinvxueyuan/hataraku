@@ -222,28 +222,13 @@ export const ChangelogEditor = ({
         标为重点版本
       </label>
 
-      <div className="grid gap-2">
-        <button
-          className="flex cursor-pointer items-center gap-2 text-left text-sm leading-none font-medium select-none"
-          id="changelog-body-label"
-          onClick={() => {
-            document.querySelector<HTMLElement>("#changelog-body")?.focus();
-          }}
-          type="button"
-        >
-          正文（Markdown，可选）
-        </button>
-        <div className="border-border bg-card text-card-foreground shadow-ba rounded-card border">
-          <MarkdownEditor
-            editorId="changelog-body"
-            labelId="changelog-body-label"
-            onChange={(value) => {
-              patch({ bodyMd: value });
-            }}
-            value={form.bodyMd}
-          />
-        </div>
-      </div>
+      <MarkdownEditor
+        label="正文（Markdown，可选）"
+        onChange={(value) => {
+          patch({ bodyMd: value });
+        }}
+        value={form.bodyMd}
+      />
 
       <FormFailure
         message={firstFailure([create.error, update.error, remove.error])}

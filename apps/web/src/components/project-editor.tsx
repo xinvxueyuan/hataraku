@@ -327,28 +327,13 @@ export const ProjectEditor = ({
         value={form.coverKey}
       />
 
-      <div className="grid gap-2">
-        <button
-          className="flex cursor-pointer items-center gap-2 text-left text-sm leading-none font-medium select-none"
-          id="project-body-label"
-          onClick={() => {
-            document.querySelector<HTMLElement>("#project-body")?.focus();
-          }}
-          type="button"
-        >
-          详情（Markdown）
-        </button>
-        <div className="border-border bg-card text-card-foreground shadow-ba rounded-card border">
-          <MarkdownEditor
-            editorId="project-body"
-            labelId="project-body-label"
-            onChange={(value) => {
-              patch({ bodyMd: value });
-            }}
-            value={form.bodyMd}
-          />
-        </div>
-      </div>
+      <MarkdownEditor
+        label="详情（Markdown）"
+        onChange={(value) => {
+          patch({ bodyMd: value });
+        }}
+        value={form.bodyMd}
+      />
 
       <FormFailure
         message={firstFailure([create.error, update.error, remove.error])}

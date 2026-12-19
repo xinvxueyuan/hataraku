@@ -552,6 +552,7 @@ export const TwoFactorSetup = ({
           <div className="grid gap-4">
             {feedback === "enabled" && (
               <output
+                aria-live="polite"
                 className="text-sm font-medium"
                 ref={enabledFeedbackRef}
                 tabIndex={-1}
@@ -662,6 +663,7 @@ export const TwoFactorSetup = ({
         <div className="grid gap-4">
           {feedback === "disabled" && (
             <output
+              aria-live="polite"
               className="text-sm font-medium"
               ref={disabledFeedbackRef}
               tabIndex={-1}

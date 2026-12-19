@@ -412,28 +412,13 @@ export const PostEditor = ({
         value={form.coverKey}
       />
 
-      <div className="grid gap-2">
-        <button
-          className="flex cursor-pointer items-center gap-2 text-left text-sm leading-none font-medium select-none"
-          id="post-body-label"
-          onClick={() => {
-            document.querySelector<HTMLElement>("#post-body")?.focus();
-          }}
-          type="button"
-        >
-          正文（Markdown / MDX）
-        </button>
-        <div className="border-border bg-card text-card-foreground shadow-ba rounded-card border">
-          <MarkdownEditor
-            editorId="post-body"
-            labelId="post-body-label"
-            onChange={(value) => {
-              patch({ bodyMd: value });
-            }}
-            value={form.bodyMd}
-          />
-        </div>
-      </div>
+      <MarkdownEditor
+        label="正文（Markdown / MDX）"
+        onChange={(value) => {
+          patch({ bodyMd: value });
+        }}
+        value={form.bodyMd}
+      />
 
       {failure === null ? null : (
         <p

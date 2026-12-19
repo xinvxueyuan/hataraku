@@ -2897,12 +2897,19 @@ test("markdown editor is labeled and focused from its visible label", async ({
   await signUpThroughUi(browser, screen);
   await visit(browser, "/settings/admin/posts/new");
 
-  const editor = browser.locator('[contenteditable="true"][id="post-body"]');
+  const editor = browser.locator('[contenteditable="true"]');
+
+  const label = screen.getByRole("button", {
+    name: "正文（Markdown / MDX）",
+  });
 
   await expect(editor).toBeVisible();
-  expect(await editor.getAttribute("aria-labelledby")).toBe("post-body-label");
+  expect(await editor.getAttribute("id")).toBeTruthy();
+  expect(await editor.getAttribute("aria-labelledby")).toBe(
+    await label.getAttribute("id")
+  );
 
-  await screen.getByText("正文（Markdown / MDX）").tap();
+  await label.tap();
   await expect(editor).toBeFocused();
 });
 
