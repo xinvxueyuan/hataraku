@@ -2775,6 +2775,51 @@ test("deleting an admin entry requires confirmation", async ({
   await expect(screen.getByText(title)).toBeHidden();
 });
 
+test("related editor actions wait for a pending mutation", async ({
+  browser,
+  screen,
+}) => {
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/admin/diary/new");
+
+  const title = `E2E 并发保护 ${Date.now()}`;
+
+  await screen.getByLabel("标题").fill(title);
+  await screen.getByLabel("正文").fill("这条日记用来验证保存和删除互锁。");
+  await screen.getByRole("button", { name: "创建" }).tap();
+  await expect(screen.getByRole("heading", { name: "编辑日记" })).toBeVisible();
+
+  const save = screen.getByRole("button", { name: "保存" });
+  const remove = screen.getByRole("button", { name: "删除" });
+
+  await browser.route(/\/rpc(?:\/|$)/u, async (route) => {
+    await sleep(350);
+    await route.continue();
+  });
+
+  await save.tap();
+  await sleep(100);
+  expect(await save.isDisabled()).toBe(true);
+  expect(await remove.isDisabled()).toBe(true);
+
+  /* oxlint-disable no-await-in-loop -- wait for the delayed save response */
+  let removeDisabled = true;
+
+  for (let attempt = 0; attempt < 30 && removeDisabled; attempt += 1) {
+    await sleep(100);
+    removeDisabled = await remove.isDisabled();
+  }
+  /* oxlint-enable no-await-in-loop */
+
+  expect(removeDisabled).toBe(false);
+
+  await remove.tap();
+  await screen.getByRole("button", { name: "确认删除" }).tap();
+  await sleep(100);
+  expect(await save.isDisabled()).toBe(true);
+  await expect(browser).toHaveURL("/settings/admin/diary");
+});
+
 test("deleting from an admin list requires confirmation", async ({
   browser,
   screen,

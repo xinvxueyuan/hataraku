@@ -56,6 +56,7 @@ export const AlbumList = ({
   );
 
   const failure = firstFailure([update.error, remove.error]);
+  const busy = update.isPending || remove.isPending;
 
   if (data.items.length === 0) {
     return (
@@ -113,6 +114,7 @@ export const AlbumList = ({
 
             <Button
               aria-label={`${album.published ? "撤下" : "发布"}相册：${album.title}`}
+              disabled={busy}
               onClick={() => {
                 update.mutate({
                   id: album.id,
@@ -128,7 +130,7 @@ export const AlbumList = ({
 
             <ConfirmDeleteButton
               ariaLabel={`删除相册：${album.title}`}
-              disabled={remove.isPending}
+              disabled={busy}
               onConfirm={() => {
                 remove.mutate({ id: album.id });
               }}

@@ -55,6 +55,7 @@ export const ProjectList = ({
   );
 
   const failure = firstFailure([update.error, remove.error]);
+  const busy = update.isPending || remove.isPending;
 
   if (data.items.length === 0) {
     return (
@@ -103,6 +104,7 @@ export const ProjectList = ({
 
             <Button
               aria-label={`${project.published ? "撤下" : "发布"}项目：${project.title}`}
+              disabled={busy}
               onClick={() => {
                 update.mutate({
                   id: project.id,
@@ -118,7 +120,7 @@ export const ProjectList = ({
 
             <ConfirmDeleteButton
               ariaLabel={`删除项目：${project.title}`}
-              disabled={remove.isPending}
+              disabled={busy}
               onConfirm={() => {
                 remove.mutate({ id: project.id });
               }}
