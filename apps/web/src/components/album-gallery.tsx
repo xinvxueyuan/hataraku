@@ -113,6 +113,7 @@ export const AlbumGallery = ({
                   className="h-auto w-full transition-transform duration-300 motion-safe:group-hover:scale-[1.01] motion-reduce:transition-none"
                   height={photo.height}
                   preload={index < 2}
+                  sizes="(min-width: 768px) 372px, calc(100vw - 2rem)"
                   src={photo.thumb}
                   width={photo.width}
                 />
