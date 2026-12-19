@@ -1928,6 +1928,15 @@ test("search includes the repository docs", async ({ browser, screen }) => {
 
   await expect(screen.getByRole("heading", { name: "文档" })).toBeVisible();
   await expect(screen.getByRole("link", { name: "发布与部署" })).toBeVisible();
+  expect(
+    await browser.evaluate(() => {
+      const link = [...document.querySelectorAll("a")].find(
+        (anchor) => anchor.textContent?.trim() === "发布与部署"
+      );
+
+      return link?.querySelector("[vt-name]")?.getAttribute("vt-name") ?? null;
+    })
+  ).toBe("doc-title-deploying");
 
   await visit(browser, `/search?q=${encodeURIComponent("API 指南")}`);
 
@@ -1954,7 +1963,7 @@ test("search includes micro notes and projects", async ({
     tags: ["music"],
   });
 
-  await client.content.projects.create({
+  const project = await client.content.projects.create({
     description: "可搜索的项目摘要",
     published: true,
     title: "可搜索项目",
@@ -1983,6 +1992,15 @@ test("search includes micro notes and projects", async ({
   );
   await expect(screen.getByRole("heading", { name: "项目" })).toBeVisible();
   await expect(screen.getByRole("link", { name: "可搜索项目" })).toBeVisible();
+  expect(
+    await browser.evaluate(() => {
+      const link = [...document.querySelectorAll("a")].find(
+        (anchor) => anchor.textContent?.trim() === "可搜索项目"
+      );
+
+      return link?.querySelector("[vt-name]")?.getAttribute("vt-name") ?? null;
+    })
+  ).toBe(`project-title-${project.id}`);
 });
 
 test("search includes every toolbox shelf", async ({ browser, screen }) => {
@@ -2069,6 +2087,15 @@ test("search includes albums and changelog releases", async ({
     albumHref: `/albums/${album.slug ?? String(album.id)}`,
     releaseHref: `/changelog#${release.slug}`,
   });
+  expect(
+    await browser.evaluate((wantedTitle) => {
+      const link = [...document.querySelectorAll("a")].find(
+        (anchor) => anchor.textContent?.trim() === wantedTitle
+      );
+
+      return link?.querySelector("[vt-name]")?.getAttribute("vt-name") ?? null;
+    }, albumTitle)
+  ).toBe(`album-title-${album.id}`);
 
   await visit(browser, `/changelog#${release.slug}`);
 
@@ -2130,6 +2157,17 @@ test("search includes diary entries", async ({ browser, screen }) => {
 
   await expect(link).toBeVisible();
   expect(await link.getAttribute("href")).toBe(`/diary/${entry.slug}`);
+  expect(
+    await browser.evaluate((wantedTitle) => {
+      const anchor = [...document.querySelectorAll("a")].find(
+        (candidate) => candidate.textContent?.trim() === wantedTitle
+      );
+
+      return (
+        anchor?.querySelector("[vt-name]")?.getAttribute("vt-name") ?? null
+      );
+    }, title)
+  ).toBe(`diary-title-${entry.id}`);
 
   await visit(browser, `/diary/${entry.slug}`);
   await expect(screen.getByRole("heading", { name: title })).toBeVisible();

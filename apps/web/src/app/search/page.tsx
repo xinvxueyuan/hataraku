@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { compactLink } from "@hataraku/components/compact-link";
 import { highlightMatches } from "@hataraku/components/highlight";
@@ -168,6 +169,34 @@ const TOOLBOX_KIND_LABELS = new Map<SearchHitData["kind"], string>([
   ["friend", "友链"],
 ]);
 
+const DiaryHitLink = ({
+  className,
+  hit,
+  title,
+}: {
+  className: string;
+  hit: SearchHitData;
+  title: ReactNode;
+}) => {
+  const { slug } = hit;
+
+  if (slug === null || slug === "") {
+    return (
+      <Link className={className} href="/diary">
+        {title}
+      </Link>
+    );
+  }
+
+  return (
+    <Link className={className} href={`/diary/${encodeURIComponent(slug)}`}>
+      <TitleTransition name={`diary-title-${hit.id}`}>
+        <span>{title}</span>
+      </TitleTransition>
+    </Link>
+  );
+};
+
 const HitTitle = ({ hit, query }: { hit: SearchHitData; query: string }) => {
   const title = highlightMatches(hit.title, query);
 
@@ -197,7 +226,13 @@ const HitTitle = ({ hit, query }: { hit: SearchHitData; query: string }) => {
               })
         }
       >
-        {title}
+        {hit.albumId === null ? (
+          title
+        ) : (
+          <TitleTransition name={`album-title-${hit.albumId}`}>
+            <span>{title}</span>
+          </TitleTransition>
+        )}
       </Link>
     );
   }
@@ -233,18 +268,7 @@ const HitTitle = ({ hit, query }: { hit: SearchHitData; query: string }) => {
   }
 
   if (hit.kind === "diary") {
-    return (
-      <Link
-        className={className}
-        href={
-          hit.slug === null || hit.slug === ""
-            ? "/diary"
-            : `/diary/${encodeURIComponent(hit.slug)}`
-        }
-      >
-        {title}
-      </Link>
-    );
+    return <DiaryHitLink className={className} hit={hit} title={title} />;
   }
 
   if (hit.kind === "note") {
@@ -263,7 +287,9 @@ const HitTitle = ({ hit, query }: { hit: SearchHitData; query: string }) => {
   if (hit.kind === "project") {
     return (
       <Link className={className} href={`/projects/${hit.slug ?? ""}`}>
-        {title}
+        <TitleTransition name={`project-title-${hit.id}`}>
+          <span>{title}</span>
+        </TitleTransition>
       </Link>
     );
   }
@@ -504,7 +530,11 @@ const DocsSection = ({
               className={`${baFocusRing} font-heading hover:text-ring rounded-sm text-xl font-bold tracking-tight`}
               href={`/docs/${hit.slug}`}
             >
-              {highlightMatches(hit.title, query)}
+              <TitleTransition
+                name={`doc-title-${encodeURIComponent(hit.slug)}`}
+              >
+                <span>{highlightMatches(hit.title, query)}</span>
+              </TitleTransition>
             </Link>
             {hit.description === undefined ? null : (
               <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
