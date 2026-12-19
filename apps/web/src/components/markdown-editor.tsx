@@ -86,16 +86,36 @@ export const MarkdownEditor = ({
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const editor = containerRef.current?.querySelector<HTMLElement>(
-      '[contenteditable="true"]'
-    );
+    const container = containerRef.current;
 
-    if (editor === undefined || editor === null) {
-      return;
+    const labelEditor = (): boolean => {
+      const editor = container?.querySelector<HTMLElement>(
+        '[contenteditable="true"]'
+      );
+
+      if (editor === undefined || editor === null) {
+        return false;
+      }
+
+      editor.id = editorId;
+      editor.setAttribute("aria-labelledby", labelId);
+
+      return true;
+    };
+
+    const observer = new MutationObserver(() => {
+      if (labelEditor()) {
+        observer.disconnect();
+      }
+    });
+
+    if (container !== null && !labelEditor()) {
+      observer.observe(container, { childList: true, subtree: true });
     }
 
-    editor.id = editorId;
-    editor.setAttribute("aria-labelledby", labelId);
+    return () => {
+      observer.disconnect();
+    };
   }, [editorId, labelId]);
 
   return (
