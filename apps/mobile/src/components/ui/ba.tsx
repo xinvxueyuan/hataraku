@@ -52,13 +52,13 @@ export const Chip = ({
 }) => (
   <View
     className={cn(
-      "border-border bg-accent self-start rounded-full border px-2.5 py-1",
+      "border-ba-line bg-secondary self-start rounded-full border px-2.5 py-1",
       className
     )}
   >
     <Text
       className={cn(
-        "text-accent-foreground text-xs font-semibold",
+        "text-secondary-foreground text-xs font-semibold",
         textClassName
       )}
     >

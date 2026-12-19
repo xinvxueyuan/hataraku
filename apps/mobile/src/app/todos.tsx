@@ -55,7 +55,7 @@ const Todos = () => {
 
   return (
     <View className="bg-background flex-1 gap-4 px-5 pt-5">
-      <View className="border-border bg-card flex-row items-center gap-2 rounded-2xl border p-2">
+      <View className="border-input bg-card flex-row items-center gap-2 rounded-2xl border p-2">
         <Input
           accessibilityLabel="新待办"
           className="h-11 flex-1 border-0 bg-transparent px-3"
