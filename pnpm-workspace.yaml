@@ -98,9 +98,9 @@ catalog:
   hono: ^4.13.16
 
   # auth
-  "@better-auth/drizzle-adapter": ^1.7.11
-  "@better-auth/expo": ^1.7.11
-  better-auth: ^1.7.11
+  "@better-auth/drizzle-adapter": ^1.7.31
+  "@better-auth/expo": ^1.7.31
+  better-auth: ^1.7.31
 
   # db
   drizzle-kit: 1.0.0-rc.4
