@@ -85,9 +85,10 @@ const MicroTagPage = async ({ params, searchParams }: PageProps) => {
   ]);
 
   const tag = decodeSegment(rawTag);
+  const pageNumber = readPage(rawPage);
 
   const [{ result }, origin] = await Promise.all([
-    loadTag(tag, readPage(rawPage)),
+    loadTag(tag, pageNumber),
     siteOrigin(),
   ]);
 
@@ -136,15 +137,30 @@ const MicroTagPage = async ({ params, searchParams }: PageProps) => {
 
       {result.items.length === 0 ? (
         <p className="text-muted-foreground ba-card max-w-2xl p-6 leading-relaxed">
-          这个标签下还没有微言。{" "}
-          <Link className={`${focusRing} underline`} href="/notes">
-            回到微言
-          </Link>
-          ，或者去{" "}
-          <Link className={`${focusRing} underline`} href="/blog/taxonomy">
-            分类与标签
-          </Link>{" "}
-          看看文章。
+          {result.total > 0 && pageNumber > 1 ? (
+            <>
+              这一页没有微言了。{" "}
+              <Link
+                className={`${focusRing} underline`}
+                href={notesTagPath(tag)}
+              >
+                回到第一页
+              </Link>
+              。
+            </>
+          ) : (
+            <>
+              这个标签下还没有微言。{" "}
+              <Link className={`${focusRing} underline`} href="/notes">
+                回到微言
+              </Link>
+              ，或者去{" "}
+              <Link className={`${focusRing} underline`} href="/blog/taxonomy">
+                分类与标签
+              </Link>{" "}
+              看看文章。
+            </>
+          )}
         </p>
       ) : (
         <ol className="flex flex-col gap-3" data-slot="micro-list">
