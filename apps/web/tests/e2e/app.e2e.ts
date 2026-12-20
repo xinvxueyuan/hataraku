@@ -1975,6 +1975,7 @@ test("an API token can be created, shown once, and revoked safely", async ({
   await screen.getByRole("button", { name: "完成，返回列表" }).tap();
   await screen.getByRole("button", { name: "离开并返回列表" }).tap();
   await expect(browser).toHaveURL("/settings/api");
+  await expect(screen.getByRole("heading", { name: "现有令牌" })).toBeVisible();
 
   const headerCreate = screen.getByRole("link", { name: "新建令牌" });
 
