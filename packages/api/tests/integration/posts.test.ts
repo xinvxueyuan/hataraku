@@ -97,6 +97,15 @@ describe("posts.list", () => {
   ])("rejects %s at the schema", (_, input) => {
     expect(listPostsInput.safeParse(input).success).toBeFalsy();
   });
+
+  it.each([
+    ["a category filter", { categorySlug: "front\u0000end" }],
+    ["a tag filter", { tagSlugs: ["git\u0000"] }],
+  ])("rejects %s containing a NUL byte with BAD_REQUEST", async (_, input) => {
+    await expect(client.posts.list(input)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+  });
 });
 
 describe("posts.byRef", () => {
@@ -140,6 +149,12 @@ describe("posts.byRef", () => {
         segment: "2f5a1f73-b5cc-4a8a-a156-72f8d61c637d",
       })
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("rejects a segment containing a NUL byte with BAD_REQUEST", async () => {
+    await expect(
+      client.posts.byRef({ segment: "rsc\u0000" })
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("hides a slug-only post from its numeric id but serves it by slug", async () => {

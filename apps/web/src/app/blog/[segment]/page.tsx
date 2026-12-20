@@ -1,4 +1,3 @@
-import { ORPCError } from "@orpc/client";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -23,6 +22,7 @@ import {
 } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { TitleTransition } from "#src/components/title-transition.tsx";
+import { isMissingContent } from "#src/lib/content-lookup.ts";
 import { prepareBody } from "#src/lib/prepare-body.ts";
 import { socialCardUrl } from "#src/lib/social-card.ts";
 import { articleSchema, breadcrumbSchema } from "#src/lib/structured-data.ts";
@@ -44,8 +44,9 @@ type Article = Awaited<ReturnType<typeof serverCall.posts.byRef>>;
 /**
  * Reads the post through the API server and turns a missing or unpublished slug into a 404.
  *
- * The procedure is public, so its only failure for a detail read is NOT_FOUND; anything else is a
- * real fault and is left to Next to report rather than being flattened into a 404.
+ * The procedure is public, so a detail read fails only as NOT_FOUND or BAD_REQUEST (a malformed
+ * segment); anything else is a real fault and is left to Next to report rather than being flattened
+ * into a 404.
  */
 const loadPostOrNull = async (segment: string): Promise<Article | null> => {
   const queryClient = getQueryClient();
@@ -54,7 +55,7 @@ const loadPostOrNull = async (segment: string): Promise<Article | null> => {
   try {
     await queryClient.query(options);
   } catch (error) {
-    if (error instanceof ORPCError && error.code === "NOT_FOUND") {
+    if (isMissingContent(error)) {
       return null;
     }
 
@@ -80,13 +81,21 @@ const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
 });
 
 const loadArticle = async (segment: string) => {
-  const [post, adjacent, related] = await Promise.all([
-    loadPost(segment),
-    serverCall.posts.adjacent({ segment }),
-    serverCall.posts.related({ limit: 3, segment }),
-  ]);
+  try {
+    const [post, adjacent, related] = await Promise.all([
+      loadPost(segment),
+      serverCall.posts.adjacent({ segment }),
+      serverCall.posts.related({ limit: 3, segment }),
+    ]);
 
-  return { adjacent, post, related };
+    return { adjacent, post, related };
+  } catch (error) {
+    if (isMissingContent(error)) {
+      notFound();
+    }
+
+    throw error;
+  }
 };
 
 type Adjacent = Awaited<ReturnType<typeof serverCall.posts.adjacent>>;

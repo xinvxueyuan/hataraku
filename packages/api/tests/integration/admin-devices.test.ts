@@ -149,4 +149,15 @@ describe("media.devices admin write path", () => {
       owner.media.devices.remove({ id: created.id })
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
+
+  it("refuses a NUL byte in a spec key with BAD_REQUEST", async () => {
+    const owner = await signUp();
+
+    await expect(
+      owner.media.devices.create({
+        ...device(),
+        specs: { "CPU\u0000": "M4" },
+      })
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
 });

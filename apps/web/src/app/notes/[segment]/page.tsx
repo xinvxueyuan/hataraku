@@ -1,4 +1,3 @@
-import { ORPCError } from "@orpc/client";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -10,6 +9,7 @@ import { pageMetadata } from "#src/components/page-metadata.ts";
 import { ShareActions } from "#src/components/share-actions.tsx";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
+import { isMissingContent } from "#src/lib/content-lookup.ts";
 import { microTitle } from "#src/lib/micro-title.ts";
 import { socialCardUrl } from "#src/lib/social-card.ts";
 import { articleSchema, breadcrumbSchema } from "#src/lib/structured-data.ts";
@@ -32,7 +32,7 @@ const loadNoteOrNull = cache(async (slug: string) => {
   try {
     return await serverCall.content.micro.bySlug({ slug });
   } catch (error) {
-    if (error instanceof ORPCError && error.code === "NOT_FOUND") {
+    if (isMissingContent(error)) {
       return null;
     }
 
