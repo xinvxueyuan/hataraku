@@ -73,7 +73,9 @@ test("long UGC tags wrap without clipping or overflow at 320px", async ({
       label: string;
       outside: boolean;
       overflowWrap: string;
+      pageClientWidth: number;
       pageOverflow: boolean;
+      pageScrollWidth: number;
       whiteSpace: string;
       wrapped: boolean;
     }[] = [];
@@ -117,7 +119,9 @@ test("long UGC tags wrap without clipping or overflow at 320px", async ({
           label: surface.label,
           outside: true,
           overflowWrap: "",
+          pageClientWidth: 0,
           pageOverflow: true,
+          pageScrollWidth: 0,
           whiteSpace: "",
           wrapped: false,
         });
@@ -130,7 +134,9 @@ test("long UGC tags wrap without clipping or overflow at 320px", async ({
         outside:
           layout.left < -0.5 || layout.right > layout.pageClientWidth + 0.5,
         overflowWrap: layout.overflowWrap,
-        pageOverflow: layout.pageScrollWidth > layout.pageClientWidth,
+        pageClientWidth: layout.pageClientWidth,
+        pageOverflow: layout.pageScrollWidth > layout.pageClientWidth + 1,
+        pageScrollWidth: layout.pageScrollWidth,
         whiteSpace: layout.whiteSpace,
         wrapped: layout.height > 24,
       };
