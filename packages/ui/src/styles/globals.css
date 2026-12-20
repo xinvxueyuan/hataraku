@@ -799,6 +799,9 @@
   color: var(--foreground);
   font-size: 0.9em;
   font-weight: 500;
+  /* A long identifier (`tagSlugs=git&tagSlugs=windows`) must wrap inside the chip at 320px rather
+   * than push the prose column past the viewport. */
+  overflow-wrap: anywhere;
   padding-block: 0.1em;
   padding-inline: 0.35em;
 }
