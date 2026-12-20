@@ -208,10 +208,18 @@ test("key templates do not overflow at responsive breakpoints", async ({
     for (const path of [
       "/",
       "/blog",
+      "/blog/archive",
+      "/blog/taxonomy",
       "/docs",
+      "/docs/api",
       "/docs/getting-started",
       "/projects",
       "/albums",
+      "/toolbox",
+      "/about",
+      "/search",
+      "/notes",
+      "/changelog",
       "/login",
     ]) {
       await browser.goto(path, { waitUntil: "networkidle" });
