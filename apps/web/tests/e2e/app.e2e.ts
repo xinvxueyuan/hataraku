@@ -468,6 +468,38 @@ test("the OpenAPI document publishes the scope each write requires", async () =>
   ).toEqual([]);
 });
 
+test("the API guide lists every operation the OpenAPI document publishes", async () => {
+  const response = await fetch(`${e2eBaseURL}/api/openapi.json`);
+  expect(response.status).toBe(200);
+
+  const payload: unknown = await response.json();
+
+  const document = z
+    .object({
+      paths: z.record(z.string(), z.record(z.string(), z.unknown())),
+    })
+    .parse(payload);
+
+  const methods = new Set(["get", "post", "patch", "put", "delete"]);
+
+  const operations = Object.entries(document.paths).flatMap(([path, item]) =>
+    Object.keys(item)
+      .filter((method) => methods.has(method))
+      .map((method) => ({ method, path: `/api${path}` }))
+  );
+
+  const html = await fetchHtml("/docs/api");
+
+  const missing = operations.filter(({ method, path }) =>
+    method === "get"
+      ? !html.includes(path)
+      : !html.includes(`${method.toUpperCase()} ${path}`)
+  );
+
+  expect(operations.length).toBeGreaterThan(0);
+  expect(missing).toEqual([]);
+});
+
 test("the standalone API mirrors the public CORS contract", async () => {
   const apiOrigin = new URL(e2eBaseURL);
 
