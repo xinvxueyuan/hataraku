@@ -52,7 +52,12 @@ export const AdminCreateLink = <T extends string>({
   href: Route<T>;
   label: string;
 }) => (
-  <Button nativeButton={false} render={<Link href={href} />} size="lg">
+  <Button
+    className="max-w-full min-w-0 whitespace-normal"
+    nativeButton={false}
+    render={<Link href={href} />}
+    size="lg"
+  >
     {label}
   </Button>
 );

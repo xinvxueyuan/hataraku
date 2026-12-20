@@ -1976,6 +1976,10 @@ test("an API token can be created, shown once, and revoked safely", async ({
   await screen.getByRole("button", { name: "离开并返回列表" }).tap();
   await expect(browser).toHaveURL("/settings/api");
 
+  const headerCreate = screen.getByRole("link", { name: "新建令牌" });
+
+  expect(await headerCreate.getAttribute("data-slot")).toBe("button");
+
   const detailHref = await screen
     .getByRole("link", { name: "查看详情 →" })
     .getAttribute("href");

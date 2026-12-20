@@ -6,18 +6,66 @@ import { signUp } from "../support/api.ts";
 import { e2eBaseURL } from "../support/server.ts";
 
 const CREATE_PAGES = [
-  { label: "新建", path: "/settings/admin/albums" },
-  { label: "新建", path: "/settings/admin/changelog" },
-  { label: "新建", path: "/settings/admin/devices" },
-  { label: "新建", path: "/settings/admin/diary" },
-  { label: "新建", path: "/settings/admin/friends" },
-  { label: "新建", path: "/settings/admin/micro" },
-  { label: "新建文章", path: "/settings/admin/posts" },
-  { label: "新建", path: "/settings/admin/projects" },
-  { label: "新建", path: "/settings/admin/skills" },
-  { label: "新建", path: "/settings/admin/timeline" },
-  { label: "新建", path: "/settings/admin/tools" },
-  { label: "新建令牌", path: "/settings/api" },
+  {
+    href: "/settings/admin/albums/new",
+    label: "新建",
+    path: "/settings/admin/albums",
+  },
+  {
+    href: "/settings/admin/changelog/new",
+    label: "新建",
+    path: "/settings/admin/changelog",
+  },
+  {
+    href: "/settings/admin/devices/new",
+    label: "新建",
+    path: "/settings/admin/devices",
+  },
+  {
+    href: "/settings/admin/diary/new",
+    label: "新建",
+    path: "/settings/admin/diary",
+  },
+  {
+    href: "/settings/admin/friends/new",
+    label: "新建",
+    path: "/settings/admin/friends",
+  },
+  {
+    href: "/settings/admin/micro/new",
+    label: "新建",
+    path: "/settings/admin/micro",
+  },
+  {
+    href: "/settings/admin/posts/new",
+    label: "新建文章",
+    path: "/settings/admin/posts",
+  },
+  {
+    href: "/settings/admin/projects/new",
+    label: "新建",
+    path: "/settings/admin/projects",
+  },
+  {
+    href: "/settings/admin/skills/new",
+    label: "新建",
+    path: "/settings/admin/skills",
+  },
+  {
+    href: "/settings/admin/timeline/new",
+    label: "新建",
+    path: "/settings/admin/timeline",
+  },
+  {
+    href: "/settings/admin/tools/new",
+    label: "新建",
+    path: "/settings/admin/tools",
+  },
+  {
+    href: "/settings/api/new",
+    label: "新建令牌",
+    path: "/settings/api",
+  },
 ] as const;
 
 const visit = async (browser: Browser, path: string) => {
@@ -49,8 +97,10 @@ test("settings collections share one create button on desktop", async ({
   const measured: {
     count: number;
     dataSlot: string | null;
+    expectedHref: string;
     expectedLabel: string;
     height: number;
+    href: string | null;
     label: string;
     path: string;
   }[] = [];
@@ -70,11 +120,17 @@ test("settings collections share one create button on desktop", async ({
         count: links.length,
         dataSlot: link?.dataset.slot ?? null,
         height: link?.getBoundingClientRect().height ?? 0,
+        href: link?.getAttribute("href") ?? null,
         label: link?.textContent?.trim() ?? "",
       };
     });
 
-    measured.push({ ...state, expectedLabel: page.label, path: page.path });
+    measured.push({
+      ...state,
+      expectedHref: page.href,
+      expectedLabel: page.label,
+      path: page.path,
+    });
   }
   /* oxlint-enable no-await-in-loop */
 
@@ -82,6 +138,7 @@ test("settings collections share one create button on desktop", async ({
     (entry) =>
       entry.count !== 1 ||
       entry.dataSlot !== "button" ||
+      entry.href !== entry.expectedHref ||
       entry.label !== entry.expectedLabel
   );
 
@@ -103,6 +160,8 @@ test("settings create buttons do not overflow a narrow viewport", async ({
     clientWidth: number;
     count: number;
     dataSlot: string | null;
+    href: string | null;
+    outside: boolean;
     path: string;
     scrollWidth: number;
   }[] = [];
@@ -117,11 +176,17 @@ test("settings create buttons do not overflow a narrow viewport", async ({
       ];
 
       const [link] = links;
+      const rect = link?.getBoundingClientRect();
 
       return {
         clientWidth: document.documentElement.clientWidth,
         count: links.length,
         dataSlot: link?.dataset.slot ?? null,
+        href: link?.getAttribute("href") ?? null,
+        outside:
+          rect === undefined ||
+          rect.left < -0.5 ||
+          rect.right > document.documentElement.clientWidth + 0.5,
         scrollWidth: document.documentElement.scrollWidth,
       };
     });
@@ -129,6 +194,8 @@ test("settings create buttons do not overflow a narrow viewport", async ({
     if (
       state.count !== 1 ||
       state.dataSlot !== "button" ||
+      state.href !== page.href ||
+      state.outside ||
       state.scrollWidth > state.clientWidth
     ) {
       failures.push({ ...state, path: page.path });
