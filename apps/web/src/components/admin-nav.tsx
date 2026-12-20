@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { useDisclosure } from "@hataraku/components/use-disclosure";
+import {
+  Disclosure,
+  useDisclosureClose,
+} from "@hataraku/components/disclosure";
 import { ChevronDown, Menu } from "@hataraku/ui/icons";
 
 import { baFocusRing } from "#src/components/ba-focus.ts";
@@ -68,36 +71,46 @@ const AdminNav = ({ current }: { current: SettingsPath }) => (
   <AdminNavList current={current} />
 );
 
-const MobileDrawer = ({ current }: { current: SettingsPath }) => {
-  const { close, detailsRef, onToggle } = useDisclosure();
+const MobileAdminPanel = ({ current }: { current: SettingsPath }) => {
+  const close = useDisclosureClose();
 
-  return (
-    <details className="relative" onToggle={onToggle} ref={detailsRef}>
-      <summary
-        className={`${baFocusRing} border-border bg-card text-foreground shadow-ba-control inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border px-3 py-1.5 text-sm [&::-webkit-details-marker]:hidden`}
-      >
+  return <AdminNavList current={current} onNavigate={close} />;
+};
+
+const MobileDrawer = ({
+  current,
+  resetKey,
+}: {
+  current: SettingsPath;
+  resetKey: string;
+}) => (
+  <Disclosure
+    align="left"
+    panelClassName="max-h-[70vh] w-72 max-w-[calc(100vw-2rem)] p-3"
+    resetKey={resetKey}
+    summary={
+      <>
         <Menu aria-hidden="true" className="size-4" />
         设置
         <ChevronDown aria-hidden="true" className="size-3.5" />
-      </summary>
-      <div className="disclosure-panel bg-popover text-popover-foreground border-border shadow-ba absolute top-full left-0 z-30 mt-2 max-h-[70vh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border p-3">
-        <AdminNavList current={current} onNavigate={close} />
-      </div>
-    </details>
-  );
-};
+      </>
+    }
+    summaryClassName="inline-flex min-h-11 items-center gap-2 border border-border bg-card px-3 py-1.5 text-sm text-foreground shadow-ba-control"
+  >
+    <MobileAdminPanel current={current} />
+  </Disclosure>
+);
 
 /**
  * The narrow-screen drawer.
  *
- * It reuses `useDisclosure`, so outside pointerdown, Escape (returning focus to the summary), a link
- * activation and a route change all close it the same way the header menus do; keying it on the path
- * is what makes a route change start closed.
+ * It reuses the shared `Disclosure`, so outside pointerdown, Escape (returning focus to the summary),
+ * a link activation and a route change all close it the same way the header menus do.
  */
 const AdminMobileNav = ({ current }: { current: SettingsPath }) => {
   const pathname = usePathname();
 
-  return <MobileDrawer current={current} key={pathname} />;
+  return <MobileDrawer current={current} resetKey={pathname} />;
 };
 
 /** The sidebar resolves the active path itself so the server layout can render it once. */

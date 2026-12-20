@@ -8,12 +8,12 @@
     "./admonition": "./src/admonition.tsx",
     "./code-block": "./src/code-block.tsx",
     "./compact-link": "./src/compact-link.ts",
+    "./disclosure": "./src/disclosure.tsx",
     "./focus-ring": "./src/focus-ring.ts",
     "./highlight": "./src/highlight.tsx",
     "./module-tile": "./src/module-tile.tsx",
     "./pager": "./src/pager.tsx",
-    "./table-of-contents": "./src/table-of-contents.tsx",
-    "./use-disclosure": "./src/use-disclosure.ts"
+    "./table-of-contents": "./src/table-of-contents.tsx"
   },
   "dependencies": {
     "@hataraku/ui": "workspace:*"

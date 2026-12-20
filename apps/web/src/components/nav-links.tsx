@@ -4,7 +4,10 @@ import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { useDisclosure } from "@hataraku/components/use-disclosure";
+import {
+  Disclosure,
+  useDisclosureClose,
+} from "@hataraku/components/disclosure";
 import { ChevronDown, Menu } from "@hataraku/ui/icons";
 
 import { baFocusRing } from "#src/components/ba-focus.ts";
@@ -20,8 +23,8 @@ import { UserMenu } from "#src/components/user-menu.tsx";
  * mobile panel lists every destination flat, because a disclosure inside a disclosure is worse than
  * a longer list.
  *
- * Both disclosures use `useDisclosure`, so outside-click, route change, Escape and a link activation
- * all close through the same state instead of separate patches per panel.
+ * Both disclosures use the shared `Disclosure` panel, so outside-click, route change, Escape and a
+ * link activation all close through the same contract instead of separate patches per panel.
  */
 
 interface NavItem {
@@ -159,41 +162,50 @@ const NavLink = ({
   </li>
 );
 
+const MoreMenuLinks = ({ currentPath }: { currentPath: string }) => {
+  const close = useDisclosureClose();
+
+  return (
+    <ul className="flex flex-col gap-1 text-sm">
+      {BROWSE.map((link) => (
+        <li key={link.href}>
+          <Link
+            aria-current={link.isActive(currentPath) ? "page" : undefined}
+            className={linkClass(link.isActive(currentPath), false)}
+            href={link.href}
+            onClick={close}
+          >
+            {link.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
 const MoreMenu = ({ currentPath }: { currentPath: string }) => {
-  const { close, detailsRef, onToggle } = useDisclosure();
   const groupIsActive = activeItem(BROWSE, currentPath) !== undefined;
 
   return (
-    <details className="relative" onToggle={onToggle} ref={detailsRef}>
-      <summary
-        className={[
-          baFocusRing,
-          "flex cursor-pointer list-none items-center gap-1 rounded-lg px-3 py-1.5 font-medium [&::-webkit-details-marker]:hidden",
-          groupIsActive
-            ? "bg-accent text-accent-foreground shadow-ba-control"
-            : "text-muted-foreground hover:text-foreground hover:bg-accent/60",
-        ].join(" ")}
-      >
-        更多
-        <ChevronDown aria-hidden="true" className="size-3.5" />
-      </summary>
-      <div className="disclosure-panel bg-popover text-popover-foreground border-border shadow-ba absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-40 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-xl border p-2">
-        <ul className="flex flex-col gap-1 text-sm">
-          {BROWSE.map((link) => (
-            <li key={link.href}>
-              <Link
-                aria-current={link.isActive(currentPath) ? "page" : undefined}
-                className={linkClass(link.isActive(currentPath), false)}
-                href={link.href}
-                onClick={close}
-              >
-                {link.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </details>
+    <Disclosure
+      align="left"
+      panelClassName="max-h-[calc(100dvh-4rem)] w-40 max-w-[calc(100vw-2rem)] p-2"
+      resetKey={currentPath}
+      summary={
+        <>
+          更多
+          <ChevronDown aria-hidden="true" className="size-3.5" />
+        </>
+      }
+      summaryClassName={[
+        "flex items-center gap-1 px-3 py-1.5 font-medium",
+        groupIsActive
+          ? "bg-accent text-accent-foreground shadow-ba-control"
+          : "text-muted-foreground hover:text-foreground hover:bg-accent/60",
+      ].join(" ")}
+    >
+      <MoreMenuLinks currentPath={currentPath} />
+    </Disclosure>
   );
 };
 
@@ -232,7 +244,7 @@ export const NavLinks = ({
         ))}
         {isBar ? (
           <li>
-            <MoreMenu currentPath={pathname} key={pathname} />
+            <MoreMenu currentPath={pathname} />
           </li>
         ) : null}
         {after.map((link) => (
@@ -249,37 +261,51 @@ export const NavLinks = ({
   );
 };
 
-const MobileDisclosure = ({
+const MobileMenuPanel = ({
   isAdmin,
   user,
 }: {
   isAdmin: boolean;
   user: { email: string; name: string } | null;
 }) => {
-  const { close, detailsRef, onToggle } = useDisclosure();
+  const close = useDisclosureClose();
 
   return (
-    <details
-      className="relative lg:hidden"
-      onToggle={onToggle}
-      ref={detailsRef}
-    >
-      <summary
-        className={`${baFocusRing} border-border bg-card text-foreground shadow-ba-control flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1 rounded-lg border px-3 py-2 text-sm [&::-webkit-details-marker]:hidden`}
-      >
-        <Menu aria-hidden="true" className="size-4" />
-        <span className="max-[360px]:sr-only">菜单</span>
-      </summary>
-      <div className="disclosure-panel bg-popover text-popover-foreground border-border shadow-ba absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-4rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-xl border p-2">
-        <NavLinks label="主导航（移动）" onNavigate={close} variant="menu" />
-        <div className="border-border mt-2 flex items-center justify-between gap-2 border-t p-2 pt-3">
-          <UserMenu isAdmin={isAdmin} user={user} />
-          <ModeToggle />
-        </div>
+    <>
+      <NavLinks label="主导航（移动）" onNavigate={close} variant="menu" />
+      <div className="border-border mt-2 flex items-center justify-between gap-2 border-t p-2 pt-3">
+        <UserMenu isAdmin={isAdmin} user={user} />
+        <ModeToggle />
       </div>
-    </details>
+    </>
   );
 };
+
+const MobileDisclosure = ({
+  isAdmin,
+  resetKey,
+  user,
+}: {
+  isAdmin: boolean;
+  resetKey: string;
+  user: { email: string; name: string } | null;
+}) => (
+  <Disclosure
+    align="right"
+    className="lg:hidden"
+    panelClassName="max-h-[calc(100dvh-4rem)] w-72 max-w-[calc(100vw-2rem)] p-2"
+    resetKey={resetKey}
+    summary={
+      <>
+        <Menu aria-hidden="true" className="size-4" />
+        <span className="max-[360px]:sr-only">菜单</span>
+      </>
+    }
+    summaryClassName="flex min-h-11 min-w-11 items-center justify-center gap-1 border border-border bg-card px-3 py-2 text-sm text-foreground shadow-ba-control"
+  >
+    <MobileMenuPanel isAdmin={isAdmin} user={user} />
+  </Disclosure>
+);
 
 /** The narrow-screen disclosure that holds the full menu; a new route starts it closed. */
 export const MobileNav = ({
@@ -291,5 +317,5 @@ export const MobileNav = ({
 }) => {
   const pathname = usePathname();
 
-  return <MobileDisclosure isAdmin={isAdmin} key={pathname} user={user} />;
+  return <MobileDisclosure isAdmin={isAdmin} resetKey={pathname} user={user} />;
 };
