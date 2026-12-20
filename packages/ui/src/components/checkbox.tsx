@@ -3,7 +3,7 @@
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
 
 import { Check } from "../icons.ts";
-import { disabledState, focusRing, invalidState } from "../lib/recipes.ts";
+import { focusRing, invalidState } from "../lib/recipes.ts";
 import { cn } from "../lib/utils.ts";
 
 function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
@@ -11,7 +11,7 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        `peer border-input bg-card group-has-[:focus-visible]/field-label:not-data-checked:border-input ${focusRing} ${invalidState} aria-invalid:aria-checked:border-destructive data-checked:border-primary-foreground data-checked:bg-primary data-checked:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-primary-foreground rounded-control relative flex size-4 shrink-0 items-center justify-center border transition-colors group-has-disabled/field:opacity-50 group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 ${disabledState} disabled:cursor-not-allowed`,
+        `peer border-input bg-card group-has-[:focus-visible]/field-label:not-data-checked:border-input ${focusRing} ${invalidState} aria-invalid:aria-checked:border-destructive data-checked:border-primary-foreground data-checked:bg-primary data-checked:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-primary-foreground rounded-control relative flex size-4 shrink-0 items-center justify-center border transition-colors group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-50`,
         className
       )}
       {...props}

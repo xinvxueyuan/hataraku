@@ -278,6 +278,7 @@ export const PostEditor = ({
         <div className="grid gap-2">
           <Label htmlFor="post-slug">别名（可选）</Label>
           <Input
+            aria-describedby="post-slug-hint"
             id="post-slug"
             onChange={(event) => {
               const { value } = event.target;
@@ -292,7 +293,7 @@ export const PostEditor = ({
             placeholder="留空则使用数字 id"
             value={form.slug}
           />
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-xs" id="post-slug-hint">
             留空时地址是 /blog/&lt;id&gt;；填写后优先使用别名。
           </p>
           <label
@@ -300,6 +301,7 @@ export const PostEditor = ({
             htmlFor="post-slug-only"
           >
             <input
+              aria-describedby="post-slug-only-hint"
               checked={form.slugOnly}
               className={checkboxClass}
               disabled={slug === null}
@@ -311,7 +313,7 @@ export const PostEditor = ({
             />
             仅别名可访问
           </label>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-xs" id="post-slug-only-hint">
             {slug === null
               ? "先填写别名，数字地址才会停止对外可见。"
               : "开启后只能通过别名访问，数字 id 返回 404。"}
@@ -324,6 +326,7 @@ export const PostEditor = ({
         <div className="grid gap-2">
           <Label htmlFor="post-category">分类</Label>
           <Input
+            aria-describedby="post-category-hint"
             id="post-category"
             list="post-category-options"
             onChange={(event) => {
@@ -339,7 +342,7 @@ export const PostEditor = ({
               </option>
             ))}
           </datalist>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-xs" id="post-category-hint">
             留空表示不分分类；输入不存在的 slug 会新建该分类（名称与 slug
             相同）。
           </p>
@@ -348,6 +351,7 @@ export const PostEditor = ({
         <div className="grid gap-2">
           <Label htmlFor="post-tags">标签</Label>
           <Input
+            aria-describedby="post-tags-hint"
             id="post-tags"
             onChange={(event) => {
               patch({ tags: event.target.value });
@@ -355,7 +359,7 @@ export const PostEditor = ({
             placeholder="react, 随笔"
             value={form.tags}
           />
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-xs" id="post-tags-hint">
             用逗号分隔；不存在的标签会新建。标签页地址是
             /blog/taxonomy/tag/&lt;slug&gt;。
           </p>
@@ -364,6 +368,7 @@ export const PostEditor = ({
         <div className="grid gap-2">
           <Label htmlFor="post-published-at">发布日期</Label>
           <Input
+            aria-describedby="post-published-at-hint"
             id="post-published-at"
             onChange={(event) => {
               patch({ publishedAt: event.target.value });
@@ -371,7 +376,10 @@ export const PostEditor = ({
             type="date"
             value={form.publishedAt}
           />
-          <p className="text-muted-foreground text-xs">
+          <p
+            className="text-muted-foreground text-xs"
+            id="post-published-at-hint"
+          >
             留空时首次发布会自动记为当天。
           </p>
         </div>

@@ -312,9 +312,12 @@ export const SiteProfileForm = ({
         </div>
       </fieldset>
 
-      <fieldset className="border-border bg-card grid gap-4 rounded-xl border p-4">
+      <fieldset
+        aria-describedby="social-links-hint"
+        className="border-border bg-card grid gap-4 rounded-xl border p-4"
+      >
         <legend className="px-1 text-sm font-medium">社交链接</legend>
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-xs" id="social-links-hint">
           只接受 http(s) 地址；留空即从「关于」页移除。
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -406,10 +409,13 @@ export const SiteProfileForm = ({
         </div>
       </fieldset>
 
-      <fieldset className="border-border bg-card grid gap-4 rounded-xl border p-4">
+      <fieldset
+        aria-describedby="analytics-intro-hint"
+        className="border-border bg-card grid gap-4 rounded-xl border p-4"
+      >
         <legend className="px-1 text-sm font-medium">站点统计</legend>
 
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-sm" id="analytics-intro-hint">
           默认关闭。启用后，被选中的第三方统计服务会收到访问数据（页面地址、来源、
           设备与时区等），本站既不代理也不过滤这些数据；停用后不再加载脚本。
         </p>
@@ -454,6 +460,7 @@ export const SiteProfileForm = ({
           <div className={`${FIELD} sm:col-span-2`}>
             <Label htmlFor="analytics-script-src">脚本地址（可选）</Label>
             <Input
+              aria-describedby="analytics-script-src-hint"
               id="analytics-script-src"
               onChange={(event) => {
                 patchAnalytics({ scriptSrc: event.target.value });
@@ -461,7 +468,10 @@ export const SiteProfileForm = ({
               placeholder="https://…（自建服务时填，留空用官方地址）"
               value={form.analytics.scriptSrc}
             />
-            <p className="text-muted-foreground text-xs">
+            <p
+              className="text-muted-foreground text-xs"
+              id="analytics-script-src-hint"
+            >
               只接受 https；「自建脚本」必须填这一项。
             </p>
           </div>
@@ -473,6 +483,7 @@ export const SiteProfileForm = ({
             htmlFor="analytics-enabled"
           >
             <input
+              aria-describedby="analytics-intro-hint"
               checked={form.analytics.enabled}
               className={checkboxClass}
               id="analytics-enabled"
@@ -489,6 +500,7 @@ export const SiteProfileForm = ({
             htmlFor="analytics-dnt"
           >
             <input
+              aria-describedby="analytics-dnt-hint"
               checked={form.analytics.respectDnt}
               className={checkboxClass}
               id="analytics-dnt"
@@ -501,7 +513,7 @@ export const SiteProfileForm = ({
           </label>
         </div>
 
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-xs" id="analytics-dnt-hint">
           勾选「尊重 Do Not Track」时，浏览器声明了 DNT 的访客不会加载脚本；
           统计只在正式构建里注入，开发与测试环境不会向第三方发送任何数据。
         </p>
