@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import type { AdminPath } from "#src/components/admin-nav.tsx";
 import { baFocusRing } from "#src/components/ba-focus.ts";
+import type { SettingsPath } from "#src/lib/settings-registry.ts";
 
 /**
  * A settings page's header and content. The frame (sidebar + content column) lives in
@@ -30,7 +30,7 @@ export const SettingsPageHeader = ({
 );
 
 /** The way back from an editor to its index. */
-export const AdminBackLink = ({ href }: { href: AdminPath }) => (
+export const AdminBackLink = ({ href }: { href: SettingsPath }) => (
   <nav className="text-sm">
     <Link
       className={`${baFocusRing} text-muted-foreground hover:text-ring rounded-sm hover:underline`}
