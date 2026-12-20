@@ -118,8 +118,13 @@ const MicroNotePage = async ({ params }: PageProps) => {
           { label: title },
         ]}
       />
-      <MicroEntry entry={note} heading preload standalone />
-      <ShareActions label="分享这条微言" title={title} url={url} />
+      <MicroEntry
+        entry={note}
+        footer={<ShareActions label="分享这条微言" title={title} url={url} />}
+        heading
+        preload
+        standalone
+      />
     </ContentFrame>
   );
 };
