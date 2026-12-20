@@ -33,6 +33,7 @@ const AXE_RUN = `async (source) => {
 
 test("public and admin templates have no automated accessibility violations", async ({
   browser,
+  screen,
 }) => {
   const { client, cookie } = await signUp();
 
@@ -59,6 +60,37 @@ test("public and admin templates have no automated accessibility violations", as
     title: `可访问性测试 ${Date.now()}`,
   });
 
+  const stamp = Date.now();
+  const noteTag = `a11y-note-${stamp}`;
+
+  const note = await client.content.micro.create({
+    content: "可访问性测试微言。",
+    published: true,
+    tags: [noteTag],
+  });
+
+  const diary = await client.media.diary.create({
+    content: "可访问性测试日记。",
+    date: "2026-01-01",
+    published: true,
+    tags: ["a11y"],
+    title: `可访问性日记 ${stamp}`,
+  });
+
+  const project = await client.content.projects.create({
+    bodyMd: "## 可访问性项目\n\n这是项目正文。",
+    description: "项目摘要",
+    published: true,
+    slug: `a11y-project-${stamp}`,
+    title: `可访问性项目 ${stamp}`,
+  });
+
+  await client.content.changelog.create({
+    changes: ["可访问性测试发布说明"],
+    releasedAt: "2026-01-01",
+    version: `a11y-${stamp}`,
+  });
+
   const paths = [
     "/",
     "/about",
@@ -68,12 +100,18 @@ test("public and admin templates have no automated accessibility violations", as
     "/blog/archive",
     "/blog/taxonomy",
     `/blog/${post.slug ?? String(post.id)}`,
+    "/changelog",
     "/diary",
+    `/diary/${diary.slug}`,
     "/docs",
     "/docs/authoring",
+    "/docs/getting-started",
     "/login",
     "/notes",
+    `/notes/${note.slug}`,
+    `/notes/tag/${encodeURIComponent(noteTag)}`,
     "/projects",
+    `/projects/${project.slug}`,
     "/search?q=react",
     "/toolbox",
     "/toolbox/devices",
@@ -97,6 +135,11 @@ test("public and admin templates have no automated accessibility violations", as
     expect({ path, violations }).toEqual({ path, violations: [] });
   }
   /* oxlint-enable no-await-in-loop */
+
+  await browser.goto(`/notes/tag/${encodeURIComponent(noteTag)}`, {
+    waitUntil: "networkidle",
+  });
+  await expect(screen.getByText("可访问性测试微言。")).toBeVisible();
 });
 
 test("dark public templates have no automated accessibility violations", async ({
