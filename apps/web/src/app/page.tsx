@@ -5,6 +5,7 @@ import { ModuleTile } from "@hataraku/components/module-tile";
 import { homeMetadata } from "#src/components/page-metadata.ts";
 import { PortalHero } from "#src/components/portal-hero.tsx";
 import { loadSiteProfile } from "#src/components/site-content.ts";
+import { SiteLink } from "#src/components/site-link.tsx";
 import { loadPortal } from "#src/server/portal.ts";
 
 export const generateMetadata = async (): Promise<Metadata> =>
@@ -64,6 +65,7 @@ const HomePage = async () => {
                 description={description}
                 href={href}
                 label={label}
+                linkComponent={SiteLink}
                 meta={meta}
               />
             </li>
