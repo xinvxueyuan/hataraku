@@ -325,6 +325,7 @@ export const SiteProfileForm = ({
             <div className={FIELD} key={key}>
               <Label htmlFor={`social-${key}`}>{SOCIAL_LABELS.get(key)}</Label>
               <Input
+                aria-describedby="social-links-hint"
                 id={`social-${key}`}
                 onChange={(event) => {
                   patchSocial(key, event.target.value);

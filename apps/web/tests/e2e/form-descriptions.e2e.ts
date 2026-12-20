@@ -139,6 +139,11 @@ test("admin editor helper text is exposed as accessible descriptions", async ({
       name: "social links fieldset",
     },
     {
+      fragments: ["只接受 http(s) 地址", "留空即从「关于」页移除"],
+      locator: profileForm.getByLabel("GitHub"),
+      name: "social GitHub URL",
+    },
+    {
       fragments: ["默认关闭", "停用后不再加载脚本"],
       locator: profileForm.getByRole("group", { name: "站点统计" }),
       name: "analytics fieldset",
