@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { compactLink } from "@hataraku/components/compact-link";
 import { focusRing } from "@hataraku/components/focus-ring";
@@ -51,11 +52,14 @@ export const hasMicroImages = (entry: MicroEntryData): boolean =>
  */
 export const MicroEntry = ({
   entry,
+  footer,
   heading = false,
   preload = false,
   standalone = false,
 }: {
   entry: MicroEntryData;
+  /** Optional content rendered inside the standalone detail card after the entry. */
+  footer?: ReactNode;
   /** Render the note itself as the page's h1 (its detail page). */
   heading?: boolean;
   /** Preload the first two images (the grid shows two per row); only the first entry with an image above the fold should ask. */
@@ -158,6 +162,8 @@ export const MicroEntry = ({
           ))}
         </ul>
       )}
+
+      {footer}
     </article>
   );
 };
