@@ -15,6 +15,26 @@ const visit = async (browser: Browser, path: string) => {
   await browser.goto(path, { waitUntil: "networkidle" });
 };
 
+const breadcrumbScope = async (browser: Browser) =>
+  await browser.evaluate(() => {
+    const nav = document.querySelector('nav[aria-label="面包屑"]');
+
+    if (nav === null) {
+      return null;
+    }
+
+    const article = document.querySelector("main article");
+
+    return {
+      beforeArticle:
+        article === null
+          ? null
+          : nav.compareDocumentPosition(article) ===
+            Node.DOCUMENT_POSITION_FOLLOWING,
+      insideArticle: nav.closest("article") !== null,
+    };
+  });
+
 const fetchAboutHtml = async () => {
   const response = await fetch(`${e2eBaseURL}/about`);
 
@@ -4366,6 +4386,20 @@ test("an article shows a breadcrumb trail back to the writing index", async ({
   expect(
     targetHeights.length > 0 && targetHeights.every((height) => height >= 24)
   ).toBeTruthy();
+
+  expect(await breadcrumbScope(browser)).toEqual({
+    beforeArticle: true,
+    insideArticle: false,
+  });
+
+  await browser.setViewport({ height: 900, width: 320 });
+
+  const layout = await browser.evaluate(() => ({
+    clientWidth: document.documentElement.clientWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+  }));
+
+  expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
 });
 
 test("detail pages share the breadcrumb hierarchy", async ({
@@ -4438,6 +4472,10 @@ test("detail pages share the breadcrumb hierarchy", async ({
       { href: "/projects", text: "项目" },
     ],
   });
+  expect(await breadcrumbScope(browser)).toEqual({
+    beforeArticle: true,
+    insideArticle: false,
+  });
 
   await visit(browser, "/albums/e2e-album");
   expect(await readTrail()).toEqual({
@@ -4448,6 +4486,10 @@ test("detail pages share the breadcrumb hierarchy", async ({
       { href: "/albums", text: "相册" },
     ],
   });
+  expect(await breadcrumbScope(browser)).toEqual({
+    beforeArticle: null,
+    insideArticle: false,
+  });
 
   await visit(browser, "/docs/getting-started");
   expect(await readTrail()).toEqual({
@@ -4457,6 +4499,10 @@ test("detail pages share the breadcrumb hierarchy", async ({
       { href: "/", text: "首页" },
       { href: "/docs", text: "文档" },
     ],
+  });
+  expect(await breadcrumbScope(browser)).toEqual({
+    beforeArticle: true,
+    insideArticle: false,
   });
 
   await visit(browser, `/notes/${note.slug}`);
@@ -4469,6 +4515,10 @@ test("detail pages share the breadcrumb hierarchy", async ({
       { href: "/notes", text: "微言" },
     ],
   });
+  expect(await breadcrumbScope(browser)).toEqual({
+    beforeArticle: true,
+    insideArticle: false,
+  });
 
   await visit(browser, `/diary/${entry.slug}`);
   expect(await readTrail()).toEqual({
@@ -4478,6 +4528,10 @@ test("detail pages share the breadcrumb hierarchy", async ({
       { href: "/", text: "首页" },
       { href: "/diary", text: "日记" },
     ],
+  });
+  expect(await breadcrumbScope(browser)).toEqual({
+    beforeArticle: true,
+    insideArticle: false,
   });
 
   await visit(browser, `/blog/taxonomy/category/${categorySlug}`);
@@ -4499,6 +4553,16 @@ test("detail pages share the breadcrumb hierarchy", async ({
       { href: "/notes", text: "微言" },
     ],
   });
+
+  await browser.setViewport({ height: 900, width: 320 });
+  await visit(browser, `/diary/${entry.slug}`);
+
+  const layout = await browser.evaluate(() => ({
+    clientWidth: document.documentElement.clientWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+  }));
+
+  expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
 });
 
 test("an article shows a reading progress bar unless reduced motion is requested", async ({

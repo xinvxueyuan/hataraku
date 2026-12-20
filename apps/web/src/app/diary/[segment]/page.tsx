@@ -148,18 +148,18 @@ const DiaryEntryPage = async ({ params }: PageProps) => {
   return (
     <ContentFrame width="reading">
       <JsonLd data={graph} />
+      <Breadcrumbs
+        items={[
+          { href: "/", label: "首页" },
+          { href: "/diary", label: "日记" },
+          { label: title },
+        ]}
+      />
       <article
         className="border-border bg-card text-card-foreground shadow-ba rounded-card flex flex-col gap-8 p-5 sm:p-8 print:border-0 print:p-0 print:shadow-none"
         data-slot="diary-entry"
       >
         <header className="flex flex-col gap-4">
-          <Breadcrumbs
-            items={[
-              { href: "/", label: "首页" },
-              { href: "/diary", label: "日记" },
-              { label: title },
-            ]}
-          />
           <div className="text-muted-foreground flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
             {date === null ? null : <time dateTime={dateTime}>{date}</time>}
             {[
