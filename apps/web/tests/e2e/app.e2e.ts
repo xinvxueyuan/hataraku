@@ -386,6 +386,48 @@ test("the settings root sends visitors without a session to login first", async 
   expect(location.searchParams.get("redirect")).toBe("/settings");
 });
 
+test("the writing desk overview links every settings section in the sidebar", async ({
+  browser,
+  screen,
+}) => {
+  await signUpThroughUi(browser, screen);
+  await visit(browser, "/settings/admin");
+
+  const links = await browser.evaluate(() => ({
+    nav: [
+      ...new Set(
+        [
+          ...document.querySelectorAll<HTMLAnchorElement>(
+            'nav[aria-label="设置"] a'
+          ),
+        ]
+          .flatMap((link) => {
+            const href = link.getAttribute("href");
+
+            return href === null ? [] : [href];
+          })
+          .toSorted()
+      ),
+    ],
+    overview: [
+      ...document.querySelectorAll<HTMLAnchorElement>(
+        '[data-slot="admin-index"] a'
+      ),
+    ]
+      .flatMap((link) => {
+        const href = link.getAttribute("href");
+
+        return href === null ? [] : [href];
+      })
+      .toSorted(),
+  }));
+
+  expect(links.overview).toEqual(
+    links.nav.filter((href) => href !== "/settings/admin")
+  );
+  expect(links.overview).toContain("/settings/api");
+});
+
 test("the OpenAPI document publishes the token-write contract", async () => {
   const response = await fetch(`${e2eBaseURL}/api/openapi.json`);
   const payload: unknown = await response.json();
