@@ -11,6 +11,7 @@
     ".": "./src/index.ts",
     "./mdx-guard": "./src/mdx-guard.ts",
     "./plain-text": "./src/search/plain-text.ts",
+    "./public-openapi": "./src/public-openapi.ts",
     "./reading-time": "./src/reading-time.ts"
   },
   "dependencies": {
@@ -20,7 +21,9 @@
     "@hataraku/db": "workspace:*",
     "@orama/orama": "catalog:",
     "@orama/stopwords": "catalog:",
+    "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",
+    "@orpc/zod": "catalog:",
     "drizzle-orm": "catalog:",
     "remark-gfm": "catalog:",
     "remark-parse": "catalog:",

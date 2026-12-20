@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  isApiReferencePath,
+  isApiSpecPath,
   isNoStorePublicApiPath,
   isPublicApiPath,
   isPublicApiProcedure,
@@ -125,6 +127,20 @@ describe("public API contract", () => {
 
   it.each(PUBLIC_PATHS)("matches %s as public: %s", (path, expected) => {
     expect(isPublicApiPath(path)).toBe(expected);
+  });
+
+  it("recognises the document and the reference UI paths", () => {
+    expect({
+      notReference: isApiReferencePath("/spec.json"),
+      notSpec: isApiSpecPath("/posts"),
+      reference: ["/", ""].map((path) => isApiReferencePath(path)),
+      spec: ["/spec.json", "/openapi.json/"].map((path) => isApiSpecPath(path)),
+    }).toStrictEqual({
+      notReference: false,
+      notSpec: false,
+      reference: [true, true],
+      spec: [true, true],
+    });
   });
 
   it.each(GET_CORS)("CORS for %s %s", (method, path, expected) => {

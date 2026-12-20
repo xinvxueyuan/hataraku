@@ -540,6 +540,79 @@ test("the standalone API mirrors the public CORS contract", async () => {
   expect(writePreflight.headers.get("access-control-allow-origin")).toBeNull();
 });
 
+test("the standalone API publishes the same public contract as the web app", async () => {
+  const standalone = new URL(e2eBaseURL);
+
+  standalone.port = String(Number(standalone.port) + 1);
+
+  const [webResponse, standaloneResponse] = await Promise.all([
+    fetch(`${e2eBaseURL}/api/openapi.json`),
+    fetch(`${standalone.origin}/api/spec.json`),
+  ]);
+
+  expect(webResponse.status).toBe(200);
+  expect(standaloneResponse.status).toBe(200);
+
+  const operationSchema = z.object({
+    security: z.array(z.record(z.string(), z.array(z.string()))).optional(),
+  });
+
+  const documentSchema = z.object({
+    components: z.object({
+      securitySchemes: z.record(z.string(), z.unknown()),
+    }),
+    externalDocs: z.object({ url: z.string() }).optional(),
+    info: z.record(z.string(), z.unknown()),
+    paths: z.record(z.string(), z.record(z.string(), operationSchema)),
+    servers: z.array(z.object({ url: z.string() })),
+  });
+
+  const web = documentSchema.parse(await webResponse.json());
+  const mirror = documentSchema.parse(await standaloneResponse.json());
+
+  const writesOf = (document: typeof web) =>
+    Object.entries(document.paths)
+      .flatMap(([path, item]) =>
+        ["post", "patch"].flatMap((method) =>
+          item[method]?.security === undefined
+            ? []
+            : [{ method, path, security: item[method]?.security }]
+        )
+      )
+      .toSorted((left, right) =>
+        `${left.method} ${left.path}`.localeCompare(
+          `${right.method} ${right.path}`
+        )
+      );
+
+  expect(Object.keys(mirror.paths).toSorted()).toEqual(
+    Object.keys(web.paths).toSorted()
+  );
+  expect(mirror.components.securitySchemes).toEqual(
+    web.components.securitySchemes
+  );
+  expect(writesOf(mirror)).toEqual(writesOf(web));
+  expect(mirror.info).toEqual(web.info);
+  // Each deployment documents its own address; the two origins differ in this stack.
+  expect(web.servers[0]?.url).toBe(`${e2eBaseURL}/api`);
+  expect(mirror.servers[0]?.url).toBe(`${standalone.origin}/api`);
+  // Only the guide link differs: the standalone deployment serves no /docs/api page.
+  expect(web.externalDocs?.url).toBe(`${e2eBaseURL}/docs/api`);
+  expect(mirror.externalDocs).toBeUndefined();
+
+  const reference = await fetch(`${standalone.origin}/api`);
+
+  expect(reference.status).toBe(200);
+  expect(reference.headers.get("content-security-policy")).toContain(
+    "default-src 'self'"
+  );
+
+  const html = await reference.text();
+
+  expect(html).toContain(`fetch("/api/spec.json")`);
+  expect(html).not.toContain("/docs/api");
+});
+
 test("public API HEAD and trailing slash requests carry CORS", async () => {
   const webOrigin = e2eBaseURL;
   const standalone = new URL(e2eBaseURL);
@@ -1843,6 +1916,51 @@ test("an API token can be created, shown once, and revoked safely", async ({
   await browser.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(revoke).toBeFocused();
+});
+
+// The token list is site-wide and revoked rows stay listed, so this test runs after the settings
+// flow above, which expects the list to hold only the token it created.
+test("the standalone API accepts a scoped bearer token for writes", async () => {
+  const { client } = await signUp();
+  const standalone = new URL(e2eBaseURL);
+
+  standalone.port = String(Number(standalone.port) + 1);
+
+  const allowed = await client.apiTokens.create({
+    name: "standalone posts token",
+    scopes: ["posts:write"],
+  });
+
+  const forbidden = await client.apiTokens.create({
+    name: "standalone notes token",
+    scopes: ["notes:write"],
+  });
+
+  const title = `Standalone token write ${String(Date.now())}`;
+
+  const write = await fetch(`${standalone.origin}/api/posts`, {
+    body: JSON.stringify({ title }),
+    headers: {
+      authorization: `Bearer ${allowed.token}`,
+      "content-type": "application/json",
+    },
+    method: "POST",
+  });
+
+  const denied = await fetch(`${standalone.origin}/api/posts`, {
+    body: JSON.stringify({ title: `${title} denied` }),
+    headers: {
+      authorization: `Bearer ${forbidden.token}`,
+      "content-type": "application/json",
+    },
+    method: "POST",
+  });
+
+  expect(write.status).toBe(200);
+  expect(z.object({ title: z.string() }).parse(await write.json()).title).toBe(
+    title
+  );
+  expect(denied.status).toBe(403);
 });
 
 test("the dark theme survives a reload", async ({ browser, screen }) => {
