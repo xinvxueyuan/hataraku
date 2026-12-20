@@ -163,7 +163,7 @@ export const MicroEntry = ({
         </ul>
       )}
 
-      {footer}
+      {standalone ? footer : null}
     </article>
   );
 };
