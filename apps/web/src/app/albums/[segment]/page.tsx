@@ -140,7 +140,7 @@ const AlbumPage = async ({ params }: PageProps) => {
             { label: album.title },
           ]}
         />
-        <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
+        <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight wrap-anywhere sm:text-5xl">
           <TitleTransition name={`album-title-${album.id}`}>
             <span>{album.title}</span>
           </TitleTransition>
