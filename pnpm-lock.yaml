@@ -619,9 +619,6 @@ importers:
       '@orpc/server':
         specifier: 'catalog:'
         version: 1.17.4(ws@8.23.2)
-      '@orpc/zod':
-        specifier: 'catalog:'
-        version: 1.17.4(@orpc/contract@1.17.4)(@orpc/server@1.17.4(ws@8.23.2))(ws@8.23.2)(zod@4.6.7)
       '@t3-oss/env-core':
         specifier: 'catalog:'
         version: 0.13.11(typescript@7.1.2)(zod@4.6.7)
@@ -677,9 +674,6 @@ importers:
       '@orpc/tanstack-query':
         specifier: 'catalog:'
         version: 1.17.4(@orpc/client@1.17.4(patch_hash=5c6419c6e4f073ff30a34e43895e4caf75f9af57c59590379a32841feee7ab51))(@tanstack/query-core@5.108.9)
-      '@orpc/zod':
-        specifier: 'catalog:'
-        version: 1.17.4(@orpc/contract@1.17.4)(@orpc/server@1.17.4(ws@8.23.2))(ws@8.23.2)(zod@4.6.7)
       '@t3-oss/env-core':
         specifier: 'catalog:'
         version: 0.13.11(typescript@7.1.2)(zod@4.6.7)
@@ -816,9 +810,15 @@ importers:
       '@orama/stopwords':
         specifier: 'catalog:'
         version: 3.1.18
+      '@orpc/openapi':
+        specifier: 'catalog:'
+        version: 1.17.4(ws@8.23.2)
       '@orpc/server':
         specifier: 'catalog:'
         version: 1.17.4(ws@8.23.2)
+      '@orpc/zod':
+        specifier: 'catalog:'
+        version: 1.17.4(@orpc/contract@1.17.4)(@orpc/server@1.17.4(ws@8.23.2))(ws@8.23.2)(zod@4.6.7)
       drizzle-orm:
         specifier: 'catalog:'
         version: 1.0.0-rc.4(postgres@3.4.9)(zod@4.6.7)

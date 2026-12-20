@@ -1,12 +1,11 @@
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
 import { ORPCError, onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 import type { Context as HonoContext } from "hono";
 
-import { appRouter } from "@hataraku/api";
+import { appRouter, resolveApiToken } from "@hataraku/api";
 import type { Context } from "@hataraku/api";
+import { publicApiDocumentationResponse } from "@hataraku/api/public-openapi";
 
 import { auth, db } from "#src/context.ts";
 import { env } from "#src/env.ts";
@@ -36,9 +35,31 @@ const mount =
     const apiRequest =
       url.href === c.req.url ? c.req.raw : new Request(url, c.req.raw);
 
+    if (prefix === "/api") {
+      const relativePath = url.pathname.slice("/api".length) || "/";
+
+      const documentation = await publicApiDocumentationResponse(
+        apiRequest,
+        relativePath,
+        {
+          origin: url.origin,
+          specPath: "/api/spec.json",
+        }
+      );
+
+      if (documentation !== undefined) {
+        return documentation;
+      }
+    }
+
     const session = await auth.api.getSession({
       headers: apiRequest.headers,
     });
+
+    const apiToken =
+      session === null
+        ? await resolveApiToken(db, apiRequest.headers.get("authorization"))
+        : null;
 
     const wantsHead = prefix === "/api" && apiRequest.method === "HEAD";
 
@@ -48,7 +69,7 @@ const mount =
 
     const { matched, response } = await handler.handle(transportRequest, {
       // The API owns the rule that reads the allowlist; the server only hands it over.
-      context: { adminEmails: env.ADMIN_EMAILS, db, session },
+      context: { adminEmails: env.ADMIN_EMAILS, apiToken, db, session },
       prefix,
     });
 
@@ -75,17 +96,6 @@ export const rpc = mount(
 export const openApi = mount(
   new OpenAPIHandler(appRouter, {
     interceptors: [onError(logServerError)],
-    plugins: [
-      new OpenAPIReferencePlugin({
-        schemaConverters: [new ZodToJsonSchemaConverter()],
-        specGenerateOptions: {
-          info: {
-            title: "hataraku",
-            version: "0.0.0",
-          },
-        },
-      }),
-    ],
   }),
   "/api"
 );

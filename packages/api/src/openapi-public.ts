@@ -356,7 +356,8 @@ export const publicRoute = (key: string): PublicRouteMetadata => {
 export const isPublicApiProcedure = (path: readonly string[]): boolean =>
   PUBLIC_PROCEDURE_KEYS.has(path.join("."));
 
-const DOCUMENT_PATHS = new Set(["/", "/spec.json", "/openapi.json"]);
+const SPEC_PATHS = new Set(["/spec.json", "/openapi.json"]);
+const DOCUMENT_PATHS = new Set(["/", ...SPEC_PATHS]);
 
 const normalizePath = (pathname: string): string => {
   const trimmed = pathname.replace(/\/+$/u, "");
@@ -392,6 +393,14 @@ export const isPublicApiPath = (pathname: string): boolean => {
     PUBLIC_PATH_PATTERNS.some((pattern) => pattern.test(path))
   );
 };
+
+/** True when the /api-relative path is the reference UI. */
+export const isApiReferencePath = (pathname: string): boolean =>
+  normalizePath(pathname) === "/";
+
+/** True when the /api-relative path serves the OpenAPI document; both spellings are equivalent. */
+export const isApiSpecPath = (pathname: string): boolean =>
+  SPEC_PATHS.has(normalizePath(pathname));
 
 /** Public reads that probe live state and must never be cached by a client or proxy. */
 export const isNoStorePublicApiPath = (pathname: string): boolean =>
