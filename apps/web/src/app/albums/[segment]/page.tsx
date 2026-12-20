@@ -1,4 +1,3 @@
-import { ORPCError } from "@orpc/client";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,6 +15,7 @@ import { pageMetadata } from "#src/components/page-metadata.ts";
 import { SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { TitleTransition } from "#src/components/title-transition.tsx";
+import { isMissingContent } from "#src/lib/content-lookup.ts";
 import {
   breadcrumbSchema,
   imageGallerySchema,
@@ -34,7 +34,7 @@ const loadAlbumOrNull = cache(async (segment: string) => {
   try {
     return await serverCall.media.albums.byRef({ segment });
   } catch (error) {
-    if (error instanceof ORPCError && error.code === "NOT_FOUND") {
+    if (isMissingContent(error)) {
       return null;
     }
 

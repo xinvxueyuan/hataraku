@@ -1,4 +1,3 @@
-import { ORPCError } from "@orpc/client";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -15,6 +14,7 @@ import { ShareActions } from "#src/components/share-actions.tsx";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { TitleTransition } from "#src/components/title-transition.tsx";
+import { isMissingContent } from "#src/lib/content-lookup.ts";
 import { prepareBody } from "#src/lib/prepare-body.ts";
 import { projectLinks, projectStatusLabel } from "#src/lib/project-labels.ts";
 import {
@@ -40,7 +40,7 @@ const loadProjectOrNull = cache(async (segment: string) => {
   try {
     return await serverCall.content.projects.bySlug({ slug: segment });
   } catch (error) {
-    if (error instanceof ORPCError && error.code === "NOT_FOUND") {
+    if (isMissingContent(error)) {
       return null;
     }
 

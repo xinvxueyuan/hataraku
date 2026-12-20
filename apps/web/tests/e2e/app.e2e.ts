@@ -540,6 +540,41 @@ test("the standalone API mirrors the public CORS contract", async () => {
   expect(writePreflight.headers.get("access-control-allow-origin")).toBeNull();
 });
 
+test("public API inputs reject NUL bytes with BAD_REQUEST", async () => {
+  const query = await fetch(`${e2eBaseURL}/api/posts?categorySlug=%00`);
+  const path = await fetch(`${e2eBaseURL}/api/posts/%00`);
+
+  expect(query.status).toBe(400);
+  expect(path.status).toBe(400);
+});
+
+test("a malformed content segment answers 404 instead of an error", async () => {
+  const paths = [
+    "/blog/%00",
+    "/notes/%00",
+    "/diary/%00",
+    "/projects/%00",
+    "/albums/%00",
+  ];
+
+  const statuses = await Promise.all(
+    paths.map(async (path) => {
+      const response = await fetch(`${e2eBaseURL}${path}`);
+      const html = await response.text();
+
+      return {
+        noindex: /name="robots" content="[^"]*noindex/u.test(html),
+        path,
+        status: response.status,
+      };
+    })
+  );
+
+  expect(statuses).toEqual(
+    paths.map((path) => ({ noindex: true, path, status: 404 }))
+  );
+});
+
 test("the standalone API publishes the same public contract as the web app", async () => {
   const standalone = new URL(e2eBaseURL);
 
