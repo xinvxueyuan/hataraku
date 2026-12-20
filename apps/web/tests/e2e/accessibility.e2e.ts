@@ -33,6 +33,7 @@ const AXE_RUN = `async (source) => {
 
 test("public and admin templates have no automated accessibility violations", async ({
   browser,
+  screen,
 }) => {
   const { client, cookie } = await signUp();
 
@@ -84,6 +85,12 @@ test("public and admin templates have no automated accessibility violations", as
     title: `可访问性项目 ${stamp}`,
   });
 
+  await client.content.changelog.create({
+    changes: ["可访问性测试发布说明"],
+    releasedAt: "2026-01-01",
+    version: `a11y-${stamp}`,
+  });
+
   const paths = [
     "/",
     "/about",
@@ -128,6 +135,11 @@ test("public and admin templates have no automated accessibility violations", as
     expect({ path, violations }).toEqual({ path, violations: [] });
   }
   /* oxlint-enable no-await-in-loop */
+
+  await browser.goto(`/notes/tag/${encodeURIComponent(noteTag)}`, {
+    waitUntil: "networkidle",
+  });
+  await expect(screen.getByText("可访问性测试微言。")).toBeVisible();
 });
 
 test("dark public templates have no automated accessibility violations", async ({
