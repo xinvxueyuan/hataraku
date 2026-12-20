@@ -493,7 +493,7 @@ const SearchSummary = ({
       data-slot="search-count"
     >
       找到 {result.total + docCount} 条结果
-      {parts.length === 0 ? "" : `（${parts.join("、")}）`}
+      {parts.length > 1 ? `（${parts.join("、")}）` : ""}
     </p>
   );
 };
