@@ -423,6 +423,51 @@ test("the OpenAPI document publishes the token-write contract", async () => {
   ).toEqual([]);
 });
 
+test("the OpenAPI document publishes the scope each write requires", async () => {
+  const response = await fetch(`${e2eBaseURL}/api/openapi.json`);
+  expect(response.status).toBe(200);
+
+  const payload: unknown = await response.json();
+
+  const operationSchema = z.object({
+    description: z.string().optional(),
+    security: z.array(z.record(z.string(), z.array(z.string()))).optional(),
+  });
+
+  const document = z
+    .object({
+      paths: z.record(z.string(), z.record(z.string(), operationSchema)),
+    })
+    .parse(payload);
+
+  const writes = [
+    ["/posts", "post", "posts:write"],
+    ["/posts/{id}", "patch", "posts:write"],
+    ["/posts/{id}/publish", "post", "posts:write"],
+    ["/posts/{id}/unpublish", "post", "posts:write"],
+    ["/notes", "post", "notes:write"],
+    ["/notes/{id}", "patch", "notes:write"],
+    ["/projects", "post", "projects:write"],
+    ["/projects/{id}", "patch", "projects:write"],
+    ["/changelog", "post", "changelog:write"],
+  ] as const;
+
+  expect(
+    writes.flatMap(([path, method, scope]) => {
+      const operation = document.paths[path]?.[method];
+
+      const scopes = (operation?.security ?? []).flatMap(
+        (requirement) => requirement.bearerToken ?? []
+      );
+
+      return scopes.includes(scope) &&
+        (operation?.description?.includes(scope) ?? false)
+        ? []
+        : [{ method, path, scope }];
+    })
+  ).toEqual([]);
+});
+
 test("the standalone API mirrors the public CORS contract", async () => {
   const apiOrigin = new URL(e2eBaseURL);
 
