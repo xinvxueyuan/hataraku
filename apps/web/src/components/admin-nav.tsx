@@ -85,7 +85,8 @@ const MobileDrawer = ({
   resetKey: string;
 }) => (
   <Disclosure
-    panelClassName="left-0 max-h-[70vh] w-72 max-w-[calc(100vw-2rem)] p-3"
+    align="left"
+    panelClassName="max-h-[70vh] w-72 max-w-[calc(100vw-2rem)] p-3"
     resetKey={resetKey}
     summary={
       <>

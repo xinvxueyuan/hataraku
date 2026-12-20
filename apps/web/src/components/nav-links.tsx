@@ -188,7 +188,8 @@ const MoreMenu = ({ currentPath }: { currentPath: string }) => {
 
   return (
     <Disclosure
-      panelClassName="left-0 max-h-[calc(100dvh-4rem)] w-40 max-w-[calc(100vw-2rem)] p-2"
+      align="left"
+      panelClassName="max-h-[calc(100dvh-4rem)] w-40 max-w-[calc(100vw-2rem)] p-2"
       resetKey={currentPath}
       summary={
         <>
@@ -290,8 +291,9 @@ const MobileDisclosure = ({
   user: { email: string; name: string } | null;
 }) => (
   <Disclosure
+    align="right"
     className="lg:hidden"
-    panelClassName="right-0 max-h-[calc(100dvh-4rem)] w-72 max-w-[calc(100vw-2rem)] p-2"
+    panelClassName="max-h-[calc(100dvh-4rem)] w-72 max-w-[calc(100vw-2rem)] p-2"
     resetKey={resetKey}
     summary={
       <>

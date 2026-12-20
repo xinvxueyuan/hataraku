@@ -38,7 +38,8 @@ const TocDrawer = ({
   resetKey: string;
 }) => (
   <Disclosure
-    panelClassName="left-0 max-h-[calc(100dvh-var(--toc-panel-top,7.25rem)-1rem)] w-64 max-w-full p-3 wrap-anywhere"
+    align="left"
+    panelClassName="max-h-[calc(100dvh-var(--toc-panel-top,7.25rem)-1rem)] w-64 max-w-full p-3 wrap-anywhere"
     resetKey={resetKey}
     summary={
       <>

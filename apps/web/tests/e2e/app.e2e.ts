@@ -2876,8 +2876,10 @@ test("mobile disclosures stay in the viewport and support Escape and outside pre
               open: details.open,
               overflowY: style.overflowY,
               overscroll: style.overscrollBehaviorY,
+              pageScrollWidth: document.documentElement.scrollWidth,
+              panelClientWidth: panel.clientWidth,
+              panelScrollWidth: panel.scrollWidth,
               right: rect.right,
-              scrollWidth: document.documentElement.scrollWidth,
               top: rect.top,
               viewportHeight: window.innerHeight,
               viewportWidth: document.documentElement.clientWidth,
@@ -2897,7 +2899,12 @@ test("mobile disclosures stay in the viewport and support Escape and outside pre
         expect(opened.top).toBeGreaterThanOrEqual(0);
         expect(opened.right).toBeLessThanOrEqual(opened.viewportWidth);
         expect(opened.bottom).toBeLessThanOrEqual(opened.viewportHeight);
-        expect(opened.scrollWidth).toBeLessThanOrEqual(opened.viewportWidth);
+        expect(opened.panelScrollWidth).toBeLessThanOrEqual(
+          opened.panelClientWidth
+        );
+        expect(opened.pageScrollWidth).toBeLessThanOrEqual(
+          opened.viewportWidth
+        );
 
         await browser.keyboard.press("Escape");
         await sleep(50);
@@ -2923,6 +2930,21 @@ test("mobile disclosures stay in the viewport and support Escape and outside pre
 
         await trigger.tap();
         await sleep(200);
+
+        const reopened = await browser.evaluate(
+          ({ pick, selector }) => {
+            const summaries = [
+              ...document.querySelectorAll<HTMLElement>(selector),
+            ];
+
+            const summary = pick === "last" ? summaries.at(-1) : summaries[0];
+
+            return summary?.closest("details")?.open ?? false;
+          },
+          { pick: surface.pick, selector: surface.selector }
+        );
+
+        expect(reopened).toBe(true);
 
         await browser.evaluate(() => {
           document.body.dispatchEvent(

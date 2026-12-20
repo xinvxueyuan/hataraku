@@ -12,9 +12,11 @@ import type { ReactNode, SyntheticEvent } from "react";
 
 import { cn } from "@hataraku/ui/lib/utils";
 
-import { focusRing } from "./focus-ring.ts";
+import { fitDisclosurePanel } from "./disclosure-position.ts";
+import { focusRingWithoutRadius } from "./focus-ring.ts";
 
 interface DisclosureProps {
+  align: "left" | "right";
   children: ReactNode;
   className?: string;
   panelClassName?: string;
@@ -24,7 +26,7 @@ interface DisclosureProps {
 }
 
 const summaryBase = cn(
-  focusRing,
+  focusRingWithoutRadius,
   "cursor-pointer list-none rounded-lg [&::-webkit-details-marker]:hidden"
 );
 
@@ -55,6 +57,7 @@ export const useDisclosureClose = (): (() => void) => {
  * While open, scroll and resize listeners keep the panel inside the viewport below its trigger.
  */
 const DisclosureSurface = ({
+  align,
   children,
   className,
   panelClassName,
@@ -133,23 +136,35 @@ const DisclosureSurface = ({
       if (panel !== null && summaryElement !== null) {
         const syncPanel = () => {
           panel.style.removeProperty("max-height");
+          panel.style.removeProperty("top");
+          panel.style.removeProperty("bottom");
+          panel.style.removeProperty("margin-top");
+          panel.style.removeProperty("margin-bottom");
 
           const computed = Number(
             getComputedStyle(panel).maxHeight.replace(/px$/u, "")
           );
 
-          const available = Math.max(
-            0,
-            Math.floor(
-              window.innerHeight -
-                summaryElement.getBoundingClientRect().bottom -
-                16
-            )
+          const summaryRect = summaryElement.getBoundingClientRect();
+
+          const placement = fitDisclosurePanel(
+            summaryRect.top,
+            summaryRect.bottom,
+            window.innerHeight
           );
 
-          if (!Number.isFinite(computed) || computed > available) {
-            panel.style.maxHeight = `${available}px`;
+          const maxHeight = Number.isFinite(computed)
+            ? Math.min(computed, placement.maxHeight)
+            : placement.maxHeight;
+
+          if (placement.side === "above") {
+            panel.style.top = "auto";
+            panel.style.bottom = "100%";
+            panel.style.marginTop = "0px";
+            panel.style.marginBottom = "0.5rem";
           }
+
+          panel.style.maxHeight = `${maxHeight}px`;
         };
 
         const schedule = () => {
@@ -176,6 +191,10 @@ const DisclosureSurface = ({
           window.removeEventListener("resize", schedule);
           window.removeEventListener("scroll", schedule);
           panel.style.removeProperty("max-height");
+          panel.style.removeProperty("top");
+          panel.style.removeProperty("bottom");
+          panel.style.removeProperty("margin-top");
+          panel.style.removeProperty("margin-bottom");
         };
       }
     }
@@ -198,7 +217,11 @@ const DisclosureSurface = ({
         {summary}
       </summary>
       <div
-        className={cn(panelBase, panelClassName)}
+        className={cn(
+          panelBase,
+          align === "left" ? "left-0" : "right-0",
+          panelClassName
+        )}
         data-slot="disclosure-panel"
         ref={panelRef}
       >
