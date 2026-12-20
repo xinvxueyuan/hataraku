@@ -166,7 +166,9 @@ test("admin editor forms stay within 320 and 390 pixel viewports", async ({
 
   const failures: {
     clientWidth: number;
+    controlCount: number;
     controls: { id: string; left: number; right: number; width: number }[];
+    formPresent: boolean;
     path: string;
     scrollWidth: number;
     width: number;
@@ -189,7 +191,9 @@ test("admin editor forms stay within 320 and 390 pixel viewports", async ({
           ...document.querySelectorAll<HTMLElement>(
             "form input, form textarea, form select"
           ),
-        ].flatMap((control) => {
+        ];
+
+        const overflowing = controls.flatMap((control) => {
           const rect = control.getBoundingClientRect();
           const visible = rect.width > 0 && rect.height > 0;
 
@@ -213,12 +217,16 @@ test("admin editor forms stay within 320 and 390 pixel viewports", async ({
 
         return {
           clientWidth: root.clientWidth,
-          controls,
+          controlCount: controls.length,
+          controls: overflowing,
+          formPresent: document.querySelector("form") !== null,
           scrollWidth: root.scrollWidth,
         };
       });
 
       if (
+        !measurement.formPresent ||
+        measurement.controlCount === 0 ||
         measurement.scrollWidth > measurement.clientWidth ||
         measurement.controls.length > 0
       ) {
