@@ -6,6 +6,7 @@ import { Images } from "@hataraku/ui/icons";
 
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
+import { formatDisplayDate } from "#src/components/display-date.ts";
 import { MediaImage } from "#src/components/media-image.tsx";
 import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
@@ -36,28 +37,9 @@ export const generateMetadata = async () => {
 
 const PAGE_SIZE = 12;
 
-const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
-  dateStyle: "medium",
-  timeZone: "Asia/Shanghai",
-});
-
 type Album = Awaited<
   ReturnType<typeof serverCall.media.albums.list>
 >["items"][number];
-
-const formatDate = (album: Album): string | null => {
-  if (album.date !== null) {
-    const parsed = new Date(`${album.date}T00:00:00Z`);
-
-    return Number.isNaN(parsed.getTime())
-      ? album.date
-      : dateFormatter.format(parsed);
-  }
-
-  return album.publishedAt === null
-    ? null
-    : dateFormatter.format(album.publishedAt);
-};
 
 interface PageProps {
   searchParams: Promise<{ page?: SearchParam }>;
@@ -67,7 +49,7 @@ const focusRing =
   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
 
 const AlbumCard = ({ album, preload }: { album: Album; preload: boolean }) => {
-  const date = formatDate(album);
+  const date = formatDisplayDate(album.date ?? album.publishedAt);
   const dateTime = album.date ?? album.publishedAt?.toISOString();
   const coverSource = album.coverKey;
 
