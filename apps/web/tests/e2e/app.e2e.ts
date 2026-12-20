@@ -1979,7 +1979,25 @@ test("an API token can be created, shown once, and revoked safely", async ({
 
   const headerCreate = screen.getByRole("button", { name: "新建令牌" });
 
-  expect(await headerCreate.getAttribute("data-slot")).toBe("button");
+  await expect(headerCreate).toBeVisible();
+
+  const headerAction = await browser.evaluate(() => {
+    const link = document.querySelector<HTMLAnchorElement>(
+      'a[href="/settings/api/new"]'
+    );
+
+    return {
+      dataSlot: link?.dataset.slot ?? null,
+      height: Math.round(link?.getBoundingClientRect().height ?? 0),
+      href: link?.getAttribute("href") ?? null,
+    };
+  });
+
+  expect(headerAction).toEqual({
+    dataSlot: "button",
+    height: 36,
+    href: "/settings/api/new",
+  });
 
   const detailHref = await screen
     .getByRole("link", { name: "查看详情 →" })

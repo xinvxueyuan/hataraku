@@ -53,7 +53,7 @@ export const AdminCreateLink = <T extends string>({
   label: string;
 }) => (
   <Button
-    className="max-w-full min-w-0 whitespace-normal"
+    className="h-auto min-h-9 max-w-full min-w-0 whitespace-normal"
     nativeButton={false}
     render={<Link href={href} />}
     size="lg"
