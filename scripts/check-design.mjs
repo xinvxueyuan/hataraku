@@ -88,8 +88,13 @@ const addNote = (message) => {
 
 // Raw colours are allowed only where they are the source of truth (the token stylesheet) or where
 // a runtime cannot consume tokens: satori renders the OG card from inline styles, with no Tailwind
-// or CSS-variable pipeline.
-const COLOR_ALLOWED_FILES = new Set(["apps/web/src/app/api/og/route.tsx"]);
+// or CSS-variable pipeline, and the /api reference is a standalone document served outside Next,
+// so its pre-mount fallback repeats the light/dark palette the app stylesheet defines.
+const COLOR_ALLOWED_FILES = new Set([
+  "apps/web/src/app/api/og/route.tsx",
+  "apps/web/src/server/api.ts",
+]);
+
 const TOKEN_STYLE_DIRECTORY = "packages/ui/src/styles/";
 
 // Layout geometry that genuinely needs a raw length stays as an explicit exception. Each entry
