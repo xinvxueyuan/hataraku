@@ -500,11 +500,13 @@
     outline-offset: 2px;
   }
 
-  &:hover {
-    border-color: var(--ba-line);
-    box-shadow:
-      0 3px 0 0 var(--ba-shadow),
-      0 12px 22px -14px var(--ba-shadow);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--ba-line);
+      box-shadow:
+        0 3px 0 0 var(--ba-shadow),
+        0 12px 22px -14px var(--ba-shadow);
+    }
   }
 }
 
@@ -544,6 +546,7 @@
   font-weight: 600;
   line-height: 1.4;
   max-inline-size: 100%;
+  min-inline-size: 0;
   overflow-wrap: anywhere;
   white-space: normal;
   box-shadow: 0 1px 0 0 var(--ba-shadow);
@@ -574,9 +577,11 @@
     box-shadow var(--ba-press-duration) ease-out,
     scale var(--ba-press-duration) ease-out;
 
-  &:hover {
-    border-color: var(--ba-line);
-    background-color: color-mix(in srgb, var(--primary) 86%, var(--ba-sky));
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--ba-line);
+      background-color: color-mix(in srgb, var(--primary) 86%, var(--ba-sky));
+    }
   }
 
   &:active {
@@ -1175,9 +1180,14 @@ a {
   font-weight: 600;
 }
 
-.prose a:hover,
 .prose a:focus-visible {
   background-color: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+@media (hover: hover) {
+  .prose a:hover {
+    background-color: color-mix(in srgb, var(--primary) 16%, transparent);
+  }
 }
 
 .prose a:focus-visible {

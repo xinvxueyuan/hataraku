@@ -11,6 +11,7 @@ import { assetUrl } from "#src/components/asset-url.ts";
 import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
+import { formatDisplayDate } from "#src/components/display-date.ts";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
@@ -103,6 +104,8 @@ const AlbumPage = async ({ params }: PageProps) => {
   });
 
   const url = new URL(contentPath("/albums", album), origin).href;
+  const date = formatDisplayDate(album.date ?? album.publishedAt);
+  const dateTime = album.date ?? album.publishedAt?.toISOString();
 
   const galleryGraph: JsonLdDocument = {
     "@context": "https://schema.org",
@@ -146,7 +149,7 @@ const AlbumPage = async ({ params }: PageProps) => {
           <p className="text-muted-foreground">{album.description}</p>
         )}
         <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          {album.date === null ? null : <span>{album.date}</span>}
+          {date === null ? null : <time dateTime={dateTime}>{date}</time>}
           <span>{album.photoCount} 张照片</span>
           {album.tags.map((tag) => (
             <Badge key={tag} variant="secondary">
