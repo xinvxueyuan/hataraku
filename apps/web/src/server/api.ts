@@ -64,14 +64,34 @@ const SCALAR_SCRIPT_INTEGRITY =
  * The inline boot script; its hash is derived at load so the policy cannot drift. It fetches the
  * same-origin document itself and mounts Scalar with that content, removing the fallback only after
  * the mount succeeds: a missing bundle, a failed fetch or a render error leaves the links in place.
+ *
+ * The reference page is not rendered by Next, so it cannot read the theme context; it reads the
+ * same `next-themes` storage key the app writes and forces Scalar into that mode. Without this,
+ * Scalar falls back to the operating-system scheme and can render dark on a light site.
  */
 const SCALAR_BOOT_SCRIPT = `
+      const storedTheme = (() => {
+        try {
+          return localStorage.getItem("theme");
+        } catch {
+          return null;
+        }
+      })();
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const dark = storedTheme === "dark" || (storedTheme !== "light" && prefersDark);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
       fetch("${PUBLIC_SPEC_PATH}")
         .then((response) =>
           response.ok ? response.json() : Promise.reject(new Error("spec"))
         )
         .then((spec) => {
-          Scalar.createApiReference("#app", { content: spec });
+          Scalar.createApiReference("#app", {
+            content: spec,
+            forceDarkModeState: dark ? "dark" : "light",
+            hideDarkModeToggle: true,
+            showDeveloperTools: "never",
+            telemetry: false,
+          });
           document.getElementById("api-fallback")?.remove();
         })
         .catch((error) => {
@@ -242,9 +262,21 @@ const docsHtml = (title: string): string =>
     "  <head>",
     '    <meta charset="utf-8" />',
     '    <meta name="viewport" content="width=device-width, initial-scale=1" />',
+    '    <meta name="color-scheme" content="light dark" />',
     `    <title>${title}</title>`,
+    '    <link rel="icon" href="/icon.svg" type="image/svg+xml" />',
     "    <style>",
-    "      #api-fallback { max-width: 40rem; margin: 0 auto; padding: 4rem 1.5rem; font-family: system-ui, sans-serif; line-height: 1.7; }",
+    "      :root { color-scheme: light dark; --page: light-dark(#eaf4ff, #0f1d31); --panel: light-dark(#ffffff, #16273f); --ink: light-dark(#2d4664, #eaf4ff); --muted: light-dark(#52667d, #a9c3da); --edge: light-dark(#b8d4ea, rgb(154 206 240 / 22%)); --link: light-dark(#1b5f8a, #8fd8f5); }",
+    '      :root[data-theme="light"] { color-scheme: light; }',
+    '      :root[data-theme="dark"] { color-scheme: dark; }',
+    "      * { box-sizing: border-box; }",
+    "      body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; background: var(--page); color: var(--ink); font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; line-height: 1.7; -webkit-font-smoothing: antialiased; }",
+    "      #app { width: 100%; }",
+    "      #api-fallback { margin: auto; width: calc(100% - 2.5rem); max-width: 40rem; padding: 2.5rem 2rem; background: var(--panel); border: 1px solid var(--edge); border-radius: 1.25rem; }",
+    "      #api-fallback h1 { margin: 0 0 0.75rem; font-size: 1.5rem; line-height: 1.3; letter-spacing: -0.01em; }",
+    "      #api-fallback p { margin: 0; color: var(--muted); }",
+    "      a { color: var(--link); text-underline-offset: 0.2em; }",
+    "      a:hover { text-decoration-thickness: 2px; }",
     "    </style>",
     "  </head>",
     "  <body>",

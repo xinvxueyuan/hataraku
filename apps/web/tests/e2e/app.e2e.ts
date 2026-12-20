@@ -299,6 +299,21 @@ test("the API reference page falls back to documentation links", async () => {
   expect(response.status).toBe(200);
   expect(html).toContain('href="/docs/api"');
   expect(html).toContain('href="/api/openapi.json"');
+  expect(html).toContain('rel="icon" href="/icon.svg"');
+});
+
+test("the API reference follows the site theme without third-party chrome", async () => {
+  const response = await fetch(`${e2eBaseURL}/api`);
+  const html = await response.text();
+
+  expect(response.status).toBe(200);
+  // The page is outside Next's provider tree, so it reads the theme key the app writes.
+  expect(html).toContain('localStorage.getItem("theme")');
+  expect(html).toContain('forceDarkModeState: dark ? "dark" : "light"');
+  expect(html).toContain("hideDarkModeToggle: true");
+  expect(html).toContain('showDeveloperTools: "never"');
+  expect(html).toContain("telemetry: false");
+  expect(html).toContain('<meta name="color-scheme" content="light dark" />');
 });
 
 test("the API reference serves a hashed CSP for its boot script", async () => {
