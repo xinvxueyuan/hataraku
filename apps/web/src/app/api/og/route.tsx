@@ -35,9 +35,10 @@ const SIZE = { height: 630, width: 1200 };
 const FONT_FAMILY = "OgCJK";
 const ACCENT = "#6d78ff";
 const ACCENT_TEXT = "#9aa3ff";
-const ACCENT_SHADOW = "#3f47b8";
 const ACCENT_GLOW = "rgba(109, 120, 255, 0.13)";
 const ACCENT_GLOW_DEEP = "rgba(72, 58, 168, 0.12)";
+const BRAND_TILE = "#11131f";
+const BRAND_BAR = "#f4f5ff";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
 
 /**
@@ -125,20 +126,71 @@ const GET = async (request: NextRequest): Promise<Response> => {
         <div style={{ alignItems: "center", display: "flex" }}>
           <div
             style={{
-              alignItems: "center",
-              backgroundColor: ACCENT,
-              borderRadius: "18px",
-              boxShadow: `7px 7px 0 0 ${ACCENT_SHADOW}`,
-              color: "#0e1020",
+              backgroundColor: BRAND_TILE,
+              borderRadius: "16px",
+              boxShadow: "0 0 0 1px rgba(139, 140, 255, 0.22)",
               display: "flex",
-              fontSize: "34px",
-              fontWeight: 700,
               height: "66px",
-              justifyContent: "center",
+              overflow: "hidden",
+              position: "relative",
               width: "66px",
             }}
           >
-            夜
+            <div
+              style={{
+                backgroundColor: ACCENT,
+                borderRadius: "999px",
+                height: "41px",
+                left: "12px",
+                position: "absolute",
+                top: "12px",
+                width: "41px",
+              }}
+            />
+            <div
+              style={{
+                backgroundColor: BRAND_TILE,
+                borderRadius: "999px",
+                height: "37px",
+                left: "22px",
+                position: "absolute",
+                top: "12px",
+                width: "37px",
+              }}
+            />
+            <div
+              style={{
+                backgroundColor: BRAND_BAR,
+                borderRadius: "999px",
+                height: "4px",
+                left: "29px",
+                position: "absolute",
+                top: "21px",
+                width: "17px",
+              }}
+            />
+            <div
+              style={{
+                backgroundColor: BRAND_BAR,
+                borderRadius: "999px",
+                height: "4px",
+                left: "29px",
+                position: "absolute",
+                top: "29px",
+                width: "21px",
+              }}
+            />
+            <div
+              style={{
+                backgroundColor: BRAND_BAR,
+                borderRadius: "999px",
+                height: "4px",
+                left: "29px",
+                position: "absolute",
+                top: "37px",
+                width: "17px",
+              }}
+            />
           </div>
           <div
             style={{
@@ -243,7 +295,7 @@ const GET = async (request: NextRequest): Promise<Response> => {
             fontFamily: FONT_FAMILY,
           }}
         >
-          {date === "" ? "hataraku" : date}
+          {date === "" ? SITE_TITLE : date}
         </div>
         <div style={{ color: "#8a8a99", display: "flex" }}>{host}</div>
       </div>
