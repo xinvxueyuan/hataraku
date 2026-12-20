@@ -2,42 +2,59 @@
 
 import { usePathname } from "next/navigation";
 
+import {
+  Disclosure,
+  useDisclosureClose,
+} from "@hataraku/components/disclosure";
 import { TableOfContents } from "@hataraku/components/table-of-contents";
 import type { TocHeading } from "@hataraku/components/table-of-contents";
-import { useDisclosure } from "@hataraku/components/use-disclosure";
 import { ChevronDown } from "@hataraku/ui/icons";
 
-/**
- * The article's table of contents.
- *
- * Desktop keeps a sticky rail; narrow screens get a disclosure that reuses the shared behaviour:
- * outside pointerdown, Escape (focus returns to the summary), a route change (keyed on the path)
- * and activating a heading all close it. The list itself is the shared component — the same one
- * the docs pages use.
- */
-const TocDrawer = ({ headings }: { headings: readonly TocHeading[] }) => {
-  const { close, detailsRef, onToggle } = useDisclosure();
+const MobileTocPanel = ({ headings }: { headings: readonly TocHeading[] }) => {
+  const close = useDisclosureClose();
 
   return (
-    <details className="relative" onToggle={onToggle} ref={detailsRef}>
-      <summary className="border-border bg-card text-foreground focus-visible:ring-ring focus-visible:ring-offset-background shadow-ba-control inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border px-3 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-        本页目录
-        <ChevronDown aria-hidden="true" className="size-3.5" />
-      </summary>
-      <div className="disclosure-panel bg-popover text-popover-foreground border-border shadow-ba absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-var(--toc-panel-top,7.25rem)-1rem)] w-64 max-w-full overflow-y-auto overscroll-contain rounded-xl border p-3 wrap-anywhere">
-        <TableOfContents
-          headings={headings}
-          label="本页目录（移动）"
-          onNavigate={close}
-          showTitle={false}
-        />
-      </div>
-    </details>
+    <TableOfContents
+      headings={headings}
+      label="本页目录（移动）"
+      onNavigate={close}
+      showTitle={false}
+    />
   );
 };
 
 /**
- * Narrow-screen entry; keyed by path so a new article starts closed.
+ * The article's table of contents.
+ *
+ * Desktop keeps a sticky rail; narrow screens get the shared `Disclosure`: outside pointerdown,
+ * Escape (focus returns to the summary), a route change and activating a heading all close it. The
+ * list itself is the shared component — the same one the docs pages use.
+ */
+const TocDrawer = ({
+  headings,
+  resetKey,
+}: {
+  headings: readonly TocHeading[];
+  resetKey: string;
+}) => (
+  <Disclosure
+    align="left"
+    panelClassName="max-h-[calc(100dvh-var(--toc-panel-top,7.25rem)-1rem)] w-64 max-w-full p-3 wrap-anywhere"
+    resetKey={resetKey}
+    summary={
+      <>
+        本页目录
+        <ChevronDown aria-hidden="true" className="size-3.5" />
+      </>
+    }
+    summaryClassName="inline-flex min-h-11 items-center gap-2 border border-border bg-card px-3 py-1.5 text-sm text-foreground shadow-ba-control"
+  >
+    <MobileTocPanel headings={headings} />
+  </Disclosure>
+);
+
+/**
+ * Narrow-screen entry; reset by path so a new article starts closed.
  *
  * The disclosure itself pins under the header so readers deep in an article can still open the
  * directory. Its wrapper stretches to the column width, which is what anchors the dropdown's
@@ -56,7 +73,7 @@ export const ArticleTocMobile = ({
 
   return (
     <div className={`${className} print:hidden`}>
-      <TocDrawer headings={headings} key={pathname} />
+      <TocDrawer headings={headings} resetKey={pathname} />
     </div>
   );
 };

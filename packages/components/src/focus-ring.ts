@@ -5,5 +5,7 @@
  * exported string keeps that from drifting between them. It is deliberately separate from the
  * primitive recipe in @hataraku/ui: a plain anchor is not a Button and does not inherit its ring.
  */
-export const focusRing =
-  "rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
+export const focusRingWithoutRadius =
+  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
+
+export const focusRing = `rounded-sm ${focusRingWithoutRadius}`;
