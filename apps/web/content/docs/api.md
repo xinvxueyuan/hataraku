@@ -84,6 +84,7 @@ Authorization: Bearer hkr_...
 | `/api/albums/{segment}`         | 按 id 或 slug 读取相册与照片                                                                                 |
 | `/api/devices`                  | 设备                                                                                                         |
 | `/api/diary`                    | 日记（`tag`、`from`、`to`、分页）                                                                            |
+| `/api/diary/{slug}`             | 按 slug 读取单篇日记                                                                                         |
 | `/api/timeline`                 | 时间线（`category`、分页）                                                                                   |
 
 分页接口返回 `{ items, page, pageSize, total, totalPages }`；时间字段是 ISO 8601 字符串。
