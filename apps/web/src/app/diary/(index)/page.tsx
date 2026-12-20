@@ -10,6 +10,7 @@ import {
   DiaryImages,
   diaryImageSources,
 } from "#src/components/diary-images.tsx";
+import { formatDisplayDate } from "#src/components/display-date.ts";
 import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import {
@@ -69,15 +70,14 @@ type DiaryEntry = Awaited<
   ReturnType<typeof serverCall.media.diary.list>
 >["items"][number];
 
-const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
-  dateStyle: "medium",
-  timeZone: "Asia/Shanghai",
-});
+const dateValue = (entry: DiaryEntry): Date | string =>
+  entry.date ?? entry.publishedAt ?? entry.createdAt;
 
 const displayDate = (entry: DiaryEntry): string =>
-  dateFormatter.format(
-    entry.date === null ? entry.createdAt : new Date(`${entry.date}T00:00:00Z`)
-  );
+  formatDisplayDate(dateValue(entry)) ?? "";
+
+const machineDate = (entry: DiaryEntry): string =>
+  entry.date ?? (entry.publishedAt ?? entry.createdAt).toISOString();
 
 const DiaryPage = async ({ searchParams }: PageProps) => {
   const { page: rawPage, tag: rawTag } = await searchParams;
@@ -225,7 +225,7 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
                     className={`${baFocusRing} text-muted-foreground hover:text-ring rounded-sm font-mono text-xs hover:underline`}
                     href={`/diary/${entry.slug}`}
                   >
-                    <time dateTime={entry.date ?? undefined}>
+                    <time dateTime={machineDate(entry)}>
                       {displayDate(entry)}
                     </time>
                   </Link>

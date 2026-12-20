@@ -94,8 +94,14 @@ const DiaryEntryPage = async ({ params }: PageProps) => {
 
   const summary = excerptOf(entry.content, 60);
   const title = entry.title ?? summary;
-  const date = formatDisplayDate(entry.date ?? entry.publishedAt);
-  const dateTime = entry.date ?? entry.publishedAt?.toISOString() ?? undefined;
+
+  const date = formatDisplayDate(
+    entry.date ?? entry.publishedAt ?? entry.createdAt
+  );
+
+  const dateTime =
+    entry.date ?? (entry.publishedAt ?? entry.createdAt).toISOString();
+
   const url = absoluteUrl(origin, `/diary/${entry.slug}`);
   const description = excerptOf(entry.content, 160);
 
