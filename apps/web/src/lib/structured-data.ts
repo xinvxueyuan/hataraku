@@ -91,6 +91,7 @@ export interface TechArticleSchema {
   dateModified?: string;
   description?: string;
   headline: string;
+  image?: string;
   inLanguage: string;
   isPartOf: { "@id": string };
   mainEntityOfPage: { "@id": string; "@type": "WebPage" };
@@ -294,6 +295,7 @@ export const breadcrumbSchema = ({
 
 export const techArticleSchema = ({
   description,
+  image,
   locale,
   origin,
   title,
@@ -301,6 +303,7 @@ export const techArticleSchema = ({
   url,
 }: {
   description?: string;
+  image?: string;
   locale: string;
   origin: string;
   title: string;
@@ -322,6 +325,10 @@ export const techArticleSchema = ({
 
   if (description !== undefined) {
     schema.description = description;
+  }
+
+  if (image !== undefined) {
+    schema.image = image;
   }
 
   if (updatedAt !== undefined) {
