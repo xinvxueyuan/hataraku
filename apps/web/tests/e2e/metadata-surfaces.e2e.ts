@@ -48,7 +48,7 @@ test("long UGC tags wrap without clipping or overflow at 320px", async ({
       published: true,
       slug: `long-tag-album-${stamp}`,
       tags: [tag],
-      title: `长标签相册 ${stamp}`,
+      title: `长标签相册 ${"x".repeat(40)}${stamp}`,
     });
 
     albumId = album.id;

@@ -77,7 +77,7 @@ const AlbumCard = ({ album, preload }: { album: Album; preload: boolean }) => {
         ) : null}
       </span>
       <span className="flex flex-1 flex-col gap-2 p-4">
-        <span className="font-heading group-hover:text-ring text-xl font-bold tracking-tight">
+        <span className="font-heading group-hover:text-ring text-xl font-bold tracking-tight wrap-anywhere">
           <TitleTransition name={`album-title-${album.id}`}>
             <span>{album.title}</span>
           </TitleTransition>
