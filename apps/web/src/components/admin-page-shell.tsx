@@ -1,5 +1,8 @@
+import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+
+import { Button } from "@hataraku/ui/components/button";
 
 import { baFocusRing } from "#src/components/ba-focus.ts";
 import type { SettingsPath } from "#src/lib/settings-registry.ts";
@@ -39,4 +42,17 @@ export const AdminBackLink = ({ href }: { href: SettingsPath }) => (
       ← 返回列表
     </Link>
   </nav>
+);
+
+/** The primary create link shared by every settings collection header. */
+export const AdminCreateLink = <T extends string>({
+  href,
+  label,
+}: {
+  href: Route<T>;
+  label: string;
+}) => (
+  <Button nativeButton={false} render={<Link href={href} />} size="lg">
+    {label}
+  </Button>
 );
