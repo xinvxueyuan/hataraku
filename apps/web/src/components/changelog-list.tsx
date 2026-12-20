@@ -9,6 +9,7 @@ import Link from "next/link";
 
 import { Card } from "@hataraku/ui/components/card";
 
+import { AdminEmptyState } from "#src/components/admin-empty-state.tsx";
 import {
   ConfirmDeleteButton,
   FormFailure,
@@ -48,13 +49,11 @@ export const ChangelogList = ({
 
   if (data.items.length === 0) {
     return (
-      <Card>
-        <p className="text-muted-foreground px-4 py-8 text-center text-sm">
-          {filtered
-            ? "没有匹配的更新日志。换个关键词或清掉筛选再看看。"
-            : "还没有更新日志。发版时记一条，读者才知道改了什么。"}
-        </p>
-      </Card>
+      <AdminEmptyState>
+        {filtered
+          ? "没有匹配的更新日志。换个关键词或清掉筛选再看看。"
+          : "还没有更新日志。发版时记一条，读者才知道改了什么。"}
+      </AdminEmptyState>
     );
   }
 

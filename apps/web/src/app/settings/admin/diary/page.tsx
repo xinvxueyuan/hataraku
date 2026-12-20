@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Card } from "@hataraku/ui/components/card";
 
+import { AdminEmptyState } from "#src/components/admin-empty-state.tsx";
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
 import {
   AdminCreateLink,
@@ -56,12 +57,10 @@ const AdminDiaryPage = async () => {
         title="日记"
       />
 
-      <Card>
-        {entries.length === 0 ? (
-          <p className="text-muted-foreground px-4 py-8 text-center text-sm">
-            还没有日记。先记下今天。
-          </p>
-        ) : (
+      {entries.length === 0 ? (
+        <AdminEmptyState>还没有日记。先记下今天。</AdminEmptyState>
+      ) : (
+        <Card>
           <ul className="divide-y" data-slot="admin-diary-list">
             {entries.map((entry) => (
               <li
@@ -91,8 +90,8 @@ const AdminDiaryPage = async () => {
               </li>
             ))}
           </ul>
-        )}
-      </Card>
+        </Card>
+      )}
     </div>
   );
 };

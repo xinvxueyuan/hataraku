@@ -11,6 +11,7 @@ import { Button } from "@hataraku/ui/components/button";
 import { Card } from "@hataraku/ui/components/card";
 import { Images } from "@hataraku/ui/icons";
 
+import { AdminEmptyState } from "#src/components/admin-empty-state.tsx";
 import {
   ConfirmDeleteButton,
   firstFailure,
@@ -60,13 +61,11 @@ export const AlbumList = ({
 
   if (data.items.length === 0) {
     return (
-      <Card>
-        <p className="text-muted-foreground px-4 py-8 text-center text-sm">
-          {filtered
-            ? "没有匹配的相册。换个关键词或清掉筛选再看看。"
-            : "还没有相册。先建一本，再往里放照片。"}
-        </p>
-      </Card>
+      <AdminEmptyState>
+        {filtered
+          ? "没有匹配的相册。换个关键词或清掉筛选再看看。"
+          : "还没有相册。先建一本，再往里放照片。"}
+      </AdminEmptyState>
     );
   }
 
