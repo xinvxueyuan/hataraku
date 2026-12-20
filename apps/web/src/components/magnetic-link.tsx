@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import type { PointerEvent, ReactNode } from "react";
 
+import { SiteLink } from "#src/components/site-link.tsx";
+
 const PULL = 0.12;
 
 const isFinePointer = (type: string) => type === "mouse" || type === "pen";
@@ -102,7 +104,7 @@ export const MagneticLink = ({
   };
 
   return (
-    <a
+    <SiteLink
       className={`magnetic-link ${className ?? ""}`.trim()}
       href={href}
       onBlur={(event) => {
@@ -115,6 +117,6 @@ export const MagneticLink = ({
       ref={anchor}
     >
       {children}
-    </a>
+    </SiteLink>
   );
 };

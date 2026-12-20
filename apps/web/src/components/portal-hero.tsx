@@ -7,6 +7,7 @@ import { MagneticLink } from "#src/components/magnetic-link.tsx";
 import { SearchForm } from "#src/components/search-form.tsx";
 import type { SitePost, SiteProfile } from "#src/components/site-content.ts";
 import { describeSite } from "#src/components/site-content.ts";
+import { SiteLink } from "#src/components/site-link.tsx";
 import { TitleTransition } from "#src/components/title-transition.tsx";
 import { resolveHeroMeta } from "#src/lib/hero-meta.ts";
 import type { PortalModule } from "#src/server/portal.ts";
@@ -25,7 +26,7 @@ const Feature = ({
   latest: PortalModule["latest"];
   href: string;
 }) => (
-  <a
+  <SiteLink
     className={`${baFocusRing} motion-lift group block min-w-0 rounded-lg`}
     href={latest?.href ?? href}
   >
@@ -40,7 +41,7 @@ const Feature = ({
     <span className="font-heading group-hover:text-ring mt-1.5 block text-2xl leading-snug font-bold tracking-tight wrap-anywhere">
       {latest?.title ?? `进入${label}`}
     </span>
-  </a>
+  </SiteLink>
 );
 
 const RecentWriting = ({ posts }: { posts: readonly SitePost[] }) => (

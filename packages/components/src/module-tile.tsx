@@ -1,10 +1,20 @@
+import type { ComponentType, ReactNode } from "react";
+
 import { ChevronRight } from "@hataraku/ui/icons";
 import { baContentRow } from "@hataraku/ui/lib/recipes";
+
+export interface ModuleTileLinkProps {
+  children: ReactNode;
+  className: string;
+  "data-slot": "module-tile";
+  href: string;
+}
 
 export interface ModuleTileProps {
   description: string;
   href: string;
   label: string;
+  linkComponent: ComponentType<ModuleTileLinkProps>;
   meta?: string;
 }
 
@@ -12,9 +22,10 @@ export const ModuleTile = ({
   description,
   href,
   label,
+  linkComponent: LinkComponent,
   meta,
 }: ModuleTileProps) => (
-  <a
+  <LinkComponent
     className={`${baContentRow} group flex items-start`}
     data-slot="module-tile"
     href={href}
@@ -38,5 +49,5 @@ export const ModuleTile = ({
       aria-hidden="true"
       className="text-muted-foreground mt-1 size-4 shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5 motion-reduce:translate-x-0 motion-reduce:transition-none"
     />
-  </a>
+  </LinkComponent>
 );
