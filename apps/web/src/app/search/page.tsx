@@ -139,17 +139,23 @@ const emptyStateContent = (
     };
   }
 
-  return {
-    advice: (
-      <>
-        试试更短的词，或者{" "}
-        <EmptyStateLink href="/blog">去看全部文章</EmptyStateLink>。
-      </>
-    ),
-    message: (
-      <>没有找到与「{query}」匹配的内容。它可能还没被写过，或者用了别的说法。</>
-    ),
-  };
+  if (reason === "no-match") {
+    return {
+      advice: (
+        <>
+          试试更短的词，或者{" "}
+          <EmptyStateLink href="/blog">去看全部文章</EmptyStateLink>。
+        </>
+      ),
+      message: (
+        <>
+          没有找到与「{query}」匹配的内容。它可能还没被写过，或者用了别的说法。
+        </>
+      ),
+    };
+  }
+
+  throw new TypeError("Unhandled search empty reason");
 };
 
 /** Empty-result advice: one shell, with copy chosen by why the results are empty. */
