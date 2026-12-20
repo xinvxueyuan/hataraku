@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge } from "@hataraku/ui/components/badge";
 import { Card } from "@hataraku/ui/components/card";
 
+import { AdminEmptyState } from "#src/components/admin-empty-state.tsx";
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
 import {
   AdminCreateLink,
@@ -48,12 +49,10 @@ const AdminTimelinePage = async () => {
         title="时间线"
       />
 
-      <Card>
-        {entries.length === 0 ? (
-          <p className="text-muted-foreground px-4 py-8 text-center text-sm">
-            还没有时间线记录。先添加一个里程碑。
-          </p>
-        ) : (
+      {entries.length === 0 ? (
+        <AdminEmptyState>还没有时间线记录。先添加一个里程碑。</AdminEmptyState>
+      ) : (
+        <Card>
           <ul className="divide-y" data-slot="admin-timeline-list">
             {entries.map((entry) => (
               <li
@@ -89,8 +88,8 @@ const AdminTimelinePage = async () => {
               </li>
             ))}
           </ul>
-        )}
-      </Card>
+        </Card>
+      )}
     </div>
   );
 };

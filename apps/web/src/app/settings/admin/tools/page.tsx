@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge } from "@hataraku/ui/components/badge";
 import { Card } from "@hataraku/ui/components/card";
 
+import { AdminEmptyState } from "#src/components/admin-empty-state.tsx";
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
 import {
   AdminCreateLink,
@@ -47,12 +48,10 @@ const AdminToolsPage = async () => {
         title="工具"
       />
 
-      <Card>
-        {tools.length === 0 ? (
-          <p className="text-muted-foreground px-4 py-8 text-center text-sm">
-            还没有收录工具。先添加一个。
-          </p>
-        ) : (
+      {tools.length === 0 ? (
+        <AdminEmptyState>还没有收录工具。先添加一个。</AdminEmptyState>
+      ) : (
+        <Card>
           <ul className="divide-y" data-slot="admin-tool-list">
             {tools.map((tool) => (
               <li
@@ -78,8 +77,8 @@ const AdminToolsPage = async () => {
               </li>
             ))}
           </ul>
-        )}
-      </Card>
+        </Card>
+      )}
     </div>
   );
 };

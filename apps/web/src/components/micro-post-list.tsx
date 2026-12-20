@@ -11,6 +11,7 @@ import { Button } from "@hataraku/ui/components/button";
 import { Card } from "@hataraku/ui/components/card";
 
 import { formatDay } from "#src/components/admin-dates.ts";
+import { AdminEmptyState } from "#src/components/admin-empty-state.tsx";
 import {
   ConfirmDeleteButton,
   firstFailure,
@@ -67,13 +68,11 @@ export const MicroPostList = ({
 
   if (data.items.length === 0) {
     return (
-      <Card>
-        <p className="text-muted-foreground px-4 py-8 text-center text-sm">
-          {filtered
-            ? "没有匹配的微言。换个关键词或清掉筛选再看看。"
-            : "还没有微言。写一条，几十个字就够。"}
-        </p>
-      </Card>
+      <AdminEmptyState>
+        {filtered
+          ? "没有匹配的微言。换个关键词或清掉筛选再看看。"
+          : "还没有微言。写一条，几十个字就够。"}
+      </AdminEmptyState>
     );
   }
 

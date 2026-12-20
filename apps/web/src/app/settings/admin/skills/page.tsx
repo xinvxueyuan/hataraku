@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Card } from "@hataraku/ui/components/card";
 
+import { AdminEmptyState } from "#src/components/admin-empty-state.tsx";
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
 import {
   AdminCreateLink,
@@ -46,12 +47,10 @@ const AdminSkillsPage = async () => {
         title="技能"
       />
 
-      <Card>
-        {skills.length === 0 ? (
-          <p className="text-muted-foreground px-4 py-8 text-center text-sm">
-            还没有技能记录。先添加一项。
-          </p>
-        ) : (
+      {skills.length === 0 ? (
+        <AdminEmptyState>还没有技能记录。先添加一项。</AdminEmptyState>
+      ) : (
+        <Card>
           <ul className="divide-y" data-slot="admin-skill-list">
             {skills.map((skill) => (
               <li
@@ -76,8 +75,8 @@ const AdminSkillsPage = async () => {
               </li>
             ))}
           </ul>
-        )}
-      </Card>
+        </Card>
+      )}
     </div>
   );
 };

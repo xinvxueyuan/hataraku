@@ -10,6 +10,7 @@ import Link from "next/link";
 import { Button } from "@hataraku/ui/components/button";
 import { Card } from "@hataraku/ui/components/card";
 
+import { AdminEmptyState } from "#src/components/admin-empty-state.tsx";
 import {
   ConfirmDeleteButton,
   firstFailure,
@@ -59,13 +60,11 @@ export const ProjectList = ({
 
   if (data.items.length === 0) {
     return (
-      <Card>
-        <p className="text-muted-foreground px-4 py-8 text-center text-sm">
-          {filtered
-            ? "没有匹配的项目。换个关键词或清掉筛选再看看。"
-            : "还没有项目。先建一个，把状态和封面填上。"}
-        </p>
-      </Card>
+      <AdminEmptyState>
+        {filtered
+          ? "没有匹配的项目。换个关键词或清掉筛选再看看。"
+          : "还没有项目。先建一个，把状态和封面填上。"}
+      </AdminEmptyState>
     );
   }
 

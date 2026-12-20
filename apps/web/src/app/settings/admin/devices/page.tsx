@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge } from "@hataraku/ui/components/badge";
 import { Card } from "@hataraku/ui/components/card";
 
+import { AdminEmptyState } from "#src/components/admin-empty-state.tsx";
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
 import {
   AdminCreateLink,
@@ -50,12 +51,10 @@ const AdminDevicesPage = async () => {
         title="设备"
       />
 
-      <Card>
-        {devices.length === 0 ? (
-          <p className="text-muted-foreground px-4 py-8 text-center text-sm">
-            还没有设备记录。先添加一台。
-          </p>
-        ) : (
+      {devices.length === 0 ? (
+        <AdminEmptyState>还没有设备记录。先添加一台。</AdminEmptyState>
+      ) : (
+        <Card>
           <ul className="divide-y" data-slot="admin-device-list">
             {devices.map((device) => (
               <li
@@ -82,8 +81,8 @@ const AdminDevicesPage = async () => {
               </li>
             ))}
           </ul>
-        )}
-      </Card>
+        </Card>
+      )}
     </div>
   );
 };

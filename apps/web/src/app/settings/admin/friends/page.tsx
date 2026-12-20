@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge } from "@hataraku/ui/components/badge";
 import { Card } from "@hataraku/ui/components/card";
 
+import { AdminEmptyState } from "#src/components/admin-empty-state.tsx";
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
 import {
   AdminCreateLink,
@@ -46,12 +47,10 @@ const AdminFriendsPage = async () => {
         title="友链"
       />
 
-      <Card>
-        {friends.length === 0 ? (
-          <p className="text-muted-foreground px-4 py-8 text-center text-sm">
-            还没有友链。先添加一个。
-          </p>
-        ) : (
+      {friends.length === 0 ? (
+        <AdminEmptyState>还没有友链。先添加一个。</AdminEmptyState>
+      ) : (
+        <Card>
           <ul className="divide-y" data-slot="admin-friend-list">
             {friends.map((friend) => (
               <li
@@ -79,8 +78,8 @@ const AdminFriendsPage = async () => {
               </li>
             ))}
           </ul>
-        )}
-      </Card>
+        </Card>
+      )}
     </div>
   );
 };
