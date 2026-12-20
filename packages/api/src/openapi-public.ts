@@ -262,7 +262,16 @@ const WRITE_ROUTES_BY_KEY = new Map<string, (typeof WRITE_API_ROUTES)[number]>(
   WRITE_API_ROUTES.map((route) => [route.key, route])
 );
 
-export const WRITE_API_SECURITY = [{ bearerToken: [] }];
+/**
+ * The security requirement for one write: the bearer scheme and the scope the procedure enforces.
+ *
+ * OpenAPI lets a non-OAuth2 security scheme list role names in the requirement array; publishing
+ * the scope there lets a client read what a token needs straight from the document, instead of
+ * cross-referencing the guide's table.
+ */
+export const writeApiSecurity = (
+  scope: ApiScope
+): [{ bearerToken: [ApiScope] }] => [{ bearerToken: [scope] }];
 
 /** Route metadata for one documented write. */
 export const writeRoute = (key: string) => {
@@ -273,6 +282,7 @@ export const writeRoute = (key: string) => {
   }
 
   return {
+    description: `需要带 \`${route.scope}\` 作用域的 API 令牌。`,
     method: route.method,
     path: route.path,
     summary: route.summary,

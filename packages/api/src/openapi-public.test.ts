@@ -8,9 +8,11 @@ import {
   PUBLIC_API_TAGS,
   publicApiCorsHeaders,
   publicRoute,
+  writeApiSecurity,
   WRITE_API_ROUTES,
   writeRoute,
 } from "#src/openapi-public.ts";
+import { isApiScope } from "#src/tokens.ts";
 
 const EXCLUDED_KEYS = [
   "apiTokens.create",
@@ -140,12 +142,21 @@ describe("public API contract", () => {
       const metadata = writeRoute(route.key);
 
       expect(metadata).toMatchObject({
+        description: `需要带 \`${route.scope}\` 作用域的 API 令牌。`,
         method: route.method,
         path: route.path,
         summary: route.summary,
         tags: [route.tag],
       });
+
+      expect(isApiScope(route.scope)).toBeTruthy();
     }
+  });
+
+  it("publishes the write scope in the security requirement", () => {
+    expect(writeApiSecurity("posts:write")).toStrictEqual([
+      { bearerToken: ["posts:write"] },
+    ]);
   });
 
   it("rejects an unknown write route key", () => {

@@ -37,8 +37,8 @@ export {
   PUBLIC_API_TAGS,
   publicApiCorsHeaders,
   publicRoute,
+  writeApiSecurity,
   WRITE_API_ROUTES,
-  WRITE_API_SECURITY,
   writeRoute,
 } from "#src/openapi-public.ts";
 

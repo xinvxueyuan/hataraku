@@ -14,8 +14,8 @@ import {
   PUBLIC_API_TAGS,
   publicApiCorsHeaders,
   resolveApiToken,
+  writeApiSecurity,
   WRITE_API_ROUTES,
-  WRITE_API_SECURITY,
 } from "@hataraku/api";
 import type { Context } from "@hataraku/api";
 import { createAuth } from "@hataraku/auth";
@@ -224,7 +224,7 @@ const buildDocument = async (origin: string): Promise<OpenApiDocument> => {
       route.method === "POST" ? pathItem?.post : pathItem?.patch;
 
     if (operation !== undefined) {
-      operation.security = [...WRITE_API_SECURITY];
+      operation.security = writeApiSecurity(route.scope);
     }
   }
 
