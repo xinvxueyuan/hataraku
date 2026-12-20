@@ -1,5 +1,4 @@
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
-import Link from "next/link";
 
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
 import {
@@ -10,7 +9,10 @@ import {
   readAdminQuery,
 } from "#src/components/admin-list-query.ts";
 import { AdminListToolbar } from "#src/components/admin-list-toolbar.tsx";
-import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
+import {
+  AdminCreateLink,
+  SettingsPageHeader,
+} from "#src/components/admin-page-shell.tsx";
 import { ChangelogList } from "#src/components/changelog-list.tsx";
 import { isForbidden, requireSession } from "#src/server/admin.ts";
 import { getQueryClient, serverApi, serverCall } from "#src/server/query.ts";
@@ -67,14 +69,7 @@ const AdminChangelogPage = async ({
   return (
     <div className="grid gap-6" data-slot="settings-page">
       <SettingsPageHeader
-        action={
-          <Link
-            className="ba-action inline-flex h-9 items-center rounded-lg px-4 text-sm font-medium"
-            href={`${PATH}/new`}
-          >
-            新建
-          </Link>
-        }
+        action={<AdminCreateLink href={`${PATH}/new`} label="新建" />}
         description="每次发版记一条，读者能看懂改了什么。"
         title="更新日志"
       />

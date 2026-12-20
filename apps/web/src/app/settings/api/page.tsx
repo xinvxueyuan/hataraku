@@ -1,6 +1,3 @@
-import Link from "next/link";
-
-import { Button } from "@hataraku/ui/components/button";
 import {
   Card,
   CardContent,
@@ -10,7 +7,10 @@ import {
 } from "@hataraku/ui/components/card";
 
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
-import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
+import {
+  AdminCreateLink,
+  SettingsPageHeader,
+} from "#src/components/admin-page-shell.tsx";
 import { ApiTokenList } from "#src/components/api-token-list.tsx";
 import { isForbidden, requireSession } from "#src/server/admin.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -18,9 +18,7 @@ import { serverCall } from "#src/server/query.ts";
 const PATH = "/settings/api";
 
 const NewTokenButton = () => (
-  <Button nativeButton={false} render={<Link href="/settings/api/new" />}>
-    新建令牌
-  </Button>
+  <AdminCreateLink href="/settings/api/new" label="新建令牌" />
 );
 
 const EmptyTokens = () => (

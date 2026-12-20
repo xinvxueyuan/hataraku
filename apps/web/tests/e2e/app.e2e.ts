@@ -1975,6 +1975,29 @@ test("an API token can be created, shown once, and revoked safely", async ({
   await screen.getByRole("button", { name: "完成，返回列表" }).tap();
   await screen.getByRole("button", { name: "离开并返回列表" }).tap();
   await expect(browser).toHaveURL("/settings/api");
+  await expect(screen.getByRole("heading", { name: "现有令牌" })).toBeVisible();
+
+  const headerCreate = screen.getByRole("link", { name: "新建令牌" });
+
+  await expect(headerCreate).toBeVisible();
+
+  const headerAction = await browser.evaluate(() => {
+    const link = document.querySelector<HTMLAnchorElement>(
+      'a[href="/settings/api/new"]'
+    );
+
+    return {
+      dataSlot: link?.dataset.slot ?? null,
+      height: Math.round(link?.getBoundingClientRect().height ?? 0),
+      href: link?.getAttribute("href") ?? null,
+    };
+  });
+
+  expect(headerAction).toEqual({
+    dataSlot: "admin-create-link",
+    height: 36,
+    href: "/settings/api/new",
+  });
 
   const detailHref = await screen
     .getByRole("link", { name: "查看详情 →" })

@@ -4,7 +4,10 @@ import { Badge } from "@hataraku/ui/components/badge";
 import { Card } from "@hataraku/ui/components/card";
 
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
-import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
+import {
+  AdminCreateLink,
+  SettingsPageHeader,
+} from "#src/components/admin-page-shell.tsx";
 import { rowLinkClass, statusPillClass } from "#src/components/admin-styles.ts";
 import {
   deviceCategoryLabel,
@@ -42,14 +45,7 @@ const AdminDevicesPage = async () => {
   return (
     <div className="grid gap-6" data-slot="settings-page">
       <SettingsPageHeader
-        action={
-          <Link
-            className="ba-action inline-flex h-9 items-center rounded-lg px-4 text-sm font-medium"
-            href={`${PATH}/new`}
-          >
-            新建
-          </Link>
-        }
+        action={<AdminCreateLink href={`${PATH}/new`} label="新建" />}
         description="手边的机器，连同它们的规格。"
         title="设备"
       />

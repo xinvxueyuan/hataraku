@@ -1,5 +1,4 @@
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
-import Link from "next/link";
 
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
 import {
@@ -11,7 +10,10 @@ import {
   readAdminQuery,
 } from "#src/components/admin-list-query.ts";
 import { AdminListToolbar } from "#src/components/admin-list-toolbar.tsx";
-import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
+import {
+  AdminCreateLink,
+  SettingsPageHeader,
+} from "#src/components/admin-page-shell.tsx";
 import { MicroPostList } from "#src/components/micro-post-list.tsx";
 import { microTypeLabel } from "#src/lib/content-labels.ts";
 import { isForbidden, requireSession } from "#src/server/admin.ts";
@@ -72,14 +74,7 @@ const AdminMicroPage = async ({
   return (
     <div className="grid gap-6" data-slot="settings-page">
       <SettingsPageHeader
-        action={
-          <Link
-            className="ba-action inline-flex h-9 items-center rounded-lg px-4 text-sm font-medium"
-            href={`${PATH}/new`}
-          >
-            新建
-          </Link>
-        }
+        action={<AdminCreateLink href={`${PATH}/new`} label="新建" />}
         description="短句与碎片，前台在 /notes。"
         title="微言"
       />

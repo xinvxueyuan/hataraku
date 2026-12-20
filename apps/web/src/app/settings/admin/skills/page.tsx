@@ -3,7 +3,10 @@ import Link from "next/link";
 import { Card } from "@hataraku/ui/components/card";
 
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
-import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
+import {
+  AdminCreateLink,
+  SettingsPageHeader,
+} from "#src/components/admin-page-shell.tsx";
 import { rowLinkClass } from "#src/components/admin-styles.ts";
 import { skillCategoryLabel } from "#src/lib/content-labels.ts";
 import { isForbidden, requireSession } from "#src/server/admin.ts";
@@ -38,14 +41,7 @@ const AdminSkillsPage = async () => {
   return (
     <div className="grid gap-6" data-slot="settings-page">
       <SettingsPageHeader
-        action={
-          <Link
-            className="ba-action inline-flex h-9 items-center rounded-lg px-4 text-sm font-medium"
-            href={`${PATH}/new`}
-          >
-            新建
-          </Link>
-        }
+        action={<AdminCreateLink href={`${PATH}/new`} label="新建" />}
         description="按分类整理的技术栈与熟练度。"
         title="技能"
       />

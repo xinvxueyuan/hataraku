@@ -1,5 +1,4 @@
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
-import Link from "next/link";
 
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
 import {
@@ -10,7 +9,10 @@ import {
   readAdminQuery,
 } from "#src/components/admin-list-query.ts";
 import { AdminListToolbar } from "#src/components/admin-list-toolbar.tsx";
-import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
+import {
+  AdminCreateLink,
+  SettingsPageHeader,
+} from "#src/components/admin-page-shell.tsx";
 import { AdminPostList } from "#src/components/admin-post-list.tsx";
 import { isForbidden, requireSession } from "#src/server/admin.ts";
 import { getQueryClient, serverApi, serverCall } from "#src/server/query.ts";
@@ -70,12 +72,7 @@ const AdminPostsPage = async ({
     <div className="grid gap-6" data-slot="settings-page">
       <SettingsPageHeader
         action={
-          <Link
-            className="ba-action inline-flex h-9 items-center rounded-lg px-4 text-sm font-medium"
-            href="/settings/admin/posts/new"
-          >
-            新建文章
-          </Link>
+          <AdminCreateLink href="/settings/admin/posts/new" label="新建文章" />
         }
         description="文章存在 Postgres 里，正文是 MDX；保存和发布都走 API。"
         title="文章"
