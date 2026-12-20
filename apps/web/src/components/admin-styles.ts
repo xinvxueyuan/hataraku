@@ -1,11 +1,16 @@
+import {
+  disabledState,
+  focusRing,
+  invalidState,
+} from "@hataraku/ui/lib/recipes";
+
 import { baFocusRing } from "#src/components/ba-focus.ts";
 
 /**
  * The BA surface for the raw textarea/select controls the editors render directly instead of
  * through the Input primitive.
  */
-export const fieldSurface =
-  "border-input bg-card text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring rounded-lg border outline-none focus-visible:ring-3";
+export const fieldSurface = `border-input bg-card text-foreground placeholder:text-muted-foreground rounded-lg border ${focusRing} ${invalidState} ${disabledState} disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed max-md:text-base`;
 
 /** Native checkbox/radio controls in the editors keep a visible keyboard focus ring. */
 export const checkboxClass =

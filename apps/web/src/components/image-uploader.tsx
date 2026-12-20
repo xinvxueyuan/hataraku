@@ -153,7 +153,7 @@ export const ImageUploader = ({
       <div className="flex flex-wrap items-center gap-2">
         <input
           accept="image/avif,image/gif,image/jpeg,image/png,image/webp"
-          className={`${fieldSurface} file:bg-secondary file:text-secondary-foreground px-3 py-2 text-xs file:mr-3 file:rounded-md file:border-0 file:px-2 file:py-1`}
+          className={`${fieldSurface} file:bg-secondary file:text-secondary-foreground w-full max-w-full min-w-0 px-3 py-2 text-xs file:mr-3 file:rounded-md file:border-0 file:px-2 file:py-1`}
           disabled={busy}
           id={inputId}
           onChange={(event: ChangeEvent<HTMLInputElement>) => {

@@ -261,7 +261,7 @@ export const PostEditor = ({
   }
 
   return (
-    <form className="grid gap-6" onSubmit={save}>
+    <form className="grid min-w-0 grid-cols-1 gap-6" onSubmit={save}>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-2">
           <Label htmlFor="post-title">标题</Label>

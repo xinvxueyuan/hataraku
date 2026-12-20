@@ -176,7 +176,7 @@ export const startTestServer = async (baseURL: string) => {
     cwd: serverDir,
     env: {
       AUTH_SIGN_IN_MAX_ATTEMPTS: "100",
-      AUTH_SIGN_UP_MAX_ATTEMPTS: "100",
+      AUTH_SIGN_UP_MAX_ATTEMPTS: "1000",
       BETTER_AUTH_SECRET: "test-secret-that-is-at-least-32-characters",
       BETTER_AUTH_URL: baseURL,
       DATABASE_URL: database.url,
@@ -197,7 +197,7 @@ export const startTestServer = async (baseURL: string) => {
       // the standalone server uses; without it the browser tests would read the development
       // database. The origin is the one the browser sends, which Better Auth checks.
       AUTH_SIGN_IN_MAX_ATTEMPTS: "100",
-      AUTH_SIGN_UP_MAX_ATTEMPTS: "100",
+      AUTH_SIGN_UP_MAX_ATTEMPTS: "1000",
       BETTER_AUTH_SECRET: "test-secret-that-is-at-least-32-characters",
       BETTER_AUTH_URL: baseURL,
       DATABASE_URL: database.url,
