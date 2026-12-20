@@ -137,7 +137,7 @@ test("settings collections share one create button on desktop", async ({
   const unexpected = measured.filter(
     (entry) =>
       entry.count !== 1 ||
-      entry.dataSlot !== "button" ||
+      entry.dataSlot !== "admin-create-link" ||
       entry.href !== entry.expectedHref ||
       entry.label !== entry.expectedLabel
   );
@@ -193,7 +193,7 @@ test("settings create buttons do not overflow a narrow viewport", async ({
 
     if (
       state.count !== 1 ||
-      state.dataSlot !== "button" ||
+      state.dataSlot !== "admin-create-link" ||
       state.href !== page.href ||
       state.outside ||
       state.scrollWidth > state.clientWidth

@@ -1977,7 +1977,7 @@ test("an API token can be created, shown once, and revoked safely", async ({
   await expect(browser).toHaveURL("/settings/api");
   await expect(screen.getByRole("heading", { name: "现有令牌" })).toBeVisible();
 
-  const headerCreate = screen.getByRole("button", { name: "新建令牌" });
+  const headerCreate = screen.getByRole("link", { name: "新建令牌" });
 
   await expect(headerCreate).toBeVisible();
 
@@ -1994,7 +1994,7 @@ test("an API token can be created, shown once, and revoked safely", async ({
   });
 
   expect(headerAction).toEqual({
-    dataSlot: "button",
+    dataSlot: "admin-create-link",
     height: 36,
     href: "/settings/api/new",
   });

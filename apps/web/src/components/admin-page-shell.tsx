@@ -2,7 +2,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Button } from "@hataraku/ui/components/button";
+import { buttonVariants } from "@hataraku/ui/components/button";
+import { cn } from "@hataraku/ui/lib/utils";
 
 import { baFocusRing } from "#src/components/ba-focus.ts";
 import type { SettingsPath } from "#src/lib/settings-registry.ts";
@@ -52,12 +53,14 @@ export const AdminCreateLink = <T extends string>({
   href: Route<T>;
   label: string;
 }) => (
-  <Button
-    className="h-auto min-h-9 max-w-full min-w-0 whitespace-normal"
-    nativeButton={false}
-    render={<Link href={href} />}
-    size="lg"
+  <Link
+    className={cn(
+      buttonVariants({ size: "lg" }),
+      "h-auto min-h-9 max-w-full min-w-0 whitespace-normal"
+    )}
+    data-slot="admin-create-link"
+    href={href}
   >
     {label}
-  </Button>
+  </Link>
 );
