@@ -363,59 +363,57 @@ const PostPage = async ({ params }: PageProps) => {
   };
 
   return (
-    <section
-      className="flex w-full flex-col gap-6 lg:flex-row lg:items-start lg:gap-10"
-      data-slot="post"
-    >
+    <section className="flex w-full flex-col gap-6" data-slot="post">
       <JsonLd data={articleGraph} />
       {headings.length > 0 ? <ArticleTocMobile headings={headings} /> : null}
+      <Breadcrumbs
+        items={[
+          { href: "/", label: "首页" },
+          { href: "/blog", label: "写作" },
+          { label: post.title },
+        ]}
+      />
 
-      <article className="border-border bg-card text-card-foreground shadow-ba rounded-card flex min-w-0 flex-1 flex-col gap-8 p-5 wrap-anywhere sm:p-8 lg:max-w-3xl print:max-w-none print:border-0 print:p-0 print:shadow-none">
-        <Breadcrumbs
-          items={[
-            { href: "/", label: "首页" },
-            { href: "/blog", label: "写作" },
-            { label: post.title },
-          ]}
-        />
+      <div className="flex w-full flex-col gap-6 lg:flex-row lg:items-start lg:gap-10">
+        <article className="border-border bg-card text-card-foreground shadow-ba rounded-card flex min-w-0 flex-1 flex-col gap-8 p-5 wrap-anywhere sm:p-8 lg:max-w-3xl print:max-w-none print:border-0 print:p-0 print:shadow-none">
+          <PostCover
+            aspectClassName="aspect-[2/1]"
+            coverKey={post.coverKey}
+            preload
+            sizes="(min-width: 768px) 768px, 100vw"
+            title={post.title}
+          />
 
-        <PostCover
-          aspectClassName="aspect-[2/1]"
-          coverKey={post.coverKey}
-          preload
-          sizes="(min-width: 768px) 768px, 100vw"
-          title={post.title}
-        />
+          <header className="flex flex-col gap-3">
+            <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
+              <TitleTransition name={`post-title-${post.id}`}>
+                <span>{post.title}</span>
+              </TitleTransition>
+            </h1>
+            {post.description === null ? null : (
+              <p className="text-muted-foreground">{post.description}</p>
+            )}
+            <ArticleByline post={displayPost} site={site} />
+          </header>
 
-        <header className="flex flex-col gap-3">
-          <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
-            <TitleTransition name={`post-title-${post.id}`}>
-              <span>{post.title}</span>
-            </TitleTransition>
-          </h1>
-          {post.description === null ? null : (
-            <p className="text-muted-foreground">{post.description}</p>
+          {rendered === null ? (
+            <p className="text-muted-foreground">这篇文章还没有正文。</p>
+          ) : (
+            <div
+              className="prose prose-neutral dark:prose-invert max-w-measure print:max-w-none [&_h2]:scroll-mt-32 lg:[&_h2]:scroll-mt-20 [&_h3]:scroll-mt-32 lg:[&_h3]:scroll-mt-20 [&_h4]:scroll-mt-32 lg:[&_h4]:scroll-mt-20"
+              data-slot="post-body"
+            >
+              {rendered.content}
+            </div>
           )}
-          <ArticleByline post={displayPost} site={site} />
-        </header>
 
-        {rendered === null ? (
-          <p className="text-muted-foreground">这篇文章还没有正文。</p>
-        ) : (
-          <div
-            className="prose prose-neutral dark:prose-invert max-w-measure print:max-w-none [&_h2]:scroll-mt-32 lg:[&_h2]:scroll-mt-20 [&_h3]:scroll-mt-32 lg:[&_h3]:scroll-mt-20 [&_h4]:scroll-mt-32 lg:[&_h4]:scroll-mt-20"
-            data-slot="post-body"
-          >
-            {rendered.content}
-          </div>
-        )}
+          <ShareActions label="分享本文" title={post.title} url={articleUrl} />
+          <RelatedPosts posts={related} />
+          <AdjacentPosts adjacent={adjacent} />
+        </article>
 
-        <ShareActions label="分享本文" title={post.title} url={articleUrl} />
-        <RelatedPosts posts={related} />
-        <AdjacentPosts adjacent={adjacent} />
-      </article>
-
-      {headings.length > 0 ? <ArticleToc headings={headings} /> : null}
+        {headings.length > 0 ? <ArticleToc headings={headings} /> : null}
+      </div>
     </section>
   );
 };
