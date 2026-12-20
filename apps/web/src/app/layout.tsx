@@ -68,7 +68,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
     twitter: {
       card: "summary_large_image",
       description: site.description,
-      images: [image],
+      images: [{ alt: site.title, height: 630, url: image, width: 1200 }],
       title: site.title,
     },
   };

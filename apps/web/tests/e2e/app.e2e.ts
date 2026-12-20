@@ -1026,6 +1026,30 @@ test("the home page uses the origin as its canonical and one description", async
   expect(twitterDescription).toBe(description);
 });
 
+test("social card images carry alt text on the site and an article", async () => {
+  const results = await Promise.all(
+    ["/", "/blog/40"].map(async (path) => {
+      const html = await fetchHtml(path);
+
+      return {
+        ogAlt:
+          /<meta property="og:image:alt" content="(?<value>[^"]+)"\s*\/?>/u.exec(
+            html
+          )?.groups?.value ?? "",
+        twitterAlt:
+          /<meta name="twitter:image:alt" content="(?<value>[^"]+)"\s*\/?>/u.exec(
+            html
+          )?.groups?.value ?? "",
+      };
+    })
+  );
+
+  for (const { ogAlt, twitterAlt } of results) {
+    expect(ogAlt).not.toBe("");
+    expect(twitterAlt).toBe(ogAlt);
+  }
+});
+
 test("OpenSearch suggestions return matching titles", async () => {
   const { client } = await signUp();
   const token = `suggest${Date.now()}`;

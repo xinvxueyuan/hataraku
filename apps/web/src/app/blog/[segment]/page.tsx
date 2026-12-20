@@ -298,7 +298,9 @@ export const generateMetadata = async ({
     twitter: {
       card: "summary_large_image",
       description: post.description ?? undefined,
-      images: [image],
+      images: [
+        { alt: `${post.title} 的分享图`, height: 630, url: image, width: 1200 },
+      ],
       title: post.title,
     },
   };
