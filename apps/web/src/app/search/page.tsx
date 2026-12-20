@@ -17,6 +17,12 @@ import { timelineCategoryLabel } from "#src/lib/content-labels.ts";
 import { searchDocs } from "#src/lib/search-docs.ts";
 import { readPage, readQuery } from "#src/lib/search-params.ts";
 import type { SearchParam } from "#src/lib/search-params.ts";
+import { buildSearchView } from "#src/lib/search-view.ts";
+import type {
+  SearchEmptyReason,
+  SearchSummaryData,
+  SearchView,
+} from "#src/lib/search-view.ts";
 import { docs } from "#src/server/docs.ts";
 import { serverCall } from "#src/server/query.ts";
 
@@ -67,81 +73,99 @@ const searchHref = (query: string, page: number): Route => {
   return search === "" ? "/search" : `/search?${search}`;
 };
 
-/** Empty-result advice: say what happened and what to try next, not "no data". */
-const EmptyResult = ({ query, total }: { query: string; total: number }) => {
-  if (total > 0) {
-    return (
-      <div className="ba-card flex max-w-2xl flex-col gap-2 p-5">
-        <p className="text-muted-foreground">这一页没有结果了。</p>
-        <p className="text-sm">
-          <Link
-            className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
-            href={searchHref(query, 1)}
-          >
+const EmptyStateLink = ({
+  children,
+  href,
+}: {
+  children: ReactNode;
+  href: Route;
+}) => (
+  <Link
+    className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+    href={href}
+  >
+    {children}
+  </Link>
+);
+
+interface EmptyStateCopy {
+  advice: ReactNode;
+  message: ReactNode;
+}
+
+const emptyStateContent = (
+  query: string,
+  reason: SearchEmptyReason
+): EmptyStateCopy => {
+  if (reason === "page-exhausted") {
+    return {
+      advice: (
+        <>
+          <EmptyStateLink href={searchHref(query, 1)}>
             回到第一页
-          </Link>
+          </EmptyStateLink>
           ，或者换一个更短的关键词。
-        </p>
-      </div>
-    );
+        </>
+      ),
+      message: "这一页没有结果了。",
+    };
   }
 
-  if (query.length <= 1) {
-    return (
-      <div className="ba-card flex max-w-2xl flex-col gap-2 p-5">
-        <p className="text-muted-foreground">
-          「{query}」只有一个字，命中的范围太宽，暂时没有可展示的内容。
-        </p>
-        <p className="text-sm">
+  if (reason === "query-too-short") {
+    return {
+      advice: (
+        <>
           换一个更具体的词试试，或者{" "}
-          <Link
-            className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
-            href="/blog"
-          >
-            去看全部文章
-          </Link>
-          。
-        </p>
-      </div>
-    );
+          <EmptyStateLink href="/blog">去看全部文章</EmptyStateLink>。
+        </>
+      ),
+      message: (
+        <>「{query}」只有一个字，命中的范围太宽，暂时没有可展示的内容。</>
+      ),
+    };
   }
 
-  if (query.length > 24) {
-    return (
-      <div className="ba-card flex max-w-2xl flex-col gap-2 p-5">
-        <p className="text-muted-foreground">
-          这个关键词有点长（{query.length} 个字），很少会整段出现在文章里。
-        </p>
-        <p className="text-sm">
+  if (reason === "query-too-long") {
+    return {
+      advice: (
+        <>
           试试更短的词，或者{" "}
-          <Link
-            className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
-            href="/blog"
-          >
-            去看全部文章
-          </Link>
-          。
-        </p>
-      </div>
-    );
+          <EmptyStateLink href="/blog">去看全部文章</EmptyStateLink>。
+        </>
+      ),
+      message: (
+        <>这个关键词有点长（{query.length} 个字），很少会整段出现在文章里。</>
+      ),
+    };
   }
+
+  return {
+    advice: (
+      <>
+        试试更短的词，或者{" "}
+        <EmptyStateLink href="/blog">去看全部文章</EmptyStateLink>。
+      </>
+    ),
+    message: (
+      <>没有找到与「{query}」匹配的内容。它可能还没被写过，或者用了别的说法。</>
+    ),
+  };
+};
+
+/** Empty-result advice: one shell, with copy chosen by why the results are empty. */
+const SearchEmptyState = ({
+  query,
+  reason,
+}: {
+  query: string;
+  reason: SearchEmptyReason;
+}) => {
+  const { advice, message } = emptyStateContent(query, reason);
 
   return (
     <div className="ba-card flex max-w-2xl flex-col gap-2 p-5">
-      <p className="text-muted-foreground">
-        没有找到与「{query}
-        」匹配的内容。它可能还没被写过，或者用了别的说法。
-      </p>
-      <p className="text-sm">
-        试试更短的词，或者{" "}
-        <Link
-          className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
-          href="/blog"
-        >
-          去看全部文章
-        </Link>
-        。
-      </p>
+      <p className="text-muted-foreground">{message}</p>
+      <p className="text-sm">{advice}</p>
     </div>
   );
 };
@@ -471,20 +495,14 @@ const SearchSection = ({
   </section>
 );
 
-const SearchSummary = ({
-  docCount,
-  result,
-}: {
-  docCount: number;
-  result: SearchResultData | null;
-}) => {
-  if (result === null) {
+const SearchSummary = ({ summary }: { summary: SearchSummaryData | null }) => {
+  if (summary === null) {
     return <p className="text-muted-foreground">输入关键词开始搜索。</p>;
   }
 
   const parts = [
-    result.total === 0 ? "" : `${result.total} 条站内内容`,
-    docCount === 0 ? "" : `${docCount} 篇文档`,
+    summary.siteCount === 0 ? "" : `${summary.siteCount} 条站内内容`,
+    summary.docCount === 0 ? "" : `${summary.docCount} 篇文档`,
   ].filter((part) => part !== "");
 
   return (
@@ -492,7 +510,7 @@ const SearchSummary = ({
       className="text-muted-foreground text-sm leading-relaxed"
       data-slot="search-count"
     >
-      找到 {result.total + docCount} 条结果
+      找到 {summary.total} 条结果
       {parts.length > 1 ? `（${parts.join("、")}）` : ""}
     </p>
   );
@@ -553,112 +571,33 @@ const DocsSection = ({
   );
 };
 
-const DbSections = ({
+const SearchResults = ({
   categoryNames,
-  hits,
   query,
+  view,
 }: {
   categoryNames: ReadonlyMap<string, string>;
-  hits: readonly SearchHitData[];
   query: string;
-}) => {
-  const postHits = hits.filter((hit) => hit.kind === "post");
-  const noteHits = hits.filter((hit) => hit.kind === "note");
-  const diaryHits = hits.filter((hit) => hit.kind === "diary");
-  const projectHits = hits.filter((hit) => hit.kind === "project");
-  const albumHits = hits.filter((hit) => hit.kind === "album");
-  const changelogHits = hits.filter((hit) => hit.kind === "changelog");
-  const timelineHits = hits.filter((hit) => hit.kind === "timeline");
-
-  const toolboxHits = hits.filter(
-    (hit) => TOOLBOX_PATHS.get(hit.kind) !== undefined
-  );
-
-  return (
-    <>
-      {postHits.length === 0 ? null : (
-        <SearchSection
-          categoryNames={categoryNames}
-          hits={postHits}
-          id="search-posts-heading"
-          label="文章"
-          query={query}
-          slot="search-results"
-        />
-      )}
-      {noteHits.length === 0 ? null : (
-        <SearchSection
-          categoryNames={categoryNames}
-          hits={noteHits}
-          id="search-notes-heading"
-          label="微言"
-          query={query}
-          slot="search-notes"
-        />
-      )}
-      {diaryHits.length === 0 ? null : (
-        <SearchSection
-          categoryNames={categoryNames}
-          hits={diaryHits}
-          id="search-diary-heading"
-          label="日记"
-          query={query}
-          slot="search-diary"
-        />
-      )}
-      {projectHits.length === 0 ? null : (
-        <SearchSection
-          categoryNames={categoryNames}
-          hits={projectHits}
-          id="search-projects-heading"
-          label="项目"
-          query={query}
-          slot="search-projects"
-        />
-      )}
-      {albumHits.length === 0 ? null : (
-        <SearchSection
-          categoryNames={categoryNames}
-          hits={albumHits}
-          id="search-albums-heading"
-          label="相册"
-          query={query}
-          slot="search-albums"
-        />
-      )}
-      {changelogHits.length === 0 ? null : (
-        <SearchSection
-          categoryNames={categoryNames}
-          hits={changelogHits}
-          id="search-changelog-heading"
-          label="更新日志"
-          query={query}
-          slot="search-changelog"
-        />
-      )}
-      {timelineHits.length === 0 ? null : (
-        <SearchSection
-          categoryNames={categoryNames}
-          hits={timelineHits}
-          id="search-timeline-heading"
-          label="时间线"
-          query={query}
-          slot="search-timeline"
-        />
-      )}
-      {toolboxHits.length === 0 ? null : (
-        <SearchSection
-          categoryNames={categoryNames}
-          hits={toolboxHits}
-          id="search-toolbox-heading"
-          label="工具箱"
-          query={query}
-          slot="search-toolbox"
-        />
-      )}
-    </>
-  );
-};
+  view: SearchView<SearchHitData>;
+}) => (
+  <>
+    {view.emptyReason === null ? null : (
+      <SearchEmptyState query={query} reason={view.emptyReason} />
+    )}
+    <DocsSection hits={view.docHits} query={query} />
+    {view.sections.map((section) => (
+      <SearchSection
+        categoryNames={categoryNames}
+        hits={section.hits}
+        id={section.id}
+        key={section.id}
+        label={section.label}
+        query={query}
+        slot={section.slot}
+      />
+    ))}
+  </>
+);
 
 const SearchPage = async ({ searchParams }: PageProps) => {
   const { page: rawPage, q } = await searchParams;
@@ -679,6 +618,7 @@ const SearchPage = async ({ searchParams }: PageProps) => {
   // Repository docs have no pagination; introduce them on the first page only so later pages
   // stay aligned with the database pager instead of repeating the same docs above every page.
   const docHits = page === 1 && query.length > 0 ? searchDocs(docs, query) : [];
+  const view = buildSearchView({ docHits, query, result });
 
   return (
     <ContentFrame>
@@ -692,18 +632,12 @@ const SearchPage = async ({ searchParams }: PageProps) => {
         </div>
 
         <div aria-live="polite" aria-atomic="true">
-          <SearchSummary docCount={docHits.length} result={result} />
+          <SearchSummary summary={view.summary} />
         </div>
-        {result !== null &&
-        result.items.length === 0 &&
-        docHits.length === 0 ? (
-          <EmptyResult query={query} total={result.total} />
-        ) : null}
-        <DocsSection hits={docHits} query={query} />
-        <DbSections
+        <SearchResults
           categoryNames={categoryNames}
-          hits={result?.items ?? []}
           query={query}
+          view={view}
         />
         {result === null ? null : (
           <Pager
