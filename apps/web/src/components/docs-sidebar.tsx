@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { useDisclosure } from "@hataraku/components/use-disclosure";
+import {
+  Disclosure,
+  useDisclosureClose,
+} from "@hataraku/components/disclosure";
 import { ChevronDown, Menu } from "@hataraku/ui/icons";
 
 import { baFocusRing } from "#src/components/ba-focus.ts";
@@ -15,8 +18,8 @@ import type { DocLink } from "#src/components/docs-nav.ts";
  *
  * Groups follow the frontmatter `section` (docs without one land in "入门") and entries within a
  * group follow `order`, so the sidebar is predictable without a second index file. The mobile
- * drawer reuses `useDisclosure`: outside click, Escape, route change and link selection close it
- * through the same state the header menus use.
+ * drawer reuses the shared `Disclosure`: outside click, Escape, route change and link selection
+ * close it through the same contract the header menus use.
  */
 const currentSlug = (pathname: string): string | null =>
   pathname.startsWith("/docs/")
@@ -67,38 +70,50 @@ const SidebarNav = ({
   );
 };
 
-const MobileDrawer = ({ docs }: { docs: readonly DocLink[] }) => {
+const MobileDrawerPanel = ({ docs }: { docs: readonly DocLink[] }) => {
   const pathname = usePathname();
-  const { close, detailsRef, onToggle } = useDisclosure();
+  const close = useDisclosureClose();
 
   return (
-    <details className="relative" onToggle={onToggle} ref={detailsRef}>
-      <summary
-        className={`${baFocusRing} border-border bg-card text-foreground shadow-ba-control inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border px-3 py-1.5 text-sm [&::-webkit-details-marker]:hidden`}
-      >
-        <Menu aria-hidden="true" className="size-4" />
-        文档目录
-        <ChevronDown aria-hidden="true" className="size-3.5" />
-      </summary>
-      <div className="disclosure-panel bg-popover text-popover-foreground border-border shadow-ba absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-var(--toc-panel-top,7.25rem)-1rem)] w-64 max-w-full overflow-y-auto rounded-xl border p-3">
-        <SidebarNav
-          groups={docsBySection(docs)}
-          label="文档目录（移动）"
-          onNavigate={close}
-          pathname={pathname}
-        />
-      </div>
-    </details>
+    <SidebarNav
+      groups={docsBySection(docs)}
+      label="文档目录（移动）"
+      onNavigate={close}
+      pathname={pathname}
+    />
   );
 };
 
-/** Mobile drawer; keyed by path so a new route starts it closed. */
+const MobileDrawer = ({
+  docs,
+  resetKey,
+}: {
+  docs: readonly DocLink[];
+  resetKey: string;
+}) => (
+  <Disclosure
+    panelClassName="left-0 max-h-[calc(100dvh-var(--toc-panel-top,7.25rem)-1rem)] w-64 max-w-full p-3"
+    resetKey={resetKey}
+    summary={
+      <>
+        <Menu aria-hidden="true" className="size-4" />
+        文档目录
+        <ChevronDown aria-hidden="true" className="size-3.5" />
+      </>
+    }
+    summaryClassName="inline-flex min-h-11 items-center gap-2 border border-border bg-card px-3 py-1.5 text-sm text-foreground shadow-ba-control"
+  >
+    <MobileDrawerPanel docs={docs} />
+  </Disclosure>
+);
+
+/** Mobile drawer; reset by path so a new route starts it closed. */
 export const DocsMobileNav = ({ docs }: { docs: readonly DocLink[] }) => {
   const pathname = usePathname();
 
   return (
     <div className="lg:hidden">
-      <MobileDrawer docs={docs} key={pathname} />
+      <MobileDrawer docs={docs} resetKey={pathname} />
     </div>
   );
 };

@@ -81,6 +81,12 @@ export default defineConfig({
         rules: { "shadcn/no-inline-styles": "off" },
       },
       {
+        // `.disclosure-panel` is the DOM hook for the shared <details> reveal animation in
+        // packages/ui/src/styles/globals.css, not a utility that Tailwind should generate.
+        files: ["packages/components/src/disclosure.tsx"],
+        rules: { "shadcn/no-unknown-classes": "off" },
+      },
+      {
         files: ["apps/mobile/**"],
         rules: {
           "react/style-prop-object": ["error", { allow: ["StatusBar"] }],

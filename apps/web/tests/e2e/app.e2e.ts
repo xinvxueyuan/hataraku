@@ -2767,6 +2767,197 @@ test("table-of-contents rails stay pinned and track the reading position", async
   }
 });
 
+test("mobile disclosures stay in the viewport and support Escape and outside press", async ({
+  browser,
+}) => {
+  const { client, cookie } = await signUp();
+  const title = `折叠面板测试 ${Date.now()}`;
+
+  const post = await client.posts.create({
+    bodyMd: "## 第一节\n\n正文。\n\n### 子节\n\n正文。\n\n## 第二节\n\n正文。",
+    publishedAt: "2026-01-01",
+    status: "published",
+    title,
+  });
+
+  const postPath = `/blog/${post.slug ?? String(post.id)}`;
+
+  await browser.setCookies(
+    cookie.split("; ").map((entry) => {
+      const separator = entry.indexOf("=");
+
+      return {
+        name: entry.slice(0, separator),
+        url: e2eBaseURL,
+        value: entry.slice(separator + 1),
+      };
+    })
+  );
+
+  const surfaces = [
+    {
+      name: "mobile navigation",
+      path: "/",
+      pick: "last",
+      selector: "header details summary",
+    },
+    {
+      name: "docs directory",
+      path: "/docs/authoring",
+      pick: "first",
+      selector: "main details summary",
+    },
+    {
+      name: "settings directory",
+      path: "/settings/admin",
+      pick: "first",
+      selector: "main details summary",
+    },
+    {
+      name: "article table of contents",
+      path: postPath,
+      pick: "first",
+      selector: 'section[data-slot="post"] details summary',
+    },
+  ] as const;
+
+  const viewports = [
+    { height: 568, width: 320 },
+    { height: 844, width: 390 },
+  ] as const;
+
+  try {
+    /* oxlint-disable no-await-in-loop -- each viewport and page pair needs the previous one to settle */
+    for (const viewport of viewports) {
+      await browser.setViewport(viewport);
+
+      for (const surface of surfaces) {
+        await visit(browser, surface.path);
+
+        const triggers = browser.locator(surface.selector);
+
+        const trigger =
+          surface.pick === "last" ? triggers.last() : triggers.first();
+
+        await trigger.tap();
+        await sleep(200);
+
+        const opened = await browser.evaluate(
+          ({ pick, selector }) => {
+            const summaries = [
+              ...document.querySelectorAll<HTMLElement>(selector),
+            ];
+
+            const summary = pick === "last" ? summaries.at(-1) : summaries[0];
+
+            if (summary === undefined) {
+              return null;
+            }
+
+            const details = summary.closest("details");
+
+            if (details === null) {
+              return null;
+            }
+
+            const panel =
+              details.querySelector<HTMLElement>(".disclosure-panel");
+
+            if (panel === null) {
+              return null;
+            }
+
+            const rect = panel.getBoundingClientRect();
+            const style = getComputedStyle(panel);
+
+            return {
+              bottom: rect.bottom,
+              left: rect.left,
+              open: details.open,
+              overflowY: style.overflowY,
+              overscroll: style.overscrollBehaviorY,
+              right: rect.right,
+              scrollWidth: document.documentElement.scrollWidth,
+              top: rect.top,
+              viewportHeight: window.innerHeight,
+              viewportWidth: document.documentElement.clientWidth,
+            };
+          },
+          { pick: surface.pick, selector: surface.selector }
+        );
+
+        if (opened === null) {
+          throw new TypeError(`The ${surface.name} panel did not open.`);
+        }
+
+        expect(opened.open).toBe(true);
+        expect(opened.overflowY).toBe("auto");
+        expect(opened.overscroll).toBe("contain");
+        expect(opened.left).toBeGreaterThanOrEqual(0);
+        expect(opened.top).toBeGreaterThanOrEqual(0);
+        expect(opened.right).toBeLessThanOrEqual(opened.viewportWidth);
+        expect(opened.bottom).toBeLessThanOrEqual(opened.viewportHeight);
+        expect(opened.scrollWidth).toBeLessThanOrEqual(opened.viewportWidth);
+
+        await browser.keyboard.press("Escape");
+        await sleep(50);
+
+        const escaped = await browser.evaluate(
+          ({ pick, selector }) => {
+            const summaries = [
+              ...document.querySelectorAll<HTMLElement>(selector),
+            ];
+
+            const summary = pick === "last" ? summaries.at(-1) : summaries[0];
+            const details = summary?.closest("details");
+
+            return {
+              focused: document.activeElement === summary,
+              open: details?.open ?? true,
+            };
+          },
+          { pick: surface.pick, selector: surface.selector }
+        );
+
+        expect(escaped).toEqual({ focused: true, open: false });
+
+        await trigger.tap();
+        await sleep(200);
+
+        await browser.evaluate(() => {
+          document.body.dispatchEvent(
+            new PointerEvent("pointerdown", {
+              bubbles: true,
+              pointerType: "mouse",
+            })
+          );
+
+          return true;
+        });
+        await sleep(50);
+
+        const afterOutside = await browser.evaluate(
+          ({ pick, selector }) => {
+            const summaries = [
+              ...document.querySelectorAll<HTMLElement>(selector),
+            ];
+
+            const summary = pick === "last" ? summaries.at(-1) : summaries[0];
+
+            return summary?.closest("details")?.open ?? true;
+          },
+          { pick: surface.pick, selector: surface.selector }
+        );
+
+        expect(afterOutside).toBe(false);
+      }
+    }
+    /* oxlint-enable no-await-in-loop */
+  } finally {
+    await client.posts.remove({ id: post.id });
+  }
+});
+
 test("docs expose callouts as notes and name their task checkboxes", async ({
   browser,
   screen,
