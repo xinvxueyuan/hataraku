@@ -10,6 +10,7 @@ import Link from "next/link";
 import { Button } from "@hataraku/ui/components/button";
 import { Card } from "@hataraku/ui/components/card";
 
+import { AdminEmptyState } from "#src/components/admin-empty-state.tsx";
 import {
   ConfirmDeleteButton,
   firstFailure,
@@ -71,13 +72,11 @@ export const AdminPostList = ({
 
   if (data.items.length === 0) {
     return (
-      <Card>
-        <p className="text-muted-foreground px-4 py-8 text-center text-sm">
-          {filtered
-            ? "没有匹配的文章。换个关键词或清掉筛选再看看。"
-            : "还没有文章。新建一篇，写点什么。"}
-        </p>
-      </Card>
+      <AdminEmptyState>
+        {filtered
+          ? "没有匹配的文章。换个关键词或清掉筛选再看看。"
+          : "还没有文章。新建一篇，写点什么。"}
+      </AdminEmptyState>
     );
   }
 
