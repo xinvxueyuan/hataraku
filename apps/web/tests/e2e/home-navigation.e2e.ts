@@ -48,6 +48,7 @@ test("home entries keep the page state during internal navigation", async ({
   browser,
 }) => {
   const { client } = await signUp();
+
   const base = profile({
     badge: "",
     cta: "浏览归档",
@@ -100,6 +101,7 @@ test("home entries keep the page state during internal navigation", async ({
 test("an external hero CTA keeps browser navigation", async ({ browser }) => {
   const { client } = await signUp();
   const externalHref = "https://example.invalid/hero";
+
   const base = profile({
     badge: "",
     cta: "外部入口",
@@ -118,7 +120,7 @@ test("an external hero CTA keeps browser navigation", async ({ browser }) => {
       const link = document.querySelector(".magnetic-link");
 
       if (!(link instanceof HTMLAnchorElement)) {
-        throw new Error("The hero CTA is not an anchor.");
+        throw new TypeError("The hero CTA is not an anchor.");
       }
 
       let preventedByPage = false;
