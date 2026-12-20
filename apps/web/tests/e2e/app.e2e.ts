@@ -425,6 +425,8 @@ test("the OpenAPI document publishes the token-write contract", async () => {
 
 test("the API guide lists every operation the OpenAPI document publishes", async () => {
   const response = await fetch(`${e2eBaseURL}/api/openapi.json`);
+  expect(response.status).toBe(200);
+
   const payload: unknown = await response.json();
 
   const document = z
@@ -449,7 +451,6 @@ test("the API guide lists every operation the OpenAPI document publishes", async
       : !html.includes(`${method.toUpperCase()} ${path}`)
   );
 
-  expect(response.status).toBe(200);
   expect(operations.length).toBeGreaterThan(0);
   expect(missing).toEqual([]);
 });
