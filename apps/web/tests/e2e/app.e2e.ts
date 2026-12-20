@@ -2532,6 +2532,10 @@ test("a doc's structured breadcrumb matches its visible trail", async ({
     jsonLd: [...document.querySelectorAll('script[type="application/ld+json"]')]
       .map((script) => script.textContent ?? "")
       .join("\n"),
+    ogImage:
+      document
+        .querySelector('meta[property="og:image"]')
+        ?.getAttribute("content") ?? "",
     visible: [
       ...document.querySelectorAll(
         'nav[aria-label="面包屑"] li:not([aria-hidden])'
@@ -2545,6 +2549,8 @@ test("a doc's structured breadcrumb matches its visible trail", async ({
     `"item":"${e2eBaseURL}/docs#docs-section-%E9%9B%86%E6%88%90"`
   );
   expect(trail.jsonLd).toContain(`"item":"${e2eBaseURL}/docs/api"`);
+  expect(trail.ogImage).not.toBe("");
+  expect(trail.jsonLd).toContain(`"image":"${trail.ogImage}"`);
 
   await visit(browser, "/docs");
 

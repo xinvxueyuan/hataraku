@@ -17,6 +17,7 @@ import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { TitleTransition } from "#src/components/title-transition.tsx";
 import { prepareBody } from "#src/lib/prepare-body.ts";
+import { socialCardUrl } from "#src/lib/social-card.ts";
 import {
   breadcrumbSchema,
   techArticleSchema,
@@ -38,6 +39,9 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
+const docDescription = (doc: { description?: string; title: string }): string =>
+  doc.description ?? `夜行栈文档：${doc.title}`;
+
 const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
   dateStyle: "medium",
   timeZone: "Asia/Shanghai",
@@ -58,7 +62,7 @@ export const generateMetadata = async ({
         title: "文档不存在",
       }
     : await pageMetadata({
-        description: doc.description ?? `夜行栈文档：${doc.title}`,
+        description: docDescription(doc),
         keywords: doc.section === undefined ? undefined : [doc.section],
         path: `/docs/${doc.slug}`,
         title: doc.title,
@@ -86,6 +90,8 @@ const DocPage = async ({ params }: PageProps) => {
 
   const origin = await siteOrigin();
   const docUrl = absoluteUrl(origin, `/docs/${doc.slug}`);
+  const description = docDescription(doc);
+  const image = socialCardUrl(origin, { description, title: doc.title });
   const section = docSectionOf(doc);
 
   const breadcrumbs: readonly BreadcrumbItem[] = [
@@ -99,7 +105,8 @@ const DocPage = async ({ params }: PageProps) => {
     "@context": "https://schema.org",
     "@graph": [
       techArticleSchema({
-        description: doc.description,
+        description,
+        image,
         locale: SITE_LOCALE,
         origin,
         title: doc.title,

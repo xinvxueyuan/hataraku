@@ -204,6 +204,8 @@ describe(techArticleSchema, () => {
     expect(
       techArticleSchema({
         description: "代码块、表格与锚点。",
+        image:
+          "https://example.com/api/og?title=%E5%86%99%E4%BD%9C%E4%B8%8E%E6%8E%92%E7%89%88",
         locale: "zh-CN",
         origin,
         title: "写作与排版",
@@ -217,6 +219,8 @@ describe(techArticleSchema, () => {
       dateModified: "2026-10-21T00:00:00.000Z",
       description: "代码块、表格与锚点。",
       headline: "写作与排版",
+      image:
+        "https://example.com/api/og?title=%E5%86%99%E4%BD%9C%E4%B8%8E%E6%8E%92%E7%89%88",
       inLanguage: "zh-CN",
       isPartOf: { "@id": "https://example.com/#website" },
       mainEntityOfPage: {
