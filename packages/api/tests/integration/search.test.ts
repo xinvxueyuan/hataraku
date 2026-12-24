@@ -116,11 +116,13 @@ describe("search.query", () => {
       .insert(posts)
       .values([
         {
+          authorId: "fixture-owner",
           ...common,
           publishedAt: new Date("2020-01-01T00:00:00.000Z"),
           slug: `tie-old-${token}`,
         },
         {
+          authorId: "fixture-owner",
           ...common,
           publishedAt: new Date("2021-01-01T00:00:00.000Z"),
           slug: `tie-new-${token}`,
@@ -609,15 +611,23 @@ describe("search.query", () => {
     const { documentCount } = await createSearchIndex(db);
 
     // Three posts, two notes, two diary entries, two projects, two albums, two releases, two
-    // timeline entries and two rows on each of the four toolbox shelves; the draft post is not
-    // indexed.
-    expect(documentCount).toBe(23);
+    // timeline entries and two rows on each toolbox shelf, plus the active author profiles.
+    // The draft post is not indexed.
+    const authors = await client.authors.list();
+    expect(documentCount).toBe(23 + authors.length);
+    const author = authors.find((entry) => entry.slug === "fixture-author");
+    expect(author).toBeDefined();
+    const result = await client.search.query({ q: "Fixture author" });
+    expect(result.items).toContainEqual(
+      expect.objectContaining({ kind: "author", slug: "fixture-author" })
+    );
   });
 
   it("strips Markdown from the indexed body before building a snippet", async () => {
     const slug = "h60-plain-snippet";
 
     await db.insert(posts).values({
+      authorId: "fixture-owner",
       bodyMd: [
         "## 标题",
         "",

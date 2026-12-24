@@ -4,7 +4,7 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 
 import type { AppRouterClient } from "@hataraku/api";
 
-const client: AppRouterClient = createORPCClient(
+export const client: AppRouterClient = createORPCClient(
   new RPCLink({ url: () => `${window.location.origin}/rpc` })
 );
 

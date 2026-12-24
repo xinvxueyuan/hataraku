@@ -59,8 +59,8 @@ describe("content write path", () => {
     await expect(call()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
-  it("refuses an account outside ADMIN_EMAILS with FORBIDDEN", async () => {
-    const client = await signUp({ adminEmails: "owner@example.com" });
+  it("refuses a reader account with FORBIDDEN", async () => {
+    const client = await signUp({ role: "reader" });
 
     await expect(client.content.micro.create(micro())).rejects.toMatchObject({
       code: "FORBIDDEN",

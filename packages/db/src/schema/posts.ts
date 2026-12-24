@@ -11,9 +11,14 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { user } from "#src/schema/auth.ts";
+
 export const posts = snakeCase.table(
   "posts",
   {
+    authorId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
     bodyMd: text(),
     categoryId: uuid(),
     categorySlug: text(),

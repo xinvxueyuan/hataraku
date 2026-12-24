@@ -43,9 +43,6 @@
       "cache": false,
       "persistent": true
     },
-    "build:mobile": {
-      "outputs": ["dist/**"]
-    },
     "content": {
       "outputs": [".velite/**"]
     }

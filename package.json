@@ -7,8 +7,6 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "pnpm run cache:prune && turbo run build",
-    "build:mobile": "turbo run build:mobile --filter=@hataraku/mobile",
-    "dev:mobile": "turbo run start --filter=@hataraku/mobile",
     "typegen": "turbo run typegen",
     "test:e2e": "turbo run test:e2e",
     "db:generate": "turbo run db:generate",
@@ -21,7 +19,7 @@
     "audit": "pnpm audit --audit-level low",
     "test": "vp test",
     "knip": "node scripts/knip.mjs",
-    "ready": "pnpm run cache:prune && pnpm run audit && turbo run typegen && pnpm run check && pnpm run check:design && pnpm run check:compat && pnpm run knip && vp test && turbo run test:e2e && turbo run build && pnpm run build:mobile",
+    "ready": "pnpm run cache:prune && pnpm run audit && turbo run typegen && pnpm run check && pnpm run check:design && pnpm run check:compat && pnpm run knip && vp test && turbo run test:e2e && turbo run build",
     "prepare": "vp config"
   },
   "devDependencies": {

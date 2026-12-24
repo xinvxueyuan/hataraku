@@ -18,7 +18,8 @@ import {
 import { Input } from "@hataraku/ui/components/input";
 import { Label } from "@hataraku/ui/components/label";
 
-import { baFocusRing } from "#src/components/ba-focus.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
+import { client } from "#src/lib/api.ts";
 import {
   authClient,
   setTwoFactorRequiredHandler,
@@ -83,6 +84,12 @@ const readableAuthFailure = (error: {
   return error.message ?? error.statusText ?? "操作失败，请稍后再试。";
 };
 
+const defaultLanding = async (): Promise<Route> => {
+  const { role } = await client.authors.me();
+
+  return role === "reader" ? "/settings" : "/settings/admin";
+};
+
 export const AuthForm = ({
   minPasswordLength,
   nonce,
@@ -91,7 +98,7 @@ export const AuthForm = ({
   /** The floor `packages/auth` enforces, so the browser does not accept a password the API refuses. */
   minPasswordLength: number;
   nonce?: string;
-  redirectTo: Route;
+  redirectTo?: Route;
 }) => {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("sign-in");
@@ -109,8 +116,10 @@ export const AuthForm = ({
     setCaptchaAttempt((attempt) => attempt + 1);
   };
 
-  const finish = () => {
-    router.push(redirectTo);
+  const finish = async () => {
+    const destination = redirectTo ?? (await defaultLanding());
+
+    router.push(destination);
     router.refresh();
   };
 
@@ -154,14 +163,14 @@ export const AuthForm = ({
     },
     // Siteverify consumes the token on every attempt, including one that starts 2FA.
     onError: renewCaptcha,
-    onSuccess: () => {
+    onSuccess: async () => {
       if (secondFactorRequested.current) {
         renewCaptcha();
 
         return;
       }
 
-      finish();
+      await finish();
     },
   });
 
@@ -177,9 +186,9 @@ export const AuthForm = ({
         throw new Error(error.message ?? error.statusText);
       }
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       secondFactorRequested.current = false;
-      finish();
+      await finish();
     },
   });
 
@@ -336,7 +345,7 @@ export const AuthForm = ({
           </div>
           {mode === "sign-in" ? (
             <Link
-              className={`${baFocusRing} text-muted-foreground hover:text-ring rounded-sm text-right text-sm underline-offset-4 hover:underline`}
+              className={`${focusRing} text-muted-foreground hover:text-ring rounded-sm text-right text-sm underline-offset-4 hover:underline`}
               href="/forgot-password"
             >
               忘记密码？

@@ -13,6 +13,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { user } from "#src/schema/auth.ts";
 import type { AnalyticsConfig, HeroMeta } from "#src/schema/json.ts";
 
 const textArray = () =>
@@ -24,6 +25,9 @@ const textArray = () =>
 export const diaryEntries = snakeCase.table(
   "diary_entries",
   {
+    authorId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
     content: text().notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     date: date(),

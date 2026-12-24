@@ -20,7 +20,7 @@ const tokenFrom = async (plain: string) =>
 const signOwner = async () => {
   const email = `owner-${crypto.randomUUID()}@example.com`;
 
-  return await signUp({ adminEmails: email, email });
+  return await signUp({ email, role: "admin" });
 };
 
 const createPost = async (client: ReturnType<typeof asToken>) =>
@@ -63,6 +63,7 @@ describe("api tokens", () => {
     await expect(tokenFrom(created.token)).resolves.toStrictEqual({
       id: created.id,
       scopes: ["posts:write"],
+      userId: created.userId,
     });
   });
 
@@ -125,6 +126,7 @@ describe("api tokens", () => {
       prefix: generated.prefix,
       scopes: ["posts:write"],
       tokenHash: hashToken(generated.token),
+      userId: "fixture-owner",
     });
 
     await expect(tokenFrom(generated.token)).resolves.toBeNull();

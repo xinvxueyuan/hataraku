@@ -12,6 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { user } from "#src/schema/auth.ts";
 import type { MusicMeta } from "#src/schema/json.ts";
 
 const textArray = () =>
@@ -25,6 +26,9 @@ const createdAt = timestamp({ withTimezone: true }).notNull().defaultNow();
 export const microPosts = snakeCase.table(
   "micro_posts",
   {
+    authorId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
     content: text().notNull(),
     createdAt,
     id: uuid().primaryKey().defaultRandom(),
@@ -49,6 +53,9 @@ export const microPosts = snakeCase.table(
 export const projects = snakeCase.table(
   "projects",
   {
+    authorId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
     bodyMd: text(),
     coverKey: text(),
     createdAt,
@@ -78,6 +85,9 @@ export const projects = snakeCase.table(
 export const changelogEntries = snakeCase.table(
   "changelog_entries",
   {
+    authorId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
     bodyMd: text(),
     changes: textArray(),
     createdAt,

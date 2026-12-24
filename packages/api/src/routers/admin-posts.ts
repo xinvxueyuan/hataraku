@@ -4,6 +4,7 @@ import type { SQL } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Database } from "@hataraku/db";
+import { authorProfiles, postAuthors } from "@hataraku/db/schema/authors";
 import { posts } from "@hataraku/db/schema/posts";
 import type { NewPost, Post } from "@hataraku/db/schema/posts";
 import { categories, postTags, tags } from "@hataraku/db/schema/taxonomy";
@@ -11,7 +12,13 @@ import { categories, postTags, tags } from "@hataraku/db/schema/taxonomy";
 import { assertStorableBody } from "#src/mdx-guard.ts";
 import { writeRoute } from "#src/openapi-public.ts";
 import { paginate } from "#src/pagination.ts";
-import { adminProcedure, writeProcedure } from "#src/procedures.ts";
+import {
+  assertOwnership,
+  contentProcedure,
+  ownershipFilter,
+  writeProcedure,
+} from "#src/procedures.ts";
+import type { ContentActor } from "#src/procedures.ts";
 import { readingMinutesFor } from "#src/reading-time.ts";
 import {
   adminPostDetailSchema,
@@ -79,6 +86,7 @@ const toAdminSummary = (row: Post) => ({
 
 const toAdminDetail = (row: Post, tagSlugs: string[]) => ({
   ...toAdminSummary(row),
+  authorIds: [row.authorId],
   bodyMd: row.bodyMd ?? "",
   categorySlug: row.categorySlug,
   coverKey: row.coverKey,
@@ -87,14 +95,82 @@ const toAdminDetail = (row: Post, tagSlugs: string[]) => ({
   tagSlugs,
 });
 
-const findPost = async (db: Database, id: number): Promise<Post> => {
+const findPost = async (
+  db: Database,
+  id: number,
+  actor: ContentActor
+): Promise<Post> => {
   const [row] = await db.select().from(posts).where(eq(posts.id, id)).limit(1);
 
   if (row === undefined) {
     throw new ORPCError("NOT_FOUND", { message: "Post not found" });
   }
 
+  assertOwnership(actor, row.authorId);
+
   return row;
+};
+
+const authorIdsFor = async (
+  db: Database,
+  actor: ContentActor,
+  ids?: string[]
+) => {
+  const requested = ids ?? [actor.userId];
+
+  if (
+    actor.role === "author" &&
+    (requested.length !== 1 || requested[0] !== actor.userId)
+  ) {
+    throw new ORPCError("FORBIDDEN");
+  }
+
+  if (new Set(requested).size !== requested.length) {
+    throw new ORPCError("BAD_REQUEST", { message: "Duplicate authors." });
+  }
+
+  const profiles = await db
+    .select({ userId: authorProfiles.userId })
+    .from(authorProfiles)
+    .where(
+      and(
+        inArray(authorProfiles.userId, requested),
+        eq(authorProfiles.status, "active")
+      )
+    );
+
+  if (profiles.length !== requested.length) {
+    throw new ORPCError("BAD_REQUEST", {
+      message: "An active author profile is required.",
+    });
+  }
+
+  return requested;
+};
+
+const storeAuthors = async (db: Writer, postId: number, ids: string[]) => {
+  await db.delete(postAuthors).where(eq(postAuthors.postId, postId));
+  await db.insert(postAuthors).values(
+    ids.map((userId, position) => ({
+      position,
+      postId,
+      role: position === 0 ? ("primary" as const) : ("coauthor" as const),
+      userId,
+    }))
+  );
+};
+
+const detailWithAuthors = async (db: Writer, row: Post, slugs: string[]) => {
+  const authors = await db
+    .select({ userId: postAuthors.userId })
+    .from(postAuthors)
+    .where(eq(postAuthors.postId, row.id))
+    .orderBy(postAuthors.position);
+
+  return {
+    ...toAdminDetail(row, slugs),
+    authorIds: authors.map((author) => author.userId),
+  };
 };
 
 /** A readable conflict beats a raw unique-index violation. The index stays the invariant. */
@@ -249,11 +325,24 @@ export const adminPostsRouter = {
    * PostgreSQL does the matching and the slicing, so a search covers the whole table rather than the
    * page the browser happens to hold.
    */
-  adminList: adminProcedure
+  adminList: contentProcedure
     .input(adminPostsListInput)
     .output(paginatedSchema(adminPostSummarySchema))
     .handler(async ({ context, input }) => {
       const filters: SQL[] = [];
+      const owner = ownershipFilter(context.actor, posts.authorId);
+
+      if (owner !== undefined) {
+        filters.push(owner);
+      }
+
+      if (input.scope === "mine") {
+        filters.push(eq(posts.authorId, context.actor.userId));
+      }
+
+      if (input.authorId !== undefined && context.actor.role !== "author") {
+        filters.push(eq(posts.authorId, input.authorId));
+      }
 
       if (input.query !== undefined) {
         const needle = `%${input.query}%`;
@@ -301,7 +390,7 @@ export const adminPostsRouter = {
     }),
 
   /** The counts the admin index shows, from one query so the three numbers agree. */
-  adminStats: adminProcedure
+  adminStats: contentProcedure
     .output(adminPostStatsSchema)
     .handler(async ({ context }) => {
       const [row] = await context.db
@@ -310,20 +399,21 @@ export const adminPostsRouter = {
           published: sql<number>`(count(*) filter (where ${posts.draft} = false and ${posts.published} = true))::int`,
           total: sql<number>`count(*)::int`,
         })
-        .from(posts);
+        .from(posts)
+        .where(ownershipFilter(context.actor, posts.authorId));
 
       return row ?? { drafts: 0, published: 0, total: 0 };
     }),
 
   /** The editor's read: one row by id, body and taxonomy included, drafts included. */
-  byId: adminProcedure
+  byId: contentProcedure
     .input(postIdInput)
     .output(adminPostDetailSchema)
     .handler(async ({ context, input }) => {
-      const row = await findPost(context.db, input.id);
+      const row = await findPost(context.db, input.id, context.actor);
       const slugs = await tagSlugsOf(context.db, input.id);
 
-      return toAdminDetail(row, slugs);
+      return await detailWithAuthors(context.db, row, slugs);
     }),
 
   create: writeProcedure("posts:write")
@@ -338,7 +428,14 @@ export const adminPostsRouter = {
       }
 
       const { row, slugs } = await context.db.transaction(async (tx) => {
+        const authorIds = await authorIdsFor(
+          context.db,
+          context.actor,
+          input.authorIds
+        );
+
         const values: NewPost = {
+          authorId: authorIds[0] ?? context.actor.userId,
           bodyMd: input.bodyMd,
           coverKey: input.coverKey,
           description: input.description,
@@ -370,13 +467,15 @@ export const adminPostsRouter = {
           });
         }
 
+        await storeAuthors(tx, created.id, authorIds);
+
         return {
           row: created,
           slugs: await syncPostTags(tx, created.id, input.tagSlugs),
         };
       });
 
-      return toAdminDetail(row, slugs);
+      return await detailWithAuthors(context.db, row, slugs);
     }),
 
   /** Publishing is its own action, so the index can toggle it without loading the body. */
@@ -385,7 +484,7 @@ export const adminPostsRouter = {
     .input(writePostIdInput)
     .output(adminPostSummarySchema)
     .handler(async ({ context, input }) => {
-      const existing = await findPost(context.db, input.id);
+      const existing = await findPost(context.db, input.id, context.actor);
 
       const readingMinutes =
         existing.readingMinutes ?? readingMinutesFor(existing.bodyMd);
@@ -411,11 +510,11 @@ export const adminPostsRouter = {
    * Deleting the post also deletes its tag links: `post_tags` carries no foreign key (the migrated
    * schema only has the composite key), so an unhandled delete leaves rows pointing at nothing.
    */
-  remove: adminProcedure
+  remove: contentProcedure
     .input(postIdInput)
     .output(adminPostSummarySchema)
     .handler(async ({ context, input }) => {
-      await findPost(context.db, input.id);
+      await findPost(context.db, input.id, context.actor);
 
       const row = await context.db.transaction(async (tx) => {
         await tx.delete(postTags).where(eq(postTags.postId, input.id));
@@ -440,7 +539,7 @@ export const adminPostsRouter = {
     .input(writePostIdInput)
     .output(adminPostSummarySchema)
     .handler(async ({ context, input }) => {
-      const existing = await findPost(context.db, input.id);
+      const existing = await findPost(context.db, input.id, context.actor);
 
       const [row] = await context.db
         .update(posts)
@@ -466,6 +565,7 @@ export const adminPostsRouter = {
       const {
         categoryName,
         categorySlug,
+        authorIds,
         coverKey,
         featured,
         id,
@@ -476,7 +576,16 @@ export const adminPostsRouter = {
         ...changes
       } = input;
 
-      const existing = await findPost(context.db, id);
+      const existing = await findPost(context.db, id, context.actor);
+
+      const nextAuthors =
+        authorIds === undefined
+          ? undefined
+          : await authorIdsFor(context.db, context.actor, authorIds);
+
+      if (nextAuthors !== undefined && context.actor.role === "author") {
+        throw new ORPCError("FORBIDDEN");
+      }
 
       const effectiveSlug =
         changes.slug === undefined ? existing.slug : changes.slug;
@@ -499,6 +608,11 @@ export const adminPostsRouter = {
 
       const { row, slugs } = await context.db.transaction(async (tx) => {
         const stored: Partial<NewPost> = { ...changes, updatedAt: new Date() };
+
+        if (nextAuthors !== undefined) {
+          stored.authorId = nextAuthors[0] ?? existing.authorId;
+          await storeAuthors(tx, id, nextAuthors);
+        }
 
         if (changes.bodyMd !== undefined || existing.readingMinutes === null) {
           stored.readingMinutes = readingMinutesFor(
@@ -556,6 +670,6 @@ export const adminPostsRouter = {
         };
       });
 
-      return toAdminDetail(row, slugs);
+      return await detailWithAuthors(context.db, row, slugs);
     }),
 };

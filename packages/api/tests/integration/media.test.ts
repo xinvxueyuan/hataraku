@@ -59,6 +59,7 @@ describe("media.albums", () => {
     const [album] = await db
       .insert(albums)
       .values({
+        authorId: "fixture-owner",
         published: true,
         slug: "slug-only-album",
         slugOnly: true,

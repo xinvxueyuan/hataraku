@@ -6,13 +6,12 @@ import { readingMinutesFor } from "@hataraku/api/reading-time";
 import { compactLink } from "@hataraku/components/compact-link";
 
 import { ArticleToc, ArticleTocMobile } from "#src/components/article-toc.tsx";
-import { baFocusRing } from "#src/components/ba-focus.ts";
+import { AuthorByline } from "#src/components/author-byline.tsx";
 import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import { contentPath } from "#src/components/content-path.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
 import { PostCover } from "#src/components/post-cover.tsx";
 import { ShareActions } from "#src/components/share-actions.tsx";
-import { loadSiteIdentity } from "#src/components/site-content.ts";
-import type { SiteIdentity } from "#src/components/site-content.ts";
 import {
   absoluteUrl,
   dateOnly,
@@ -102,13 +101,7 @@ type Adjacent = Awaited<ReturnType<typeof serverCall.posts.adjacent>>;
 
 type RelatedPost = Awaited<ReturnType<typeof serverCall.posts.related>>[number];
 
-const ArticleByline = ({
-  post,
-  site,
-}: {
-  post: Article;
-  site: SiteIdentity;
-}) => {
+const ArticleByline = ({ post }: { post: Article }) => {
   const updated =
     post.updatedAt !== null &&
     post.publishedAt !== null &&
@@ -135,7 +128,6 @@ const ArticleByline = ({
             {post.category.name}
           </Link>
         )}
-        <span>作者 {site.author}</span>
         {updated === null ? null : (
           <span>
             更新于{" "}
@@ -145,11 +137,12 @@ const ArticleByline = ({
           </span>
         )}
       </div>
+      <AuthorByline authors={post.authors} />
       {post.tags.length === 0 ? null : (
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           {post.tags.map((tag) => (
             <Link
-              className={`${baFocusRing} ba-chip hover:border-ba-line inline-flex min-h-6 max-w-full items-center`}
+              className={`${focusRing} label-chip hover:border-border inline-flex min-h-6 max-w-full items-center`}
               href={`/blog/taxonomy/tag/${encodeURIComponent(tag)}`}
               key={tag}
             >
@@ -182,7 +175,7 @@ const RelatedPosts = ({ posts }: { posts: readonly RelatedPost[] }) => {
         {posts.map((item) => (
           <li key={item.id}>
             <Link
-              className="ba-content-row group flex h-full flex-col gap-2 p-4"
+              className="content-row group flex h-full flex-col gap-2 p-4"
               href={contentPath("/blog", item)}
             >
               <span className="font-heading group-hover:text-ring leading-snug font-bold tracking-tight">
@@ -220,7 +213,7 @@ const AdjacentPosts = ({ adjacent }: { adjacent: Adjacent }) => {
     >
       {adjacent.previous === null ? null : (
         <Link
-          className="ba-content-row flex flex-col gap-1 p-4"
+          className="content-row flex flex-col gap-1 p-4"
           href={contentPath("/blog", adjacent.previous)}
           rel="prev"
         >
@@ -234,7 +227,7 @@ const AdjacentPosts = ({ adjacent }: { adjacent: Adjacent }) => {
       )}
       {adjacent.next === null ? null : (
         <Link
-          className={`ba-content-row flex flex-col gap-1 p-4 sm:text-right ${
+          className={`content-row flex flex-col gap-1 p-4 sm:text-right ${
             adjacent.previous === null ? "sm:col-start-2" : ""
           }`}
           href={contentPath("/blog", adjacent.next)}
@@ -262,7 +255,7 @@ export const generateMetadata = async ({
     return { robots: { follow: false, index: false }, title: "文章不存在" };
   }
 
-  const [origin, site] = await Promise.all([siteOrigin(), loadSiteIdentity()]);
+  const origin = await siteOrigin();
 
   const published =
     post.publishedAt === null ? "" : (dateOnly(post.publishedAt) ?? "");
@@ -281,11 +274,14 @@ export const generateMetadata = async ({
       canonical: contentPath("/blog", post),
       types: SITE_FEED_TYPES,
     },
-    authors: [{ name: site.author }],
+    authors: post.authors.map((author) => ({
+      name: author.displayName,
+      url: `${origin}/authors/${author.slug}`,
+    })),
     description: post.description ?? undefined,
     keywords: post.tags.length === 0 ? undefined : post.tags,
     openGraph: {
-      authors: [site.author],
+      authors: post.authors.map((author) => `${origin}/authors/${author.slug}`),
       description: post.description ?? undefined,
       images: [
         {
@@ -318,10 +314,9 @@ export const generateMetadata = async ({
 const PostPage = async ({ params }: PageProps) => {
   const { segment } = await params;
 
-  const [{ adjacent, post, related }, origin, site] = await Promise.all([
+  const [{ adjacent, post, related }, origin] = await Promise.all([
     loadArticle(segment),
     siteOrigin(),
-    loadSiteIdentity(),
   ]);
 
   const prepared =
@@ -345,6 +340,13 @@ const PostPage = async ({ params }: PageProps) => {
   const articleGraph: JsonLdDocument = {
     "@context": "https://schema.org",
     "@graph": [
+      ...post.authors.map((author) => ({
+        "@id": `${origin}/authors/${author.slug}`,
+        "@type": "Person" as const,
+        description: "",
+        name: author.displayName,
+        url: `${origin}/authors/${author.slug}`,
+      })),
       articleSchema({
         image,
         locale: SITE_LOCALE,
@@ -375,7 +377,7 @@ const PostPage = async ({ params }: PageProps) => {
       />
 
       <div className="flex w-full flex-col gap-6 lg:flex-row lg:items-start lg:gap-10">
-        <article className="border-border bg-card text-card-foreground shadow-ba rounded-card flex min-w-0 flex-1 flex-col gap-8 p-5 wrap-anywhere sm:p-8 lg:max-w-3xl print:max-w-none print:border-0 print:p-0 print:shadow-none">
+        <article className="border-border bg-card text-card-foreground shadow-surface rounded-card flex min-w-0 flex-1 flex-col gap-8 p-5 wrap-anywhere sm:p-8 lg:max-w-3xl print:max-w-none print:border-0 print:p-0 print:shadow-none">
           <PostCover
             aspectClassName="aspect-[2/1]"
             coverKey={post.coverKey}
@@ -385,7 +387,7 @@ const PostPage = async ({ params }: PageProps) => {
           />
 
           <header className="flex flex-col gap-3">
-            <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
+            <h1 className="section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
               <TitleTransition name={`post-title-${post.id}`}>
                 <span>{post.title}</span>
               </TitleTransition>
@@ -393,7 +395,7 @@ const PostPage = async ({ params }: PageProps) => {
             {post.description === null ? null : (
               <p className="text-muted-foreground">{post.description}</p>
             )}
-            <ArticleByline post={displayPost} site={site} />
+            <ArticleByline post={displayPost} />
           </header>
 
           {rendered === null ? (

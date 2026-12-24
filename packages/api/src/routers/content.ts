@@ -31,9 +31,13 @@ import { publicRoute, writeRoute } from "#src/openapi-public.ts";
 import { paginate } from "#src/pagination.ts";
 import {
   adminProcedure,
+  assertOwnership,
+  contentProcedure,
+  ownershipFilter,
   publicProcedure,
   writeProcedure,
 } from "#src/procedures.ts";
+import type { ContentActor } from "#src/procedures.ts";
 import {
   adminChangelogListInput,
   adminMicroListInput,
@@ -199,7 +203,11 @@ const changelogSlugTaken = async (
   return rows.length > 0;
 };
 
-const findMicroPost = async (db: Database, id: string): Promise<MicroPost> => {
+const findMicroPost = async (
+  db: Database,
+  id: string,
+  actor: ContentActor
+): Promise<MicroPost> => {
   const [row] = await db
     .select()
     .from(microPosts)
@@ -210,10 +218,16 @@ const findMicroPost = async (db: Database, id: string): Promise<MicroPost> => {
     throw new ORPCError("NOT_FOUND", { message: "Micro post not found" });
   }
 
+  assertOwnership(actor, row.authorId);
+
   return row;
 };
 
-const findProject = async (db: Database, id: string): Promise<Project> => {
+const findProject = async (
+  db: Database,
+  id: string,
+  actor: ContentActor
+): Promise<Project> => {
   const [row] = await db
     .select()
     .from(projects)
@@ -223,6 +237,8 @@ const findProject = async (db: Database, id: string): Promise<Project> => {
   if (row === undefined) {
     throw new ORPCError("NOT_FOUND", { message: "Project not found" });
   }
+
+  assertOwnership(actor, row.authorId);
 
   return row;
 };
@@ -267,7 +283,8 @@ const findSkill = async (db: Database, id: string): Promise<Skill> => {
 
 const findChangelogEntry = async (
   db: Database,
-  id: string
+  id: string,
+  actor: ContentActor
 ): Promise<ChangelogEntry> => {
   const [row] = await db
     .select()
@@ -278,6 +295,8 @@ const findChangelogEntry = async (
   if (row === undefined) {
     throw new ORPCError("NOT_FOUND", { message: "Changelog entry not found" });
   }
+
+  assertOwnership(actor, row.authorId);
 
   return row;
 };
@@ -293,11 +312,16 @@ const projectsRouter = {
    * The search term is matched by PostgreSQL, not by the browser: the list is paged, so filtering in
    * the client would only ever search the page it already has.
    */
-  adminList: adminProcedure
+  adminList: contentProcedure
     .input(adminProjectsListInput)
     .output(paginatedSchema(projectSchema))
     .handler(async ({ context, input }) => {
       const filters: SQL[] = [];
+      const owner = ownershipFilter(context.actor, projects.authorId);
+
+      if (owner !== undefined) {
+        filters.push(owner);
+      }
 
       if (input.query !== undefined) {
         const needle = `%${input.query}%`;
@@ -344,11 +368,12 @@ const projectsRouter = {
     }),
 
   /** The editor's read: one project by id, body included, drafts included. */
-  byId: adminProcedure
+  byId: contentProcedure
     .input(projectIdInput)
     .output(projectSchema)
     .handler(
-      async ({ context, input }) => await findProject(context.db, input.id)
+      async ({ context, input }) =>
+        await findProject(context.db, input.id, context.actor)
     ),
 
   bySlug: publicProcedure
@@ -383,6 +408,7 @@ const projectsRouter = {
       const [row] = await context.db
         .insert(projects)
         .values({
+          authorId: context.actor.userId,
           bodyMd: input.bodyMd,
           coverKey: input.coverKey,
           description: input.description,
@@ -443,11 +469,11 @@ const projectsRouter = {
       return paginate(rows, totalRow[0]?.total ?? 0, input);
     }),
 
-  remove: adminProcedure
+  remove: contentProcedure
     .input(projectIdInput)
     .output(projectSchema)
     .handler(async ({ context, input }) => {
-      await findProject(context.db, input.id);
+      await findProject(context.db, input.id, context.actor);
 
       const [row] = await context.db
         .delete(projects)
@@ -468,7 +494,7 @@ const projectsRouter = {
     .handler(async ({ context, input }) => {
       const { id, publishedAt, slug, ...changes } = input;
 
-      const existing = await findProject(context.db, id);
+      const existing = await findProject(context.db, id, context.actor);
 
       if (changes.bodyMd !== undefined) {
         assertStorableBody(changes.bodyMd);
@@ -507,11 +533,16 @@ const projectsRouter = {
 
 const microRouter = {
   /** Every micro post, drafts included, one page of search/filter/sort results at a time. */
-  adminList: adminProcedure
+  adminList: contentProcedure
     .input(adminMicroListInput)
     .output(paginatedSchema(microPostSchema))
     .handler(async ({ context, input }) => {
       const filters: SQL[] = [];
+      const owner = ownershipFilter(context.actor, microPosts.authorId);
+
+      if (owner !== undefined) {
+        filters.push(owner);
+      }
 
       if (input.query !== undefined) {
         const needle = `%${input.query}%`;
@@ -556,11 +587,12 @@ const microRouter = {
     }),
 
   /** The editor's read: one micro post by id, drafts included. */
-  byId: adminProcedure
+  byId: contentProcedure
     .input(microPostIdInput)
     .output(microPostSchema)
     .handler(
-      async ({ context, input }) => await findMicroPost(context.db, input.id)
+      async ({ context, input }) =>
+        await findMicroPost(context.db, input.id, context.actor)
     ),
 
   bySlug: publicProcedure
@@ -596,6 +628,7 @@ const microRouter = {
       const [row] = await context.db
         .insert(microPosts)
         .values({
+          authorId: context.actor.userId,
           content: input.content,
           imageKeys: input.imageKeys,
           published: input.published,
@@ -652,11 +685,11 @@ const microRouter = {
     }),
 
   /** Publishing keeps the original moment, so a re-published note does not jump to the top. */
-  publish: adminProcedure
+  publish: contentProcedure
     .input(microPostIdInput)
     .output(microPostSchema)
     .handler(async ({ context, input }) => {
-      const existing = await findMicroPost(context.db, input.id);
+      const existing = await findMicroPost(context.db, input.id, context.actor);
 
       const [row] = await context.db
         .update(microPosts)
@@ -674,11 +707,11 @@ const microRouter = {
       return row;
     }),
 
-  remove: adminProcedure
+  remove: contentProcedure
     .input(microPostIdInput)
     .output(microPostSchema)
     .handler(async ({ context, input }) => {
-      await findMicroPost(context.db, input.id);
+      await findMicroPost(context.db, input.id, context.actor);
 
       const [row] = await context.db
         .delete(microPosts)
@@ -692,11 +725,11 @@ const microRouter = {
       return row;
     }),
 
-  unpublish: adminProcedure
+  unpublish: contentProcedure
     .input(microPostIdInput)
     .output(microPostSchema)
     .handler(async ({ context, input }) => {
-      await findMicroPost(context.db, input.id);
+      await findMicroPost(context.db, input.id, context.actor);
 
       const [row] = await context.db
         .update(microPosts)
@@ -718,7 +751,7 @@ const microRouter = {
     .handler(async ({ context, input }) => {
       const { id, publishedAt, slug, ...changes } = input;
 
-      const existing = await findMicroPost(context.db, id);
+      const existing = await findMicroPost(context.db, id, context.actor);
 
       const stored: Partial<NewMicroPost> = { ...changes };
 
@@ -753,11 +786,16 @@ const microRouter = {
 
 const changelogRouter = {
   /** Every entry, highlights and plain releases alike, one page at a time. */
-  adminList: adminProcedure
+  adminList: contentProcedure
     .input(adminChangelogListInput)
     .output(paginatedSchema(changelogEntrySchema))
     .handler(async ({ context, input }) => {
       const filters: SQL[] = [];
+      const owner = ownershipFilter(context.actor, changelogEntries.authorId);
+
+      if (owner !== undefined) {
+        filters.push(owner);
+      }
 
       if (input.query !== undefined) {
         const needle = `%${input.query}%`;
@@ -803,12 +841,12 @@ const changelogRouter = {
     }),
 
   /** The editor's read: one entry by id, body included. */
-  byId: adminProcedure
+  byId: contentProcedure
     .input(changelogEntryIdInput)
     .output(changelogEntrySchema)
     .handler(
       async ({ context, input }) =>
-        await findChangelogEntry(context.db, input.id)
+        await findChangelogEntry(context.db, input.id, context.actor)
     ),
 
   create: writeProcedure("changelog:write")
@@ -826,6 +864,7 @@ const changelogRouter = {
       const [row] = await context.db
         .insert(changelogEntries)
         .values({
+          authorId: context.actor.userId,
           bodyMd: input.bodyMd,
           changes: input.changes,
           highlight: input.highlight,
@@ -875,11 +914,11 @@ const changelogRouter = {
       return paginate(rows, totalRow[0]?.total ?? 0, input);
     }),
 
-  remove: adminProcedure
+  remove: contentProcedure
     .input(changelogEntryIdInput)
     .output(changelogEntrySchema)
     .handler(async ({ context, input }) => {
-      await findChangelogEntry(context.db, input.id);
+      await findChangelogEntry(context.db, input.id, context.actor);
 
       const [row] = await context.db
         .delete(changelogEntries)
@@ -901,7 +940,7 @@ const changelogRouter = {
     .handler(async ({ context, input }) => {
       const { id, slug, ...changes } = input;
 
-      const existing = await findChangelogEntry(context.db, id);
+      const existing = await findChangelogEntry(context.db, id, context.actor);
 
       if (changes.bodyMd !== undefined) {
         assertStorableBody(changes.bodyMd);

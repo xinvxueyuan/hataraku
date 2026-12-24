@@ -5,6 +5,11 @@ import { and, eq, sql } from "drizzle-orm";
 
 import type { Database } from "@hataraku/db";
 import {
+  authorProfiles,
+  postAuthors,
+  userRoles,
+} from "@hataraku/db/schema/authors";
+import {
   changelogEntries,
   friends,
   microPosts,
@@ -143,6 +148,7 @@ type SearchDatabase = ReturnType<typeof create<typeof searchSchema>>;
 
 type SearchKind =
   | "album"
+  | "author"
   | "changelog"
   | "device"
   | "diary"
@@ -416,14 +422,23 @@ const diarySignature = async (db: Database): Promise<string> => {
 };
 
 const signatureOf = async (db: Database): Promise<string> => {
-  const [content, editions, toolbox, diary] = await Promise.all([
+  const [content, editions, toolbox, diary, [authors]] = await Promise.all([
     contentSignature(db),
     editionsSignature(db),
     toolboxSignature(db),
     diarySignature(db),
+    db
+      .select({
+        hash: sql<string>`md5(coalesce(string_agg(concat(
+      ${authorProfiles.userId}, ${authorProfiles.slug}, ${authorProfiles.displayName},
+      ${authorProfiles.bio}, ${authorProfiles.status}, ${userRoles.role}
+    ), '|' order by ${authorProfiles.userId}), ''))`,
+      })
+      .from(authorProfiles)
+      .innerJoin(userRoles, eq(userRoles.userId, authorProfiles.userId)),
   ]);
 
-  return `${content}|${editions}|${toolbox}|${diary}`;
+  return `${content}|${editions}|${toolbox}|${diary}|${authors?.hash ?? ""}`;
 };
 
 const tagsByPost = async (db: Database): Promise<Map<number, string[]>> => {
@@ -455,6 +470,7 @@ const tokensOf = (document: SearchDocument): string[] => [
     ...tokenizeText(document.bodyText),
     ...document.tags.flatMap((tag) => tokenizeText(tag)),
     ...tokenizeText(document.category),
+    ...tokenizeText(document.content),
   ]),
 ];
 
@@ -485,6 +501,8 @@ export const createSearchIndex = async (
   tokensById: Map<string, string[]>;
 }> => {
   const [
+    authorRows,
+    bylineRows,
     postRows,
     noteRows,
     projectRows,
@@ -498,6 +516,24 @@ export const createSearchIndex = async (
     skillRows,
     friendRows,
   ] = await Promise.all([
+    db
+      .select({
+        bio: authorProfiles.bio,
+        name: authorProfiles.displayName,
+        slug: authorProfiles.slug,
+        userId: authorProfiles.userId,
+      })
+      .from(authorProfiles)
+      .innerJoin(userRoles, eq(userRoles.userId, authorProfiles.userId))
+      .where(
+        and(
+          eq(authorProfiles.status, "active"),
+          sql`${userRoles.role} <> 'reader'`
+        )
+      ),
+    db
+      .select({ postId: postAuthors.postId, userId: postAuthors.userId })
+      .from(postAuthors),
     db
       .select({
         bodyMd: posts.bodyMd,
@@ -657,6 +693,24 @@ export const createSearchIndex = async (
   ]);
 
   const postTagsByPost = await tagsByPost(db);
+
+  const authorNames = new Map(
+    authorRows.map((author) => [author.userId, author.name])
+  );
+
+  const namesByPost = new Map<number, string[]>();
+
+  for (const byline of bylineRows) {
+    const name = authorNames.get(byline.userId);
+
+    if (name !== undefined) {
+      namesByPost.set(byline.postId, [
+        ...(namesByPost.get(byline.postId) ?? []),
+        name,
+      ]);
+    }
+  }
+
   const photoTextByAlbum = new Map<number, string[]>();
 
   for (const photo of albumPhotoRows) {
@@ -675,6 +729,22 @@ export const createSearchIndex = async (
   }
 
   const documents: SearchDocument[] = [
+    ...authorRows.map((author): SearchDocument => ({
+      albumId: 0,
+      bodyText: author.bio ?? "",
+      category: "",
+      content: [author.name, author.bio ?? ""].join(" "),
+      description: author.bio ?? "",
+      id: `author:${author.userId}`,
+      kind: "author",
+      postId: 0,
+      publishedAt: 0,
+      readingMinutes: 0,
+      slug: author.slug,
+      slugOnly: false,
+      tags: [],
+      title: author.name,
+    })),
     ...postRows.map((row): SearchDocument => {
       const tagsOfRow = postTagsByPost.get(row.id) ?? [];
       const bodyText = markdownToPlainText(row.bodyMd ?? "");
@@ -690,6 +760,7 @@ export const createSearchIndex = async (
           bodyText,
           tagsOfRow.join(" "),
           row.categorySlug ?? "",
+          ...(namesByPost.get(row.id) ?? []),
         ].join(" "),
         description: row.description ?? "",
         id: String(row.id),
@@ -1282,6 +1353,7 @@ const titleOrSummaryHasToken = (
 
 const isSearchKind = (value: string): value is SearchKind =>
   value === "album" ||
+  value === "author" ||
   value === "changelog" ||
   value === "device" ||
   value === "diary" ||

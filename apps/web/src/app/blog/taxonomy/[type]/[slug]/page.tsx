@@ -237,7 +237,7 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
             { label: `${label}：${detail.name}` },
           ]}
         />
-        <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
+        <h1 className="section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
           {label}：{detail.name}
         </h1>
         {detail.description === null ? null : (
@@ -252,7 +252,7 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
       </header>
 
       {posts.items.length === 0 ? (
-        <p className="text-muted-foreground ba-card p-6">
+        <p className="text-muted-foreground surface-panel p-6">
           {posts.total === 0
             ? `这个${label}下还没有文章。等有文章归入${label}「${detail.name}」后，它们会出现在这里——先去归档挑一篇读读。`
             : "这一页没有文章了。"}
@@ -281,7 +281,7 @@ const TaxonomyDetailPage = async ({ params, searchParams }: PageProps) => {
         <ul className="flex flex-col gap-3" data-slot="taxonomy-posts">
           {posts.items.map((post) => (
             <li key={post.id}>
-              <article className="ba-content-row flex gap-4 p-4">
+              <article className="content-row flex gap-4 p-4">
                 <PostCover
                   className="hidden w-28 shrink-0 sm:block sm:w-40"
                   coverKey={post.coverKey}

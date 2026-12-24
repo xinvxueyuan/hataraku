@@ -21,7 +21,14 @@ import type {
 
 import { publicRoute } from "#src/openapi-public.ts";
 import { paginate } from "#src/pagination.ts";
-import { adminProcedure, publicProcedure } from "#src/procedures.ts";
+import {
+  adminProcedure,
+  assertOwnership,
+  contentProcedure,
+  ownershipFilter,
+  publicProcedure,
+} from "#src/procedures.ts";
+import type { ContentActor } from "#src/procedures.ts";
 import {
   ALLOWED_MIME_TYPES,
   createPresignedUpload,
@@ -77,7 +84,11 @@ const dayAtMidnight = (value: string | null): Date | null =>
 const publishedStamp = (date: string | null, fallback: Date): Date =>
   date === null ? fallback : (dayAtMidnight(date) ?? fallback);
 
-const findAlbum = async (db: Database, id: number): Promise<Album> => {
+const findAlbum = async (
+  db: Database,
+  id: number,
+  actor: ContentActor
+): Promise<Album> => {
   const [row] = await db
     .select()
     .from(albums)
@@ -87,6 +98,8 @@ const findAlbum = async (db: Database, id: number): Promise<Album> => {
   if (row === undefined) {
     throw new ORPCError("NOT_FOUND", { message: "Album not found" });
   }
+
+  assertOwnership(actor, row.authorId);
 
   return row;
 };
@@ -124,7 +137,8 @@ const findTimelineEntry = async (
 
 const findDiaryEntry = async (
   db: Database,
-  id: string
+  id: string,
+  actor: ContentActor
 ): Promise<DiaryEntry> => {
   const [row] = await db
     .select()
@@ -135,6 +149,8 @@ const findDiaryEntry = async (
   if (row === undefined) {
     throw new ORPCError("NOT_FOUND", { message: "Diary entry not found" });
   }
+
+  assertOwnership(actor, row.authorId);
 
   return row;
 };
@@ -275,11 +291,16 @@ const withCoverFallback = async (
 };
 
 const albumsRouter = {
-  adminList: adminProcedure
+  adminList: contentProcedure
     .input(adminAlbumsListInput)
     .output(paginatedSchema(albumSchema))
     .handler(async ({ context, input }) => {
       const filters: SQL[] = [];
+      const owner = ownershipFilter(context.actor, albums.authorId);
+
+      if (owner !== undefined) {
+        filters.push(owner);
+      }
 
       if (input.query !== undefined) {
         const needle = `%${input.query}%`;
@@ -328,11 +349,11 @@ const albumsRouter = {
       );
     }),
 
-  byId: adminProcedure
+  byId: contentProcedure
     .input(albumIdInput)
     .output(albumWithPhotosSchema)
     .handler(async ({ context, input }) => {
-      const album = await findAlbum(context.db, input.id);
+      const album = await findAlbum(context.db, input.id, context.actor);
 
       const photos = await context.db
         .select()
@@ -382,7 +403,7 @@ const albumsRouter = {
       return { ...album, coverKey, photoCount: photos.length, photos };
     }),
 
-  create: adminProcedure
+  create: contentProcedure
     .input(createAlbumInput)
     .output(albumSchema)
     .handler(async ({ context, input }) => {
@@ -393,6 +414,7 @@ const albumsRouter = {
       const [row] = await context.db
         .insert(albums)
         .values({
+          authorId: context.actor.userId,
           coverKey: input.coverKey,
           date: input.date,
           description: input.description,
@@ -453,11 +475,11 @@ const albumsRouter = {
     }),
 
   photos: {
-    create: adminProcedure
+    create: contentProcedure
       .input(createAlbumPhotoInput)
       .output(albumPhotoSchema)
       .handler(async ({ context, input }) => {
-        await findAlbum(context.db, input.albumId);
+        await findAlbum(context.db, input.albumId, context.actor);
 
         const [row] = await context.db
           .insert(albumPhotos)
@@ -483,11 +505,12 @@ const albumsRouter = {
         return row;
       }),
 
-    remove: adminProcedure
+    remove: contentProcedure
       .input(albumPhotoIdInput)
       .output(albumPhotoSchema)
       .handler(async ({ context, input }) => {
         const photo = await findPhoto(context.db, input.id);
+        await findAlbum(context.db, photo.albumId, context.actor);
 
         const coverFilter =
           photo.thumbKey === null
@@ -520,11 +543,11 @@ const albumsRouter = {
      * Stores the exact order the editor shows. The album's whole set is required, so a stale page
      * cannot silently drop a photo added in another tab; the transaction keeps the sequence atomic.
      */
-    reorder: adminProcedure
+    reorder: contentProcedure
       .input(reorderAlbumPhotosInput)
       .output(albumPhotoSchema.array())
       .handler(async ({ context, input }) => {
-        await findAlbum(context.db, input.albumId);
+        await findAlbum(context.db, input.albumId, context.actor);
 
         const rows = await context.db
           .select({ id: albumPhotos.id })
@@ -562,13 +585,14 @@ const albumsRouter = {
           .orderBy(asc(albumPhotos.sortOrder), asc(albumPhotos.id));
       }),
 
-    update: adminProcedure
+    update: contentProcedure
       .input(updateAlbumPhotoInput)
       .output(albumPhotoSchema)
       .handler(async ({ context, input }) => {
         const { id, takenAt, ...changes } = input;
 
-        await findPhoto(context.db, id);
+        const photo = await findPhoto(context.db, id);
+        await findAlbum(context.db, photo.albumId, context.actor);
 
         const stored: Partial<AlbumPhoto> = { ...changes };
 
@@ -590,11 +614,11 @@ const albumsRouter = {
       }),
   },
 
-  remove: adminProcedure
+  remove: contentProcedure
     .input(albumIdInput)
     .output(albumSchema)
     .handler(async ({ context, input }) => {
-      await findAlbum(context.db, input.id);
+      await findAlbum(context.db, input.id, context.actor);
 
       const [row] = await context.db
         .delete(albums)
@@ -608,12 +632,12 @@ const albumsRouter = {
       return row;
     }),
 
-  update: adminProcedure
+  update: contentProcedure
     .input(updateAlbumInput)
     .output(albumSchema)
     .handler(async ({ context, input }) => {
       const { id, slug, ...changes } = input;
-      const existing = await findAlbum(context.db, id);
+      const existing = await findAlbum(context.db, id, context.actor);
 
       const stored: Partial<NewAlbum> = { ...changes };
 
@@ -650,7 +674,7 @@ const albumsRouter = {
 
 const uploadsRouter = {
   /** What the form shows before a file is chosen: accepted types, the size cap, the prefixes. */
-  policy: adminProcedure.output(uploadPolicySchema).handler(() => ({
+  policy: contentProcedure.output(uploadPolicySchema).handler(() => ({
     allowedMimeTypes: [...ALLOWED_MIME_TYPES],
     maxBytes: UPLOAD_MAX_BYTES,
     prefixes: [...UPLOAD_PREFIXES],
@@ -660,10 +684,19 @@ const uploadsRouter = {
    * Signs one PUT for one image. The browser sends the bytes straight to R2, so this answers with a
    * short-lived URL and the object key the form stores; the R2 credentials stay on the server.
    */
-  presign: adminProcedure
+  presign: contentProcedure
     .input(requestUploadInput)
     .output(uploadTicketSchema)
-    .handler(async ({ input }) => {
+    .handler(async ({ context, input }) => {
+      if (
+        context.actor.role === "author" &&
+        !["posts", "projects", "micro", "diary", "albums", "uploads"].includes(
+          input.prefix
+        )
+      ) {
+        throw new ORPCError("FORBIDDEN");
+      }
+
       const plan = planUpload(input);
 
       if (plan === null) {
@@ -813,23 +846,25 @@ const devicesRouter = {
 };
 
 const diaryRouter = {
-  adminList: adminProcedure
+  adminList: contentProcedure
     .output(diaryEntrySchema.array())
     .handler(({ context }) =>
       context.db
         .select()
         .from(diaryEntries)
+        .where(ownershipFilter(context.actor, diaryEntries.authorId))
         .orderBy(
           sql`${diaryEntries.date} desc nulls last`,
           desc(diaryEntries.createdAt)
         )
     ),
 
-  byId: adminProcedure
+  byId: contentProcedure
     .input(diaryEntryIdInput)
     .output(diaryEntrySchema)
     .handler(
-      async ({ context, input }) => await findDiaryEntry(context.db, input.id)
+      async ({ context, input }) =>
+        await findDiaryEntry(context.db, input.id, context.actor)
     ),
 
   bySlug: publicProcedure
@@ -855,7 +890,7 @@ const diaryRouter = {
       return row;
     }),
 
-  create: adminProcedure
+  create: contentProcedure
     .input(createDiaryEntryInput)
     .output(diaryEntrySchema)
     .handler(async ({ context, input }) => {
@@ -870,6 +905,7 @@ const diaryRouter = {
       const [row] = await context.db
         .insert(diaryEntries)
         .values({
+          authorId: context.actor.userId,
           content: input.content,
           date: input.date,
           imageKeys: input.imageKeys,
@@ -933,11 +969,11 @@ const diaryRouter = {
       return paginate(rows, totalRow[0]?.total ?? 0, input);
     }),
 
-  remove: adminProcedure
+  remove: contentProcedure
     .input(diaryEntryIdInput)
     .output(diaryEntrySchema)
     .handler(async ({ context, input }) => {
-      await findDiaryEntry(context.db, input.id);
+      await findDiaryEntry(context.db, input.id, context.actor);
 
       const [row] = await context.db
         .delete(diaryEntries)
@@ -953,12 +989,12 @@ const diaryRouter = {
       return row;
     }),
 
-  update: adminProcedure
+  update: contentProcedure
     .input(updateDiaryEntryInput)
     .output(diaryEntrySchema)
     .handler(async ({ context, input }) => {
       const { id, slug, ...changes } = input;
-      const existing = await findDiaryEntry(context.db, id);
+      const existing = await findDiaryEntry(context.db, id, context.actor);
       const stored: Partial<NewDiaryEntry> = { ...changes };
       const published = changes.published ?? existing.published;
       const date = changes.date === undefined ? existing.date : changes.date;

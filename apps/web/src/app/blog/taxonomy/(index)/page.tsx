@@ -79,13 +79,13 @@ const TaxonomyPage = async () => {
         className="flex flex-col gap-4"
       >
         <h2
-          className="ba-section-title font-heading text-foreground text-xl font-bold tracking-tight"
+          className="section-title font-heading text-foreground text-xl font-bold tracking-tight"
           id="categories-heading"
         >
           分类
         </h2>
         {categories.length === 0 ? (
-          <p className="text-muted-foreground ba-card p-6">
+          <p className="text-muted-foreground surface-panel p-6">
             还没有分类。给文章分好类之后，这里会按顺序列出它们——先去{" "}
             <Link className={`${compactLink} underline`} href="/blog">
               写作
@@ -100,7 +100,7 @@ const TaxonomyPage = async () => {
             {categories.map((category) => (
               <li key={category.id}>
                 <Link
-                  className="ba-content-row flex h-full flex-col gap-1 p-4"
+                  className="content-row flex h-full flex-col gap-1 p-4"
                   href={`/blog/taxonomy/category/${encodeURIComponent(category.slug)}`}
                 >
                   <span className="flex items-center justify-between gap-3">
@@ -123,7 +123,7 @@ const TaxonomyPage = async () => {
 
       <section aria-labelledby="tags-heading" className="flex flex-col gap-4">
         <h2
-          className="ba-section-title font-heading text-foreground text-xl font-bold tracking-tight"
+          className="section-title font-heading text-foreground text-xl font-bold tracking-tight"
           id="tags-heading"
         >
           标签
@@ -132,7 +132,7 @@ const TaxonomyPage = async () => {
           按文章数量排序，数字是这个标签下的文章数。
         </p>
         {tags.length === 0 ? (
-          <p className="text-muted-foreground ba-card p-6">
+          <p className="text-muted-foreground surface-panel p-6">
             还没有标签。给文章打上标签后，它们会在这里聚成一团——从{" "}
             <Link className={`${compactLink} underline`} href="/blog/archive">
               归档

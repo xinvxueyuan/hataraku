@@ -5,9 +5,9 @@ import { compactLink } from "@hataraku/components/compact-link";
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Badge } from "@hataraku/ui/components/badge";
 
-import { baFocusRing } from "#src/components/ba-focus.ts";
 import { notesTagPath } from "#src/components/content-path.ts";
 import { formatDisplayDate } from "#src/components/display-date.ts";
+import { focusRing as surfaceFocusRing } from "#src/components/focus-ring.ts";
 import { MediaImage } from "#src/components/media-image.tsx";
 import { microTypeLabel } from "#src/lib/content-labels.ts";
 
@@ -82,8 +82,8 @@ export const MicroEntry = ({
     <article
       className={
         standalone
-          ? "border-border bg-card text-card-foreground shadow-ba rounded-card flex flex-col gap-4 border p-5 wrap-anywhere sm:p-8"
-          : "ba-content-row flex flex-col gap-3 p-5 wrap-anywhere"
+          ? "border-border bg-card text-card-foreground shadow-surface rounded-card flex flex-col gap-4 border p-5 wrap-anywhere sm:p-8"
+          : "content-row flex flex-col gap-3 p-5 wrap-anywhere"
       }
       id={entry.slug}
     >
@@ -105,7 +105,7 @@ export const MicroEntry = ({
       </header>
 
       {heading ? (
-        <h1 className="ba-section-title font-heading text-foreground text-3xl leading-tight font-bold tracking-tight whitespace-pre-line">
+        <h1 className="section-title font-heading text-foreground text-3xl leading-tight font-bold tracking-tight whitespace-pre-line">
           {entry.content}
         </h1>
       ) : (
@@ -153,7 +153,7 @@ export const MicroEntry = ({
           {entry.tags.map((tag) => (
             <li key={tag}>
               <Link
-                className={`${baFocusRing} ba-chip hover:border-ba-line inline-flex min-h-6 max-w-full items-center`}
+                className={`${surfaceFocusRing} label-chip hover:border-border inline-flex min-h-6 max-w-full items-center`}
                 href={notesTagPath(tag)}
               >
                 #{tag}

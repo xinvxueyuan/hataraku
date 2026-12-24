@@ -1,4 +1,4 @@
-import { baAction } from "@hataraku/ui/lib/recipes";
+import { actionButton } from "@hataraku/ui/lib/recipes";
 
 /**
  * Previous/next links for a paginated server-rendered list.
@@ -14,7 +14,7 @@ interface PagerProps {
   totalPages: number;
 }
 
-const linkClass = `${baAction} min-h-11 md:min-h-8`;
+const linkClass = `${actionButton} min-h-11 md:min-h-8`;
 
 export const Pager = ({
   currentPage,

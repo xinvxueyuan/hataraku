@@ -2,6 +2,7 @@ import type { DocSearchHit } from "./search-docs.ts";
 
 type SearchKind =
   | "album"
+  | "author"
   | "changelog"
   | "device"
   | "diary"
@@ -48,6 +49,12 @@ export interface SearchView<Hit extends { kind: SearchKind }> {
 
 // Section order is the visible result order; the toolbox section collects its four shelves.
 const SEARCH_SECTIONS: readonly SearchSectionDefinition[] = [
+  {
+    id: "search-authors-heading",
+    kinds: ["author"],
+    label: "作者",
+    slot: "search-authors",
+  },
   {
     id: "search-posts-heading",
     kinds: ["post"],

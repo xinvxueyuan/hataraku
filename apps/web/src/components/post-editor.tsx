@@ -21,6 +21,7 @@ import {
 import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import { contentPath } from "#src/components/content-path.ts";
 import { ImageUploader } from "#src/components/image-uploader.tsx";
+import { PostAuthorField } from "#src/components/post-author-field.tsx";
 import { api } from "#src/lib/api.ts";
 
 const MarkdownEditor = dynamic(
@@ -39,6 +40,7 @@ const MarkdownEditor = dynamic(
 
 /** A post as the editor needs it: the writable fields, drafts included. */
 export interface EditablePost {
+  authorIds: string[];
   bodyMd: string;
   categorySlug: string | null;
   coverKey: string | null;
@@ -131,14 +133,24 @@ const fieldClassName = `${fieldSurface} min-h-20 px-3 py-2 text-sm`;
  * procedure, and the API re-checks the allowlist, the MDX guard and the taxonomy it resolves.
  */
 export const PostEditor = ({
+  authorOptions,
+  canAssignAuthors,
   categories,
   post,
+  userId,
 }: {
+  authorOptions: { userId: string; displayName: string }[];
+  canAssignAuthors: boolean;
   categories: CategoryOption[];
   post: EditablePost | null;
+  userId: string;
 }) => {
   const router = useRouter();
   const [form, setForm] = useState<PostForm>(() => initialForm(post));
+
+  const [authorIds, setAuthorIds] = useState<string[]>(
+    () => post?.authorIds ?? [userId]
+  );
 
   const patch = (changes: Partial<PostForm>) => {
     setForm((previous) => ({ ...previous, ...changes }));
@@ -161,7 +173,7 @@ export const PostEditor = ({
   );
 
   const unsaved = useUnsavedChanges(
-    JSON.stringify(form),
+    JSON.stringify({ authorIds, form }),
     create.isPending || update.isPending,
     update.isSuccess || create.isSuccess
   );
@@ -193,14 +205,15 @@ export const PostEditor = ({
   /** Save keeps the stored status; a new post starts as a draft. */
   const save = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const authors = canAssignAuthors ? { authorIds } : {};
 
     if (post === null) {
-      create.mutate(toPayload(form));
+      create.mutate({ ...toPayload(form), ...authors });
 
       return;
     }
 
-    update.mutate({ ...toPayload(form), id: post.id });
+    update.mutate({ ...toPayload(form), ...authors, id: post.id });
   };
 
   const slug = optionalText(form.slug);
@@ -262,6 +275,13 @@ export const PostEditor = ({
 
   return (
     <form className="grid min-w-0 grid-cols-1 gap-6" onSubmit={save}>
+      <PostAuthorField
+        authors={authorOptions}
+        canAssign={canAssignAuthors}
+        ids={authorIds}
+        onChange={setAuthorIds}
+        userId={userId}
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-2">
           <Label htmlFor="post-title">标题</Label>
@@ -440,7 +460,7 @@ export const PostEditor = ({
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="border-border bg-background sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t py-3">
         <Button disabled={busy} type="submit">
           {post === null ? "创建草稿" : "保存"}
         </Button>

@@ -57,7 +57,7 @@ describe("site analytics", () => {
       anonymous.site.updateProfile(profile(analytics()))
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
 
-    const outsider = await signUp({ adminEmails: "owner@example.com" });
+    const outsider = await signUp({ role: "reader" });
 
     await expect(
       outsider.site.updateProfile(profile(analytics()))

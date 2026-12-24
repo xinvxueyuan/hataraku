@@ -136,7 +136,7 @@ const MicroTagPage = async ({ params, searchParams }: PageProps) => {
       />
 
       {result.items.length === 0 ? (
-        <p className="text-muted-foreground ba-card max-w-2xl p-6 leading-relaxed">
+        <p className="text-muted-foreground surface-panel max-w-2xl p-6 leading-relaxed">
           {result.total > 0 && pageNumber > 1 ? (
             <>
               这一页没有微言了。{" "}

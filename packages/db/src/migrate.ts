@@ -68,6 +68,10 @@ export const migrateDatabase = async (db: Database) => {
 
     /* oxlint-disable no-await-in-loop -- a migration is a transaction; the next one must not start before it commits */
     await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select set_config('hataraku.admin_emails', ${process.env.ADMIN_EMAILS ?? ""}, true)`
+      );
+
       for (const statement of statements) {
         await tx.execute(sql.raw(statement));
       }

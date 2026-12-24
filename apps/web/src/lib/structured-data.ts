@@ -16,6 +16,7 @@ export interface StructuredSiteIdentity {
 }
 
 export interface StructuredArticle {
+  authors?: readonly { slug: string; displayName: string }[];
   category: { name: string } | null;
   description: string | null;
   publishedAt: Date | null;
@@ -58,7 +59,7 @@ export interface ArticleSchema {
   "@id": string;
   "@type": "BlogPosting";
   articleSection?: string;
-  author: { "@id": string };
+  author: { "@id": string } | { "@id": string }[];
   dateModified?: string;
   datePublished?: string;
   description?: string;
@@ -241,7 +242,12 @@ export const articleSchema = ({
   const schema: ArticleSchema = {
     "@id": `${url}#article`,
     "@type": "BlogPosting",
-    author: { "@id": personId(origin) },
+    author:
+      (post.authors?.length ?? 0) > 0 && post.authors !== undefined
+        ? post.authors.map((author) => ({
+            "@id": `${origin}/authors/${author.slug}`,
+          }))
+        : { "@id": personId(origin) },
     headline: post.title,
     image: [image],
     inLanguage: locale,

@@ -31,7 +31,7 @@ const summaryBase = cn(
 );
 
 const panelBase =
-  "disclosure-panel bg-popover text-popover-foreground border-border shadow-ba absolute top-full z-30 mt-2 overflow-y-auto overscroll-contain rounded-xl border";
+  "disclosure-panel bg-popover text-popover-foreground border-border shadow-surface absolute top-full z-30 mt-2 overflow-y-auto overscroll-contain rounded-xl border";
 
 const CloseDisclosureContext = createContext<(() => void) | null>(null);
 

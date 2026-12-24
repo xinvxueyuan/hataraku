@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
-import { baFocusRing } from "#src/components/ba-focus.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
 import { PostEditor } from "#src/components/post-editor.tsx";
 import {
   isForbidden,
@@ -18,7 +18,7 @@ const shell = (children: ReactNode) => (
   <section className="grid gap-6">
     <nav className="text-sm">
       <Link
-        className={`${baFocusRing} text-muted-foreground hover:text-ring rounded-sm hover:underline`}
+        className={`${focusRing} text-muted-foreground hover:text-ring rounded-sm hover:underline`}
         href="/settings/admin/posts"
       >
         ← 返回写作后台
@@ -41,17 +41,32 @@ const AdminPostPage = async ({
 }: PageProps<"/settings/admin/posts/[id]">) => {
   const { id } = await params;
 
-  await requireSession("/settings/admin/posts");
+  const session = await requireSession("/settings/admin/posts");
+
+  const [{ role }, authors] = await Promise.all([
+    serverCall.authors.me(),
+    serverCall.authors.list(),
+  ]);
+
+  if (role === "reader") {
+    return <AdminForbidden />;
+  }
+
+  const editorProps = {
+    authorOptions: authors,
+    canAssignAuthors: role === "editor" || role === "admin",
+    userId: session.user.id,
+  };
 
   const categories = await serverCall.taxonomy.categories();
 
   if (id === "new") {
     return shell(
       <>
-        <h1 className="ba-section-title font-heading text-foreground text-4xl font-bold tracking-tight">
+        <h1 className="section-title font-heading text-foreground text-4xl font-bold tracking-tight">
           新建文章
         </h1>
-        <PostEditor categories={categories} post={null} />
+        <PostEditor {...editorProps} categories={categories} post={null} />
       </>
     );
   }
@@ -83,10 +98,10 @@ const AdminPostPage = async ({
 
   return shell(
     <>
-      <h1 className="ba-section-title font-heading text-foreground text-4xl font-bold tracking-tight">
+      <h1 className="section-title font-heading text-foreground text-4xl font-bold tracking-tight">
         编辑文章
       </h1>
-      <PostEditor categories={categories} post={post} />
+      <PostEditor {...editorProps} categories={categories} post={post} />
     </>
   );
 };

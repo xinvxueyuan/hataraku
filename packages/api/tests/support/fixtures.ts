@@ -85,6 +85,7 @@ export const seedBlog = async (db: Database) => {
     await db
       .insert(posts)
       .values({
+        authorId: "fixture-owner",
         bodyMd: RSC_BODY,
         categoryId: frontend.id,
         categorySlug: frontend.slug,
@@ -103,6 +104,7 @@ export const seedBlog = async (db: Database) => {
     await db
       .insert(posts)
       .values({
+        authorId: "fixture-owner",
         bodyMd: "oklch 色空间的笔记。",
         categoryId: frontend.id,
         categorySlug: frontend.slug,
@@ -119,6 +121,7 @@ export const seedBlog = async (db: Database) => {
     await db
       .insert(posts)
       .values({
+        authorId: "fixture-owner",
         bodyMd: "讨论问题的存在与解法，以及后端网关的取舍。",
         categoryId: backend.id,
         categorySlug: backend.slug,
@@ -134,6 +137,7 @@ export const seedBlog = async (db: Database) => {
     await db
       .insert(posts)
       .values({
+        authorId: "fixture-owner",
         bodyMd: "草稿正文，不该被公开读路径看到。",
         draft: true,
         published: false,
@@ -153,6 +157,7 @@ export const seedBlog = async (db: Database) => {
     await db
       .insert(projects)
       .values({
+        authorId: "fixture-owner",
         description: "流场粒子生成艺术工具",
         featured: true,
         link: "https://example.com/flow",
@@ -171,6 +176,7 @@ export const seedBlog = async (db: Database) => {
     await db
       .insert(projects)
       .values({
+        authorId: "fixture-owner",
         published: true,
         slug: "murmur",
         sortOrder: 1,
@@ -182,6 +188,7 @@ export const seedBlog = async (db: Database) => {
 
   await db.insert(microPosts).values([
     {
+      authorId: "fixture-owner",
       content: "v3.0 上线了。",
       published: true,
       publishedAt: new Date("2026-07-18T00:00:00Z"),
@@ -190,6 +197,7 @@ export const seedBlog = async (db: Database) => {
       type: "text",
     },
     {
+      authorId: "fixture-owner",
       content: "正在听：Nujabes",
       music: { artist: "Nujabes", track: "Luv(sic) Part 3" },
       published: true,
@@ -202,6 +210,7 @@ export const seedBlog = async (db: Database) => {
 
   await db.insert(changelogEntries).values([
     {
+      authorId: "fixture-owner",
       changes: ["迁移到 Next.js", "斜切 Hero"],
       highlight: true,
       releasedAt: "2026-07-18",
@@ -209,6 +218,7 @@ export const seedBlog = async (db: Database) => {
       version: "v3.0",
     },
     {
+      authorId: "fixture-owner",
       changes: ["扩展到 10 个页面"],
       releasedAt: "2026-06-20",
       slug: "v2",
@@ -271,6 +281,7 @@ export const seedBlog = async (db: Database) => {
     await db
       .insert(albums)
       .values({
+        authorId: "fixture-owner",
         coverKey: "albums/japan/cover.webp",
         date: "2026-04-01",
         published: true,
@@ -283,6 +294,7 @@ export const seedBlog = async (db: Database) => {
   );
 
   await db.insert(albums).values({
+    authorId: "fixture-owner",
     date: "2026-03-01",
     published: true,
     slug: "city",
@@ -330,6 +342,7 @@ export const seedBlog = async (db: Database) => {
 
   await db.insert(diaryEntries).values([
     {
+      authorId: "fixture-owner",
       content: "今天把流场调好了。",
       date: "2026-06-25",
       published: true,
@@ -338,6 +351,7 @@ export const seedBlog = async (db: Database) => {
       tags: ["dev"],
     },
     {
+      authorId: "fixture-owner",
       content: "雨天，读书。",
       date: "2026-06-20",
       published: true,

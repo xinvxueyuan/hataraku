@@ -1,6 +1,6 @@
 import "server-only";
 import { contentPath } from "#src/components/content-path.ts";
-import type { SitePost } from "#src/components/site-content.ts";
+import type { SitePost, SiteProject } from "#src/components/site-content.ts";
 import { microTitle } from "#src/lib/micro-title.ts";
 import { docs } from "#src/server/docs.ts";
 import type { PortalDate, PortalModule } from "#src/server/portal-modules.ts";
@@ -12,10 +12,10 @@ import { serverCall } from "#src/server/query.ts";
  * call these procedures themselves: the module list is the only place that decides what the home
  * page knows about the site.
  */
-export type { PortalModule } from "#src/server/portal-modules.ts";
 
 export interface PortalContent {
   modules: PortalModule[];
+  projects: SiteProject[];
   /** The newest writing, in the same order the blog list shows it. */
   recentWriting: SitePost[];
 }
@@ -51,7 +51,7 @@ export const loadPortal = async (): Promise<PortalContent> => {
     friends,
   ] = await Promise.all([
     serverCall.posts.list({ page: 1, pageSize: 3 }),
-    serverCall.content.projects.list({ page: 1, pageSize: 1 }),
+    serverCall.content.projects.list({ page: 1, pageSize: 6 }),
     serverCall.media.albums.list({ page: 1, pageSize: 1 }),
     serverCall.content.micro.list({ page: 1, pageSize: 1 }),
     serverCall.media.diary.list({ page: 1, pageSize: 1 }),
@@ -206,6 +206,7 @@ export const loadPortal = async (): Promise<PortalContent> => {
               },
       },
     ]),
+    projects: projects.items,
     recentWriting: posts.items,
   };
 };

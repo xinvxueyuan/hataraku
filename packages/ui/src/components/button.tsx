@@ -19,11 +19,11 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "border-ba-line/70 bg-primary text-primary-foreground shadow-ba-control hover:bg-primary/85 aria-expanded:bg-primary/85",
+          "border-border/70 bg-primary text-primary-foreground shadow-control hover:bg-primary/85 aria-expanded:bg-primary/85",
         outline:
-          "border-ba-line bg-button-white text-button-white-foreground shadow-ba-control hover:bg-secondary hover:text-secondary-foreground aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "border-border bg-button-white text-button-white-foreground shadow-control hover:bg-secondary hover:text-secondary-foreground aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         secondary:
-          "border-ba-line/70 bg-secondary text-secondary-foreground shadow-ba-control hover:bg-secondary/90 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "border-border/70 bg-secondary text-secondary-foreground shadow-control hover:bg-secondary/90 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
           "text-foreground hover:bg-accent hover:text-accent-foreground aria-expanded:bg-accent aria-expanded:text-accent-foreground border-transparent bg-transparent",
         destructive:

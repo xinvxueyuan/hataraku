@@ -6,12 +6,13 @@ import { compactLink } from "@hataraku/components/compact-link";
 import { highlightMatches } from "@hataraku/components/highlight";
 import { Pager } from "@hataraku/components/pager";
 
-import { baFocusRing } from "#src/components/ba-focus.ts";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath, notesTagPath } from "#src/components/content-path.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
 import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { SearchForm } from "#src/components/search-form.tsx";
+import { SiteLink } from "#src/components/site-link.tsx";
 import { TitleTransition } from "#src/components/title-transition.tsx";
 import { timelineCategoryLabel } from "#src/lib/content-labels.ts";
 import { searchDocs } from "#src/lib/search-docs.ts";
@@ -81,7 +82,7 @@ const EmptyStateLink = ({
   href: Route;
 }) => (
   <Link
-    className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+    className={`${focusRing} hover:text-ring rounded-sm underline underline-offset-4`}
     href={href}
   >
     {children}
@@ -169,7 +170,7 @@ const SearchEmptyState = ({
   const { advice, message } = emptyStateContent(query, reason);
 
   return (
-    <div className="ba-card flex max-w-2xl flex-col gap-2 p-5">
+    <div className="surface-panel flex max-w-2xl flex-col gap-2 p-5">
       <p className="text-muted-foreground">{message}</p>
       <p className="text-sm">{advice}</p>
     </div>
@@ -227,18 +228,26 @@ const DiaryHitLink = ({
   );
 };
 
+const directHitPath = (hit: SearchHitData): string | undefined => {
+  if (hit.kind === "author") {
+    return hit.slug === null ? "/authors" : `/authors/${hit.slug}`;
+  }
+
+  return TOOLBOX_PATHS.get(hit.kind);
+};
+
 const HitTitle = ({ hit, query }: { hit: SearchHitData; query: string }) => {
   const title = highlightMatches(hit.title, query);
 
-  const className = `${baFocusRing} font-heading hover:text-ring rounded-sm text-xl font-bold tracking-tight`;
+  const className = `${focusRing} font-heading hover:text-ring rounded-sm text-xl font-bold tracking-tight`;
 
-  const toolboxPath = TOOLBOX_PATHS.get(hit.kind);
+  const toolboxPath = directHitPath(hit);
 
   if (toolboxPath !== undefined) {
     return (
-      <Link className={className} href={toolboxPath}>
+      <SiteLink className={className} href={toolboxPath}>
         {title}
-      </Link>
+      </SiteLink>
     );
   }
 
@@ -404,7 +413,7 @@ const SearchHitRow = ({
   query: string;
 }) => (
   <li
-    className="ba-content-row flex flex-col items-start gap-2 p-4"
+    className="content-row flex flex-col items-start gap-2 p-4"
     data-kind={hit.kind}
     data-slot="search-hit"
   >
@@ -430,18 +439,18 @@ const SearchHitRow = ({
       data-slot="search-meta"
     >
       {TOOLBOX_KIND_LABELS.get(hit.kind) === undefined ? null : (
-        <span className="ba-chip shrink-0">
+        <span className="label-chip shrink-0">
           {TOOLBOX_KIND_LABELS.get(hit.kind)}
         </span>
       )}
       {hit.kind === "timeline" && hit.categorySlug !== null ? (
-        <span className="ba-chip shrink-0">
+        <span className="label-chip shrink-0">
           {timelineCategoryLabel(hit.categorySlug)}
         </span>
       ) : null}
       {hit.kind !== "post" || hit.categorySlug === null ? null : (
         <Link
-          className={`${baFocusRing} hover:text-ring max-w-full rounded-sm hover:underline`}
+          className={`${focusRing} hover:text-ring max-w-full rounded-sm hover:underline`}
           href={`/blog?category=${encodeURIComponent(hit.categorySlug)}`}
         >
           分类：
@@ -549,9 +558,9 @@ const DocsSection = ({
       </div>
       <ul className="flex flex-col gap-3" data-slot="search-docs">
         {hits.map((hit) => (
-          <li className="ba-content-row p-4" key={hit.slug}>
+          <li className="content-row p-4" key={hit.slug}>
             <Link
-              className={`${baFocusRing} font-heading hover:text-ring rounded-sm text-xl font-bold tracking-tight`}
+              className={`${focusRing} font-heading hover:text-ring rounded-sm text-xl font-bold tracking-tight`}
               href={`/docs/${hit.slug}`}
             >
               <TitleTransition

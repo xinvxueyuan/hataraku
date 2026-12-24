@@ -349,6 +349,22 @@ const scanHardcodedValues = () => {
       }
 
       for (const [index, line] of lines.entries()) {
+        if (!isCommentLine(line)) {
+          const legacy =
+            /\b(?:ba-(?:card|content-row|section-title|chip|action)|(?:shadow|border|bg|text)-ba-[a-z-]+)\b/u.exec(
+              line
+            );
+
+          if (legacy !== null) {
+            addViolation(
+              file,
+              index + 1,
+              legacy.index + 1,
+              `obsolete visual class ${legacy[0]}`
+            );
+          }
+        }
+
         scanLine(
           file,
           filePath,

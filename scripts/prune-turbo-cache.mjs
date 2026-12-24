@@ -58,6 +58,16 @@ for (const file of files) {
   }
 }
 
+if (!process.argv.includes("--execute")) {
+  console.log(`[cache] preview: ${toDelete.length} entries in ${cacheDir}`);
+
+  for (const file of toDelete) {
+    console.log(`${file.path} ${file.bytes} bytes`);
+  }
+
+  process.exit(0);
+}
+
 const removedBytes = await Promise.all(
   toDelete.map(async (file) => {
     try {

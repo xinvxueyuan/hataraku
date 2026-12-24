@@ -24,7 +24,7 @@ export const ToolboxHubCard = ({
   label: string;
 }) => (
   <Link
-    className="ba-content-row group grid min-h-24 min-w-0 gap-3 p-5 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center sm:gap-6"
+    className="content-row group grid min-h-24 min-w-0 gap-3 p-5 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center sm:gap-6"
     data-slot="toolbox-hub-card"
     href={href}
   >
@@ -35,7 +35,7 @@ export const ToolboxHubCard = ({
       {description}
     </span>
     <span className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:justify-end">
-      <span className="ba-chip tabular-nums">{`${count} ${countUnit}`}</span>
+      <span className="label-chip tabular-nums">{`${count} ${countUnit}`}</span>
       {count === 0 ? (
         <span className="text-muted-foreground">还没有内容</span>
       ) : (

@@ -11,7 +11,6 @@
     "**/.next/**": true,
     "**/.next-test-*/**": true,
     "**/next-env.d.ts": true,
-    "packages/db/src/migrations/**": true,
-    "apps/mobile/uniwind-types.d.ts": true
+    "packages/db/src/migrations/**": true
   }
 }

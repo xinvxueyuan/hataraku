@@ -1,104 +1,69 @@
 import Link from "next/link";
 
-import { baFocusRing } from "#src/components/ba-focus.ts";
+import { AuthorAvatar } from "#src/components/author-byline.tsx";
+import type { AuthorIdentity } from "#src/components/author-byline.tsx";
 import { contentPath } from "#src/components/content-path.ts";
-import { headingContainsName } from "#src/components/hero-name.ts";
 import { MagneticLink } from "#src/components/magnetic-link.tsx";
+import { Observatory } from "#src/components/observatory.tsx";
 import { SearchForm } from "#src/components/search-form.tsx";
 import type { SitePost, SiteProfile } from "#src/components/site-content.ts";
-import { describeSite } from "#src/components/site-content.ts";
 import { SiteLink } from "#src/components/site-link.tsx";
-import { TitleTransition } from "#src/components/title-transition.tsx";
 import { resolveHeroMeta } from "#src/lib/hero-meta.ts";
-import type { PortalModule } from "#src/server/portal.ts";
+import type { PortalModule } from "#src/server/portal-modules.ts";
 
-const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
-  dateStyle: "medium",
-  timeZone: "Asia/Shanghai",
-});
-
-const Feature = ({
-  label,
-  latest,
-  href,
-}: {
-  label: string;
-  latest: PortalModule["latest"];
-  href: string;
-}) => (
-  <SiteLink
-    className={`${baFocusRing} motion-lift group block min-w-0 rounded-lg`}
-    href={latest?.href ?? href}
-  >
-    <span className="text-muted-foreground flex flex-wrap items-baseline gap-x-3 text-sm">
-      {label}
-      {latest === null || latest.date.display === null ? null : (
-        <time className="tabular-nums" dateTime={latest.date.iso}>
-          {latest.date.display}
-        </time>
-      )}
-    </span>
-    <span className="font-heading group-hover:text-ring mt-1.5 block text-2xl leading-snug font-bold tracking-tight wrap-anywhere">
-      {latest?.title ?? `进入${label}`}
-    </span>
-  </SiteLink>
-);
-
-const RecentWriting = ({ posts }: { posts: readonly SitePost[] }) => (
-  <div className="flex flex-col gap-1">
-    <div className="flex items-baseline justify-between gap-4">
-      <h2 className="ba-section-title font-heading text-foreground text-base font-bold tracking-tight">
-        最近写作
-      </h2>
+const HeroAction = ({ cta, href }: { cta: string; href: string }) => {
+  if (cta === "" || href === "") {
+    return (
       <Link
-        className={`${baFocusRing} text-muted-foreground hover:text-ring rounded-md text-xs`}
+        className="action-button inline-flex min-h-11 items-center px-5 text-sm font-semibold"
         href="/blog"
       >
-        全部 →
+        浏览写作 →
       </Link>
-    </div>
-    {posts.length === 0 ? (
-      <p className="text-muted-foreground text-sm leading-relaxed">
-        还没有文章。先从
-        <Link
-          className={`${baFocusRing} hover:text-ring rounded-sm underline`}
-          href="/blog"
-        >
-          写作
-        </Link>
-        开始。
-      </p>
-    ) : (
-      <ul className="flex flex-col gap-1">
-        {posts.map((post, index) => (
-          <li key={post.id}>
-            <Link
-              className={`${baFocusRing} group hover:bg-muted/60 flex flex-col gap-1 rounded-lg px-2 py-2.5 transition-colors`}
+    );
+  }
+
+  return (
+    <MagneticLink
+      className="action-button magnetic-link inline-flex min-h-11 items-center px-5 text-sm font-semibold"
+      href={href}
+    >
+      {cta}
+    </MagneticLink>
+  );
+};
+
+const HeroFocus = ({ posts }: { posts: readonly SitePost[] }) => (
+  <div className="flex min-w-0 flex-col gap-4">
+    <Observatory />
+    {posts.length === 0 ? null : (
+      <ul className="flex flex-col gap-2">
+        {posts.slice(0, 3).map((post) => (
+          <li
+            className="content-row flex flex-wrap items-baseline gap-x-3 py-2 text-sm"
+            key={post.id}
+          >
+            <SiteLink
+              className="hover:text-ring font-medium"
               href={contentPath("/blog", post)}
             >
-              <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
-                {post.publishedAt === null ? null : (
-                  <time
-                    className="tabular-nums"
-                    dateTime={post.publishedAt.toISOString()}
-                  >
-                    {dateFormatter.format(post.publishedAt)}
-                  </time>
-                )}
-                {post.readingMinutes === null ? null : (
-                  <span>{post.readingMinutes} 分钟</span>
-                )}
+              {post.title}
+            </SiteLink>
+            {post.readingMinutes === null ? null : (
+              <span className="text-muted-foreground text-xs">
+                {post.readingMinutes} 分钟
               </span>
-              <TitleTransition name={`post-title-${post.id}`}>
-                <span
-                  className={`font-heading group-hover:text-ring leading-snug font-bold tracking-tight wrap-anywhere ${
-                    index === 0 ? "text-xl" : "text-base"
-                  }`}
-                >
-                  {post.title}
-                </span>
-              </TitleTransition>
-            </Link>
+            )}
+            {post.publishedAt === null ? null : (
+              <time
+                className="text-muted-foreground text-xs"
+                dateTime={post.publishedAt.toISOString()}
+              >
+                {post.publishedAt.toLocaleDateString("zh-CN", {
+                  timeZone: "Asia/Shanghai",
+                })}
+              </time>
+            )}
           </li>
         ))}
       </ul>
@@ -106,140 +71,117 @@ const RecentWriting = ({ posts }: { posts: readonly SitePost[] }) => (
   </div>
 );
 
-const HeroIdentity = ({
-  badge,
-  heading,
-  nameEn,
-}: {
-  badge: string;
-  heading: string;
-  nameEn: string;
-}) => (
-  <div className="motion-rise motion-rise-1 flex min-w-0 flex-col gap-3">
-    {badge.length > 0 ? (
-      <p className="ba-chip w-fit text-xs font-semibold">{badge}</p>
-    ) : null}
-    <div className="flex flex-wrap items-end gap-x-5 gap-y-2">
-      <h1 className="ba-section-title font-heading text-foreground text-6xl leading-none font-bold tracking-tight text-balance sm:text-7xl">
-        {heading}
-      </h1>
-      {nameEn.length > 0 && !headingContainsName(heading, nameEn) ? (
-        <span className="text-muted-foreground pb-1 text-sm font-medium">
-          {nameEn}
-        </span>
-      ) : null}
-    </div>
-  </div>
-);
-
-const HeroActions = ({
-  cta,
-  ctaHref,
-  meta,
-}: {
-  cta: string;
-  ctaHref: string;
-  meta: string;
-}) => {
-  if (cta.length === 0 || ctaHref.length === 0) {
-    return meta.length > 0 ? (
-      <p className="motion-rise motion-rise-4 text-muted-foreground text-xs">
-        {meta}
-      </p>
-    ) : null;
+const HeroDocs = ({ latest }: { latest: PortalModule["latest"] }) => {
+  if (latest === null) {
+    return null;
   }
 
   return (
-    <div className="motion-rise motion-rise-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-      <MagneticLink
-        className="ba-action inline-flex min-h-11 items-center justify-center rounded-lg px-5 text-sm font-semibold"
-        href={ctaHref}
+    <div className="flex flex-wrap items-center gap-2">
+      <SiteLink
+        className="text-muted-foreground hover:text-ring text-sm"
+        href={latest.href}
       >
-        {cta}
-      </MagneticLink>
-      {meta.length > 0 ? (
-        <p className="text-muted-foreground text-xs">{meta}</p>
-      ) : null}
+        最近文档 · {latest.title}
+      </SiteLink>
+      {latest.date.iso === null ? null : (
+        <time
+          className="text-muted-foreground text-xs"
+          dateTime={latest.date.iso}
+        >
+          {latest.date.display}
+        </time>
+      )}
     </div>
   );
 };
 
-const readHero = (profile: SiteProfile | null) => {
-  const {
-    badge = "",
-    cta = "",
-    ctaHref = "",
-    description = "",
-    meta = "",
-    title = "",
-  } = profile?.hero ?? {};
+const HeroAuthors = ({ authors }: { authors: readonly AuthorIdentity[] }) => {
+  if (authors.length === 0) {
+    return null;
+  }
 
-  return {
-    badge,
-    cta,
-    ctaHref,
-    description,
-    meta,
-    nameEn: profile?.nameEn ?? "",
-    title,
-  };
+  return (
+    <div className="flex max-w-full flex-wrap items-center gap-3">
+      <div className="flex max-w-full flex-wrap -space-x-2 gap-y-1">
+        {authors.slice(0, 6).map((author) => (
+          <AuthorAvatar author={author} key={author.slug} />
+        ))}
+      </div>
+      <Link
+        className="hover:text-ring inline-flex min-h-11 items-center text-sm font-medium"
+        href="/authors"
+      >
+        认识作者 →
+      </Link>
+    </div>
+  );
 };
 
+const HeroDescription = ({ description }: { description: string }) =>
+  description === "" ? null : (
+    <p className="text-muted-foreground font-serif">{description}</p>
+  );
+
 export const PortalHero = ({
+  authors,
   modules,
+  cta,
+  ctaHref,
   profile,
-  recentWriting,
+  posts,
 }: {
+  authors: readonly AuthorIdentity[];
   modules: readonly PortalModule[];
+  cta: string;
+  ctaHref: string;
   profile: SiteProfile | null;
-  recentWriting: readonly SitePost[];
+  posts: readonly SitePost[];
 }) => {
-  const { name, tagline, description } = describeSite(profile);
+  const hero = profile?.hero;
+  const title = hero?.title?.trim() ?? "";
+  const badge = hero?.badge?.trim() ?? "";
+  const description = hero?.description?.trim() ?? "";
+
+  const meta = resolveHeroMeta(
+    hero?.meta ?? "",
+    modules.find((entry) => entry.key === "writing")?.count ?? 0
+  );
+
   const docs = modules.find((entry) => entry.key === "docs");
-  const notes = modules.find((entry) => entry.key === "notes");
-  const hero = readHero(profile);
-  const heading = hero.title.length > 0 ? hero.title : name;
-  const lead = hero.description.length > 0 ? hero.description : description;
-
-  const postCount =
-    modules.find((entry) => entry.key === "writing")?.count ?? 0;
-
-  const heroMeta = resolveHeroMeta(hero.meta, postCount);
 
   return (
     <section
-      className="border-border grid gap-10 border-b pb-10 wrap-anywhere lg:grid-cols-[minmax(0,1.35fr)_minmax(17rem,0.65fr)] lg:gap-12 lg:pb-14"
+      className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16"
       data-slot="portal-hero"
     >
-      <div className="flex min-w-0 flex-col gap-6">
-        <HeroIdentity
-          badge={hero.badge}
-          heading={heading}
-          nameEn={hero.nameEn}
-        />
-        <div className="motion-rise motion-rise-2 flex max-w-2xl flex-col gap-3">
-          <p className="text-foreground text-xl leading-relaxed font-medium text-balance sm:text-2xl">
-            {tagline}
+      <div className="flex min-w-0 flex-col items-start gap-6">
+        <p className="text-muted-foreground font-mono text-xs tracking-widest">
+          {badge === "" ? "玖弦小站 / EDITORIAL STATION" : badge}
+        </p>
+        <h1 className="font-heading text-foreground text-5xl leading-tight font-semibold sm:text-7xl">
+          {title === "" ? "玖弦小站" : title}
+        </h1>
+        <div className="flex flex-col gap-2">
+          <p className="text-foreground font-serif text-xl leading-relaxed sm:text-2xl">
+            可那些没有天赋的人呢 譬如我
           </p>
-          <p className="text-muted-foreground leading-relaxed">{lead}</p>
+          <p className="text-muted-foreground font-serif text-base italic">
+            Yet what of the ungifted—like me?
+          </p>
         </div>
-        <div className="motion-rise motion-rise-3 max-w-xl">
+        <HeroDescription description={description} />
+        <div className="w-full max-w-md">
           <SearchForm query="" submitVariant="outline" />
         </div>
-        <HeroActions cta={hero.cta} ctaHref={hero.ctaHref} meta={heroMeta} />
+        <HeroAuthors authors={authors} />
+        <HeroAction cta={cta} href={ctaHref} />
+        {meta === "" ? null : (
+          <p className="text-muted-foreground text-xs">{meta}</p>
+        )}
+        <HeroDocs latest={docs?.latest ?? null} />
       </div>
-
-      <div className="motion-rise motion-rise-2 ba-card flex min-w-0 flex-col gap-6 p-5 sm:p-6">
-        <div className="flex flex-col gap-6">
-          <RecentWriting posts={recentWriting} />
-          {notes === undefined ? null : (
-            <Feature href={notes.href} label="最近微言" latest={notes.latest} />
-          )}
-          {docs === undefined ? null : (
-            <Feature href={docs.href} label="最近文档" latest={docs.latest} />
-          )}
-        </div>
-      </div>
+      <HeroFocus posts={posts} />
     </section>
   );
 };

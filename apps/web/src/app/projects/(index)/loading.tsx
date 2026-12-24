@@ -24,7 +24,7 @@ const Loading = () => (
     <div className="flex flex-col gap-3">
       {PROJECT_CARDS.map((card) => (
         <div
-          className="ba-content-row grid gap-5 p-5 sm:grid-cols-[14rem_minmax(0,1fr)] sm:p-6"
+          className="content-row grid gap-5 p-5 sm:grid-cols-[14rem_minmax(0,1fr)] sm:p-6"
           key={card}
         >
           <div className="bg-muted border-border aspect-video w-full rounded-lg border motion-safe:animate-pulse" />

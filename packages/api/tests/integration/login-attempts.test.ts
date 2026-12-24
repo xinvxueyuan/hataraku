@@ -71,7 +71,7 @@ describe("login attempt audit", () => {
   it("exposes the digest prefix and never the email digest on the read path", async () => {
     const email = `owner-${crypto.randomUUID()}@example.com`;
     const address = "198.51.100.9";
-    const owner = await signUp({ adminEmails: email, email });
+    const owner = await signUp({ email, role: "admin" });
 
     await signIn(email, PASSWORD, address);
     await signIn(email, "wrong-password", address);

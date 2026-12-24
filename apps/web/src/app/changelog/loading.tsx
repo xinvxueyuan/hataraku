@@ -19,7 +19,7 @@ const Loading = () => (
 
     <div className="flex flex-col gap-3">
       {ENTRIES.map((entry) => (
-        <div className="ba-content-row flex flex-col gap-3 p-5" key={entry}>
+        <div className="content-row flex flex-col gap-3 p-5" key={entry}>
           <div className="flex flex-wrap items-baseline gap-3">
             <div className="bg-muted h-6 w-20 rounded-md motion-safe:animate-pulse" />
             <div className="bg-muted/60 h-5 w-16 rounded-full motion-safe:animate-pulse" />

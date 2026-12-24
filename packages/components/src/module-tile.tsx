@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 
 import { ChevronRight } from "@hataraku/ui/icons";
-import { baContentRow } from "@hataraku/ui/lib/recipes";
+import { contentRow } from "@hataraku/ui/lib/recipes";
 
 export interface ModuleTileLinkProps {
   children: ReactNode;
@@ -26,7 +26,7 @@ export const ModuleTile = ({
   meta,
 }: ModuleTileProps) => (
   <LinkComponent
-    className={`${baContentRow} group flex items-start`}
+    className={`${contentRow} group flex items-start`}
     data-slot="module-tile"
     href={href}
   >

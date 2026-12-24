@@ -7,8 +7,7 @@ import { appRouter, resolveApiToken } from "@hataraku/api";
 import type { Context } from "@hataraku/api";
 import { publicApiDocumentationResponse } from "@hataraku/api/public-openapi";
 
-import { auth, db } from "#src/context.ts";
-import { env } from "#src/env.ts";
+import { auth, db, sendAuthorInvitation } from "#src/context.ts";
 
 const logServerError = (cause: unknown) => {
   if (!(cause instanceof ORPCError) || cause.status >= 500) {
@@ -69,7 +68,7 @@ const mount =
 
     const { matched, response } = await handler.handle(transportRequest, {
       // The API owns the rule that reads the allowlist; the server only hands it over.
-      context: { adminEmails: env.ADMIN_EMAILS, apiToken, db, session },
+      context: { apiToken, db, sendAuthorInvitation, session },
       prefix,
     });
 

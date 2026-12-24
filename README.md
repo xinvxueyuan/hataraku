@@ -1,6 +1,6 @@
-# hataraku
+# 玖弦小站
 
-Next.js · Hono · oRPC · PostgreSQL · Drizzle · Better Auth · Expo · Node, on [Vite+](https://viteplus.dev).
+Next.js · Hono · oRPC · PostgreSQL · Drizzle · Better Auth · Node, on [Vite+](https://viteplus.dev).
 
 | Layer     | Choice                                                                   |
 | --------- | ------------------------------------------------------------------------ |
@@ -11,7 +11,6 @@ Next.js · Hono · oRPC · PostgreSQL · Drizzle · Better Auth · Expo · Node,
 | Database  | PostgreSQL 18, Drizzle ORM v1                                            |
 | Auth      | Better Auth, email and password, sessions in PostgreSQL                  |
 | UI        | shadcn/ui on Base UI, in `packages/ui`                                   |
-| Mobile    | Expo SDK 58 with Expo Router and Uniwind (Tailwind CSS 4)                |
 | Toolchain | Vite+ (`vp`): lint, format, type check, test; Next.js builds the app     |
 
 ## Getting started
@@ -21,12 +20,11 @@ vp install
 docker compose up -d db   # or point DATABASE_URL at any Postgres
 vp run db:migrate
 vp run dev
-vp run dev:mobile         # in a second terminal
 ```
 
 Open http://localhost:3000 and create an account. API docs are at http://localhost:3000/api.
 
-`vp run dev:mobile` prints a QR code: scan it with Expo Go on a phone on the same network as this machine, or press `i` or `a` for a simulator. The app reaches the web app on port 3000 of this machine, so let the firewall pass it. That origin serves `/rpc`, Better Auth at `/api/auth`, and the `/turnstile` document that lets the native login screen run Cloudflare Turnstile in a WebView. A release build takes the same origin from `EXPO_PUBLIC_API_URL` in `apps/mobile/.env`.
+Public registration creates reader accounts. Administrators can promote accounts or invite authors from the writing desk.
 
 ## Environment
 
@@ -49,7 +47,7 @@ BETTER_AUTH_URL=http://localhost:3000
 ADMIN_EMAILS=
 TURNSTILE_SECRET_KEY=
 # Public half of the Turnstile pair. Set it whenever TURNSTILE_SECRET_KEY is set: it renders the
-# login widget and the native captcha bridge. An empty key hides both while the server still
+# login widget. An empty key hides it while the server still
 # requires a token.
 NEXT_PUBLIC_TURNSTILE_SITE_KEY=
 EMAIL_FROM=
@@ -77,24 +75,13 @@ PORT=3001
 # is enforced (the e2e stack relies on that). The official test secret
 # 1x0000000000000000000000000000000AA always passes and is what local runs use.
 TURNSTILE_SECRET_KEY=
-# Comma separated allowlist. Leave it empty and anyone may create an account; set it and the
-# deployment accepts only those addresses.
+# Bootstrap only. When migrating a database with multiple users, identify the existing owner
+# with exactly one matching email address. Runtime authorization uses user_roles.
 ADMIN_EMAILS=
 # Sign-ins allowed per client address per 15 minutes. Raise it only for an isolated test deployment.
 AUTH_SIGN_IN_MAX_ATTEMPTS=5
 # Sign-ups allowed per client address per hour. Raise it only for an isolated test deployment.
 AUTH_SIGN_UP_MAX_ATTEMPTS=30
-```
-
-`apps/mobile/.env`
-
-```dotenv
-# The web app origin of a release build, not the standalone Hono server: it must serve /api/auth,
-# /rpc and /turnstile. Turnstile binds to this allowlisted origin, so native sign-in loads its
-# captcha from <origin>/turnstile. Release builds require HTTPS; a path, query, or credentials are
-# rejected. Leave it empty in development: the app reaches the web app on the machine Metro runs
-# on, at port 3000.
-EXPO_PUBLIC_API_URL=
 ```
 
 Sign-in and sign-up rate limits use `CF-Connecting-IP`, then `X-Forwarded-For`. Cloudflare writes
@@ -136,8 +123,7 @@ Turborepo runs the workspace tasks. Each package owns its own script; the root o
 pnpm run build        # turbo run build — caches .next, dist and .velite
 pnpm run typegen      # turbo run typegen
 pnpm run test:e2e     # turbo run test:e2e — never cached, the suite starts its own stack
-pnpm run build:mobile # expo export the iOS and Android bundles
-pnpm run ready        # the gate: typegen, check, design, compat, knip, test, e2e, build, mobile export
+pnpm run ready        # typegen, check, design, compat, knip, test, e2e, build
 ```
 
 A second `pnpm run build` with no source change replays from cache (`FULL TURBO`). `vp check`, `vp test`
@@ -169,11 +155,9 @@ API on :3001.
 vp run typegen    # route types for typedRoutes; dev does this automatically
 vp check          # format, lint, type check
 vp run knip       # unused files, exports, dependencies, and catalog entries
-pnpm --filter @hataraku/mobile run doctor # Expo SDK and package alignment
-vp run build:mobile # export the iOS and Android bundles with expo export
 vp test           # unit and integration tests (Vitest)
 vp run test:e2e   # end-to-end tests (TesterArmy e2e) in Chromium, against a real server and database
-vp run ready      # typegen + check + design + compat + knip + test + test:e2e + production build + mobile export
+vp run ready      # typegen + check + design + compat + knip + test + test:e2e + production build
 ```
 
 The first `vp run test:e2e` needs a browser: `cd apps/web && vp exec e2e-web install chromium`.

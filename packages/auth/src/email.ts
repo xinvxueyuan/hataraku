@@ -19,8 +19,6 @@ export interface EmailMessage {
 /** The transport seam: production posts to Resend, tests capture the message. */
 export type EmailSender = (message: EmailMessage) => Promise<void>;
 
-const RESEND_ENDPOINT = "https://api.resend.com/emails";
-
 const escapeHtml = (value: string): string =>
   value
     .replaceAll("&", "&amp;")
@@ -28,6 +26,24 @@ const escapeHtml = (value: string): string =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
+
+export const authorInvitationMail = (
+  url: string
+): Pick<EmailMessage, "html" | "subject" | "text"> => ({
+  html: `<p>你已收到玖弦小站的作者邀请。请登录并验证邮箱后接受邀请。</p><p><a href="${escapeHtml(url)}">打开邀请</a></p>`,
+  subject: "玖弦小站作者邀请",
+  text: `你已收到玖弦小站的作者邀请。请登录并验证邮箱后接受邀请。\n\n${url}`,
+});
+
+export const verificationMail = (
+  url: string
+): Pick<EmailMessage, "html" | "subject" | "text"> => ({
+  html: `<p>请打开链接验证邮箱。</p><p><a href="${escapeHtml(url)}">验证邮箱</a></p>`,
+  subject: "验证玖弦小站邮箱",
+  text: `请打开链接验证邮箱。\n\n${url}`,
+});
+
+const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
 const greeting = (name: string): string =>
   name.trim() === "" ? "你好：" : `你好，${name}：`;

@@ -4,13 +4,13 @@ import { compactLink } from "@hataraku/components/compact-link";
 import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
 
-import { baFocusRing } from "#src/components/ba-focus.ts";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import {
   DiaryImages,
   diaryImageSources,
 } from "#src/components/diary-images.tsx";
 import { formatDisplayDate } from "#src/components/display-date.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
 import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import {
@@ -164,7 +164,7 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
           <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
             <Badge variant="secondary">{filterTag}</Badge>
             <Link
-              className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+              className={`${focusRing} hover:text-ring rounded-sm underline underline-offset-4`}
               href="/diary"
             >
               查看全部日记
@@ -173,13 +173,13 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
         )}
 
         {entries.items.length === 0 ? (
-          <p className="text-muted-foreground ba-card max-w-2xl p-6 leading-relaxed">
+          <p className="text-muted-foreground surface-panel max-w-2xl p-6 leading-relaxed">
             {outOfRange ? (
               <>
                 这一页没有日记了。{" "}
                 {/* eslint-disable-next-line next/no-html-link-for-pages -- a filtered query URL is not a typed route */}
                 <a
-                  className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+                  className={`${focusRing} hover:text-ring rounded-sm underline underline-offset-4`}
                   href={hrefFor(1)}
                 >
                   回到第一页
@@ -191,7 +191,7 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
               <>
                 还没有日记。生活里值得记下的一天，之后会出现在这里——先去{" "}
                 <Link
-                  className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+                  className={`${focusRing} hover:text-ring rounded-sm underline underline-offset-4`}
                   href="/notes"
                 >
                   微言
@@ -203,7 +203,7 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
               <>
                 标签「{filterTag}」下还没有日记。{" "}
                 <Link
-                  className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+                  className={`${focusRing} hover:text-ring rounded-sm underline underline-offset-4`}
                   href="/diary"
                 >
                   查看全部日记
@@ -216,13 +216,13 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
           <ol className="flex flex-col gap-3" data-slot="diary-list">
             {entries.items.map((entry, index) => (
               <li
-                className="ba-content-row relative flex scroll-mt-24 flex-col gap-3 p-5"
+                className="content-row relative flex scroll-mt-24 flex-col gap-3 p-5"
                 id={`diary-${entry.slug}`}
                 key={entry.id}
               >
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <Link
-                    className={`${baFocusRing} text-muted-foreground hover:text-ring rounded-sm font-mono text-xs hover:underline`}
+                    className={`${focusRing} text-muted-foreground hover:text-ring rounded-sm font-mono text-xs hover:underline`}
                     href={`/diary/${entry.slug}`}
                   >
                     <time dateTime={machineDate(entry)}>
@@ -232,7 +232,7 @@ const DiaryPage = async ({ searchParams }: PageProps) => {
                   {entry.title === null ? null : (
                     <h2 className="font-heading text-xl font-bold tracking-tight">
                       <Link
-                        className={`${baFocusRing} hover:text-ring rounded-sm`}
+                        className={`${focusRing} hover:text-ring rounded-sm`}
                         href={`/diary/${entry.slug}`}
                       >
                         <TitleTransition name={`diary-title-${entry.id}`}>

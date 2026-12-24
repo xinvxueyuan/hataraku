@@ -125,6 +125,13 @@ export const SETTINGS_SECTIONS = [
     title: "时间线",
   },
   {
+    group: "内容",
+    href: "/settings/admin/taxonomy",
+    label: "分类与标签",
+    overview: overviewOf("管理写作分类和标签。", 17),
+    title: "分类与标签",
+  },
+  {
     group: "工具箱",
     href: "/settings/admin/tools",
     label: "工具",
@@ -167,6 +174,13 @@ export const SETTINGS_SECTIONS = [
       (counts) => `${counts.friends} 位`
     ),
     title: "友链",
+  },
+  {
+    group: "账号",
+    href: "/settings/admin/authors",
+    label: "作者与邀请",
+    overview: overviewOf("管理作者、邀请与角色。", 16),
+    title: "作者与邀请",
   },
   {
     group: "账号",

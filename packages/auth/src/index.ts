@@ -1,16 +1,18 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
-import { expo } from "@better-auth/expo";
 import { betterAuth } from "better-auth";
-import { APIError, createAuthMiddleware } from "better-auth/api";
 import { captcha, twoFactor } from "better-auth/plugins";
-import { z } from "zod";
 
 import type { Database } from "@hataraku/db";
 import * as schema from "@hataraku/db/schema/auth";
+import { userRoles } from "@hataraku/db/schema/authors";
 
-import { createEmailAllowlist } from "./allowlist.ts";
 import { CLIENT_IP_HEADERS } from "./client-address.ts";
-import { passwordResetMail, resendSender } from "./email.ts";
+import {
+  authorInvitationMail,
+  passwordResetMail,
+  resendSender,
+  verificationMail,
+} from "./email.ts";
 import type { EmailSender } from "./email.ts";
 import { withLoginAttempts } from "./login-attempts.ts";
 
@@ -27,15 +29,6 @@ const SIGN_IN_MAX_ATTEMPTS = 5;
  */
 const SIGN_UP_WINDOW_SECONDS = 60 * 60;
 const SIGN_UP_MAX_ATTEMPTS = 30;
-
-/**
- * One message for every rejected credential, so a response never reveals whether an account
- * exists or whether it merely fell outside the allowlist.
- */
-const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password";
-
-/** The only part of a sign-in body this hook reads; Better Auth validates the rest. */
-const signInBodySchema = z.object({ email: z.string() });
 
 /**
  * v2 enforced at least 16 characters and at most 200
@@ -63,8 +56,6 @@ interface AuthOptions {
    * captcha, and `apps/server/.env` deliberately carries none so the e2e stack runs without it.
    */
   turnstileSecretKey?: string | undefined;
-  /** `ADMIN_EMAILS`: when set, only these addresses may create an account. */
-  adminEmails?: string | undefined;
   /** Sign-in rate-limit budget per client address; defaults to the deployment policy below. */
   signInMaxAttempts?: number | undefined;
   /** Sign-up rate-limit budget per client address; defaults to the deployment policy below. */
@@ -89,15 +80,12 @@ export const createAuth = ({
   secret,
   issuer = "hataraku",
   turnstileSecretKey,
-  adminEmails,
   signInMaxAttempts = SIGN_IN_MAX_ATTEMPTS,
   signUpMaxAttempts = SIGN_UP_MAX_ATTEMPTS,
   emailFrom,
   resendApiKey,
   sendEmail,
 }: AuthOptions) => {
-  const isAllowedEmail = createEmailAllowlist(adminEmails);
-
   const hasTurnstile =
     turnstileSecretKey !== undefined && turnstileSecretKey !== "";
 
@@ -118,15 +106,11 @@ export const createAuth = ({
     databaseHooks: {
       user: {
         create: {
-          before: async (user) => {
-            if (isAllowedEmail !== undefined && !isAllowedEmail(user.email)) {
-              throw new APIError("FORBIDDEN", {
-                message:
-                  "This deployment is limited to an allowlist of addresses.",
-              });
-            }
-
-            return { data: user };
+          after: async (created) => {
+            await db
+              .insert(userRoles)
+              .values({ role: "reader", userId: created.id })
+              .onConflictDoNothing();
           },
         },
       },
@@ -157,26 +141,22 @@ export const createAuth = ({
         });
       },
     },
-    hooks: {
-      before: createAuthMiddleware(async (ctx) => {
-        if (isAllowedEmail === undefined || ctx.path !== "/sign-in/email") {
-          return;
+    emailVerification: {
+      sendVerificationEmail: async ({ url, user }) => {
+        if (transport === undefined || from === "") {
+          throw new Error(
+            "Verification mail is not configured: set RESEND_API_KEY and EMAIL_FROM."
+          );
         }
 
-        // `safeParseAsync` keeps the hook honestly async and narrows the untyped request body
-        // without an assertion; a body the endpoint will reject on its own is simply ignored here.
-        const parsed = await signInBodySchema.safeParseAsync(ctx.body);
-
-        if (parsed.success && !isAllowedEmail(parsed.data.email)) {
-          throw new APIError("UNAUTHORIZED", {
-            message: INVALID_CREDENTIALS_MESSAGE,
-          });
-        }
-      }),
+        await transport({
+          from,
+          to: user.email,
+          ...verificationMail(url),
+        });
+      },
     },
     plugins: [
-      // The mobile app sends its scheme as the origin; the plugin also trusts exp:// when NODE_ENV is development.
-      expo(),
       twoFactor({ issuer }),
       ...(hasTurnstile
         ? [
@@ -204,7 +184,6 @@ export const createAuth = ({
       window: 60,
     },
     secret,
-    trustedOrigins: ["hataraku://"],
   });
 
   // Every deployment reaches Better Auth through this handler, so the audit lives there rather than
@@ -216,5 +195,31 @@ export type Auth = ReturnType<typeof createAuth>;
 
 export type Session = Auth["$Infer"]["Session"];
 
-/** The allowlist itself, so the API can decide who may write without re-parsing `ADMIN_EMAILS`. */
-export { createEmailAllowlist } from "./allowlist.ts";
+export const createInvitationSender =
+  ({
+    baseURL,
+    emailFrom,
+    resendApiKey,
+  }: {
+    baseURL: string;
+    emailFrom?: string | undefined;
+    resendApiKey?: string | undefined;
+  }) =>
+  async (email: string) => {
+    if (
+      emailFrom === undefined ||
+      emailFrom.trim() === "" ||
+      resendApiKey === undefined ||
+      resendApiKey === ""
+    ) {
+      throw new Error(
+        "Invitation mail is not configured: set RESEND_API_KEY and EMAIL_FROM."
+      );
+    }
+
+    await resendSender(resendApiKey)({
+      ...authorInvitationMail(new URL("/settings?invite=1", baseURL).href),
+      from: emailFrom,
+      to: email,
+    });
+  };

@@ -61,7 +61,7 @@ const ChangelogItem = ({
 
   return (
     <article
-      className="ba-content-row flex flex-col gap-3 p-5 sm:p-6"
+      className="content-row flex flex-col gap-3 p-5 sm:p-6"
       id={entry.slug}
     >
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -168,7 +168,7 @@ const ChangelogPage = async ({ searchParams }: PageProps) => {
       />
 
       {result.items.length === 0 ? (
-        <p className="text-muted-foreground ba-card max-w-2xl p-6 leading-relaxed">
+        <p className="text-muted-foreground surface-panel max-w-2xl p-6 leading-relaxed">
           {result.total === 0 ? (
             <>
               还没有更新记录。第一次版本发布后，会按时间出现在这里——先去{" "}

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@hataraku/ui/components/badge";
 
 import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
-import { baFocusRing } from "#src/components/ba-focus.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
 import { PostCover } from "#src/components/post-cover.tsx";
 
 const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
@@ -39,7 +39,7 @@ export const SavedContentPreview = ({
     <SettingsPageHeader
       action={
         <a
-          className={`${baFocusRing} hover:text-ring rounded-sm text-sm underline underline-offset-4`}
+          className={`${focusRing} hover:text-ring rounded-sm text-sm underline underline-offset-4`}
           href={backHref}
         >
           返回编辑
@@ -51,7 +51,7 @@ export const SavedContentPreview = ({
       title="预览"
     />
 
-    <article className="border-border bg-card text-card-foreground shadow-ba rounded-card flex max-w-3xl min-w-0 flex-col gap-6 p-5 wrap-anywhere sm:p-8">
+    <article className="border-border bg-card text-card-foreground shadow-surface rounded-card flex max-w-3xl min-w-0 flex-col gap-6 p-5 wrap-anywhere sm:p-8">
       {coverKey === null ? null : (
         <PostCover
           aspectClassName="aspect-[2/1]"
@@ -65,7 +65,7 @@ export const SavedContentPreview = ({
         <Badge variant={published ? "default" : "secondary"}>
           {published ? "已发布" : "草稿"}
         </Badge>
-        <h2 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight">
+        <h2 className="section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight">
           {title}
         </h2>
         {description === null ? null : (

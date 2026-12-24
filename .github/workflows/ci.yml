@@ -70,9 +70,6 @@ jobs:
       - name: Install the end-to-end browser
         run: pnpm --filter @hataraku/web exec e2e-web install chromium
 
-      - name: Check Expo project alignment
-        run: pnpm --filter @hataraku/mobile run doctor
-
       # The same sequence the local gate runs (`pnpm run ready`). `vp check`, `vp test` and `knip`
       # are single repo-wide invocations, so they stay direct rather than becoming package tasks.
       - name: Generate route types
@@ -98,6 +95,3 @@ jobs:
 
       - name: Build
         run: pnpm exec turbo run build
-
-      - name: Export the mobile bundles
-        run: pnpm run build:mobile

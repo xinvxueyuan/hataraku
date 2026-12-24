@@ -139,7 +139,7 @@ export const AlbumGallery = ({
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the native dialog owns modal focus and Escape; these handlers add backdrop and arrow-key navigation */}
       <dialog
         aria-labelledby="album-gallery-title"
-        className="bg-card text-card-foreground border-border backdrop:bg-overlay shadow-ba m-auto max-h-[92dvh] w-[min(1100px,calc(100vw-1rem))] overflow-hidden rounded-2xl border p-0"
+        className="bg-card text-card-foreground border-border backdrop:bg-overlay shadow-surface m-auto max-h-[92dvh] w-[min(1100px,calc(100vw-1rem))] overflow-hidden rounded-2xl border p-0"
         onClose={() => {
           setActive(null);
           triggerRef.current?.focus();
@@ -166,7 +166,7 @@ export const AlbumGallery = ({
           <div className="border-border flex items-center justify-between gap-3 border-b px-4 py-3">
             <div className="min-w-0">
               <h2
-                className="ba-section-title font-heading text-foreground truncate text-sm font-bold"
+                className="section-title font-heading text-foreground truncate text-sm font-bold"
                 id="album-gallery-title"
               >
                 {albumTitle}
@@ -232,7 +232,7 @@ export const AlbumGallery = ({
 
               <button
                 aria-label="上一张照片"
-                className={`${focusRing} bg-card/90 hover:bg-card border-border shadow-ba-control absolute top-1/2 left-3 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full border disabled:opacity-40`}
+                className={`${focusRing} bg-card/90 hover:bg-card border-border shadow-control absolute top-1/2 left-3 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full border disabled:opacity-40`}
                 disabled={active === null || active <= 0}
                 onClick={() => {
                   move(-1);
@@ -243,7 +243,7 @@ export const AlbumGallery = ({
               </button>
               <button
                 aria-label="下一张照片"
-                className={`${focusRing} bg-card/90 hover:bg-card border-border shadow-ba-control absolute top-1/2 right-3 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full border disabled:opacity-40`}
+                className={`${focusRing} bg-card/90 hover:bg-card border-border shadow-control absolute top-1/2 right-3 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full border disabled:opacity-40`}
                 disabled={active === null || active >= photos.length - 1}
                 onClick={() => {
                   move(1);

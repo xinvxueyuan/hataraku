@@ -53,7 +53,7 @@ const hrefFor = (page: number): string =>
 
 const ToolCard = ({ tool }: { tool: Tool }) => (
   <article
-    className="ba-card flex h-full scroll-mt-24 flex-col gap-2 p-4"
+    className="surface-panel flex h-full scroll-mt-24 flex-col gap-2 p-4"
     id={`tool-${tool.slug}`}
   >
     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -123,7 +123,7 @@ const ToolsPage = async ({ searchParams }: PageProps) => {
         count={`共 ${tools.total} 个工具`}
         description="日常在用的软件、终端与编辑器，按排序权重展示。"
         empty={
-          <p className="text-muted-foreground ba-card p-6">
+          <p className="text-muted-foreground surface-panel p-6">
             还没有收录工具。把常用的软件与命令整理进来后，它们会出现在这里——先去{" "}
             <Link className={`${focusRing} underline`} href="/projects">
               项目

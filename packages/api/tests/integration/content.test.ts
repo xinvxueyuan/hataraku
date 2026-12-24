@@ -102,6 +102,7 @@ describe("content.micro", () => {
     });
 
     await db.insert(microPosts).values({
+      authorId: "fixture-owner",
       content: "draft note",
       published: false,
       slug: "micro-hidden-draft",

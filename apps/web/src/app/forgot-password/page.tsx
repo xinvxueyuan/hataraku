@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 
-import { baFocusRing } from "#src/components/ba-focus.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
 import { ForgotPasswordForm } from "#src/components/forgot-password-form.tsx";
 import { QueryProvider } from "#src/components/query-provider.tsx";
 
@@ -23,7 +23,7 @@ const ForgotPasswordPage = async () => {
       </QueryProvider>
       <p className="text-muted-foreground text-center text-sm">
         <Link
-          className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+          className={`${focusRing} hover:text-ring rounded-sm underline underline-offset-4`}
           href="/login"
         >
           返回登录

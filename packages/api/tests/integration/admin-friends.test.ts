@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { createClient, signUp } from "../support/api.ts";
 
 const anonymous = createClient();
-const outsider = await signUp({ adminEmails: "owner@example.com" });
+const outsider = await signUp({ role: "reader" });
 
 type Client = ReturnType<typeof createClient>;
 

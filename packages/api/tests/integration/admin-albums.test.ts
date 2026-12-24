@@ -6,7 +6,7 @@ import { albumPhotos } from "@hataraku/db/schema/media";
 import { createClient, db, signUp } from "../support/api.ts";
 
 const anonymous = createClient();
-const outsider = await signUp({ adminEmails: "owner@example.com" });
+const outsider = await signUp({ role: "reader" });
 
 type Client = ReturnType<typeof createClient>;
 

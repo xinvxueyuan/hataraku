@@ -47,7 +47,7 @@ const TocDrawer = ({
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </>
     }
-    summaryClassName="inline-flex min-h-11 items-center gap-2 border border-border bg-card px-3 py-1.5 text-sm text-foreground shadow-ba-control"
+    summaryClassName="inline-flex min-h-11 items-center gap-2 border border-border bg-card px-3 py-1.5 text-sm text-foreground shadow-control"
   >
     <MobileTocPanel headings={headings} />
   </Disclosure>

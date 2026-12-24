@@ -140,7 +140,7 @@ const AlbumPage = async ({ params }: PageProps) => {
             { label: album.title },
           ]}
         />
-        <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight wrap-anywhere sm:text-5xl">
+        <h1 className="section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight wrap-anywhere sm:text-5xl">
           <TitleTransition name={`album-title-${album.id}`}>
             <span>{album.title}</span>
           </TitleTransition>
@@ -160,7 +160,7 @@ const AlbumPage = async ({ params }: PageProps) => {
       </header>
 
       {photos.length === 0 ? (
-        <p className="text-muted-foreground ba-card p-6">
+        <p className="text-muted-foreground surface-panel p-6">
           这本相册还没有照片。照片整理好之后会在这里展开——先回{" "}
           <Link className={`${focusRing} underline`} href="/albums">
             相册列表

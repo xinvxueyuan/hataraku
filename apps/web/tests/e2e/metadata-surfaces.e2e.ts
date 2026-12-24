@@ -174,9 +174,9 @@ test("whole-surface links keep one focus target and no nested controls", async (
   browser,
 }) => {
   const surfaces = [
-    { path: "/albums", selector: "main a.ba-card" },
-    { path: "/docs", selector: "main a.ba-content-row" },
-    { path: "/toolbox", selector: "main a.ba-content-row" },
+    { path: "/albums", selector: "main a.surface-panel" },
+    { path: "/docs", selector: "main a.content-row" },
+    { path: "/toolbox", selector: "main a.content-row" },
   ];
 
   const failures: {
@@ -228,7 +228,7 @@ test("custom hover effects require a hover-capable pointer", async ({
   await visit(browser, "/");
 
   const findings = await browser.evaluate(() => {
-    const targets = ["ba-content-row", "ba-action", "prose a"];
+    const targets = ["content-row", "action-button", "prose a"];
     const matches: { media: string[]; selector: string }[] = [];
 
     const walk = (rules: CSSRuleList, media: string[]) => {
@@ -257,7 +257,7 @@ test("custom hover effects require a hover-capable pointer", async ({
     return matches;
   });
 
-  for (const target of ["ba-content-row", "ba-action", "prose a"]) {
+  for (const target of ["content-row", "action-button", "prose a"]) {
     expect(
       findings.some(({ selector }) => selector.includes(target))
     ).toBeTruthy();

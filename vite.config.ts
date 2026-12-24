@@ -14,7 +14,6 @@ const generatedFiles = [
   "**/.next-test-*/**",
   "**/next-env.d.ts",
   "packages/db/src/migrations/**",
-  "apps/mobile/uniwind-types.d.ts",
 ];
 
 const vendoredFiles = ["packages/ui/src/components/**"];
@@ -87,13 +86,6 @@ export default defineConfig({
         rules: { "shadcn/no-unknown-classes": "off" },
       },
       {
-        files: ["apps/mobile/**"],
-        rules: {
-          "react/style-prop-object": ["error", { allow: ["StatusBar"] }],
-          "shadcn/no-restyle": "off",
-        },
-      },
-      {
         // Better Auth documents its lifecycle hooks as Promise-returning functions whose bodies
         // often await nothing (databaseHooks.user.create.before only validates the incoming user).
         // The library's signature is the idiom here, so `async` stays and require-await steps aside.
@@ -125,7 +117,6 @@ export default defineConfig({
           include: [
             "apps/web/src/**/*.test.ts",
             "apps/server/src/**/*.test.ts",
-            "apps/mobile/src/**/*.test.ts",
             "packages/*/src/**/*.test.ts",
           ],
           name: "unit",

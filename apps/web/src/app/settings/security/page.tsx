@@ -12,7 +12,7 @@ import {
 } from "@hataraku/ui/components/card";
 
 import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
-import { baFocusRing } from "#src/components/ba-focus.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
 import { SessionRevoke } from "#src/components/session-revoke.tsx";
 import { isForbidden, requireSession } from "#src/server/admin.ts";
 import { serverCall } from "#src/server/query.ts";
@@ -185,7 +185,7 @@ const SecurityPage = async () => {
               {overview.twoFactorEnabled ? "已开启" : "未开启"}
             </Badge>
             <Link
-              className={`${baFocusRing} hover:text-ring rounded-sm text-sm underline underline-offset-4`}
+              className={`${focusRing} hover:text-ring rounded-sm text-sm underline underline-offset-4`}
               href="/settings/two-factor"
             >
               {overview.twoFactorEnabled

@@ -4,7 +4,7 @@ import {
   invalidState,
 } from "@hataraku/ui/lib/recipes";
 
-import { baFocusRing } from "#src/components/ba-focus.ts";
+import { focusRing as surfaceFocusRing } from "#src/components/focus-ring.ts";
 
 /**
  * The BA surface for the raw textarea/select controls the editors render directly instead of
@@ -17,7 +17,7 @@ export const checkboxClass =
   "accent-ring size-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** The title link inside an admin list row. */
-export const rowLinkClass = `${baFocusRing} rounded-sm font-medium hover:underline`;
+export const rowLinkClass = `${surfaceFocusRing} rounded-sm font-medium hover:underline`;
 
 /**
  * The published/draft pill every admin list shares.
@@ -27,5 +27,5 @@ export const rowLinkClass = `${baFocusRing} rounded-sm font-medium hover:underli
  */
 export const statusPillClass = (published: boolean): string =>
   published
-    ? "ba-chip"
+    ? "label-chip"
     : "border-border bg-card text-muted-foreground inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold";

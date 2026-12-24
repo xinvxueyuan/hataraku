@@ -7,6 +7,7 @@ import { QueryProvider } from "#src/components/query-provider.tsx";
 import { loadSiteIdentity } from "#src/components/site-content.ts";
 import { settingsTitleFor } from "#src/lib/settings-title.ts";
 import { requireSession } from "#src/server/admin.ts";
+import { serverCall } from "#src/server/query.ts";
 
 /**
  * Every settings page keeps the noindex rule and gets a section title from its path. The proxy
@@ -43,6 +44,7 @@ const SettingsLayout = async ({ children }: { children: ReactNode }) => {
   const pathname = requestHeaders.get("x-pathname") ?? "/settings/admin";
 
   await requireSession(loginTargetFor(pathname));
+  const { role } = await serverCall.authors.me();
 
   return (
     <section className="mx-auto w-full max-w-5xl" data-slot="admin-shell">
@@ -51,7 +53,7 @@ const SettingsLayout = async ({ children }: { children: ReactNode }) => {
           className="border-border bg-muted/70 rounded-2xl border p-3 lg:sticky lg:top-20 lg:self-start"
           data-slot="admin-sidebar"
         >
-          <SettingsSidebar />
+          <SettingsSidebar role={role} />
         </div>
 
         <div

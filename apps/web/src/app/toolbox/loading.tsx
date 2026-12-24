@@ -14,7 +14,7 @@ const Loading = () => (
     <div className="flex flex-col gap-3">
       {MODULES.map((module) => (
         <div
-          className="ba-content-row grid min-h-24 gap-3 p-5 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center sm:gap-6"
+          className="content-row grid min-h-24 gap-3 p-5 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center sm:gap-6"
           key={module}
         >
           <div className="bg-muted h-8 w-20 rounded-md motion-safe:animate-pulse" />

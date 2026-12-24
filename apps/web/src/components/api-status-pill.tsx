@@ -25,7 +25,7 @@ export const ApiStatusPill = async () => {
 
   return (
     <output
-      className="border-border bg-card shadow-ba-control inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full border px-3 py-1 text-sm"
+      className="border-border bg-card shadow-control inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full border px-3 py-1 text-sm"
       data-slot="api-status"
     >
       <span

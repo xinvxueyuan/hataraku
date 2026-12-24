@@ -3,7 +3,7 @@ import { Button } from "@hataraku/ui/components/button";
 import { Input } from "@hataraku/ui/components/input";
 
 import { fieldSurface } from "#src/components/admin-styles.ts";
-import { baFocusRing } from "#src/components/ba-focus.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
 
 export interface AdminListFilterField {
   label: string;
@@ -91,7 +91,7 @@ export const AdminListToolbar = ({
       </Button>
 
       <a
-        className={`${baFocusRing} text-muted-foreground hover:text-ring inline-flex h-9 items-center self-center rounded-md text-sm hover:underline`}
+        className={`${focusRing} text-muted-foreground hover:text-ring inline-flex h-9 items-center self-center rounded-md text-sm hover:underline`}
         href={path}
       >
         重置
