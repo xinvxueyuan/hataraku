@@ -32,8 +32,8 @@ describe("posts write path", () => {
     await expect(call()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
-  it("refuses an account outside ADMIN_EMAILS with FORBIDDEN", async () => {
-    const client = await signUp({ adminEmails: "owner@example.com" });
+  it("refuses a reader account with FORBIDDEN", async () => {
+    const client = await signUp({ role: "reader" });
 
     await expect(
       client.posts.create({ bodyMd: "", slug: "nope", title: "nope" })
@@ -43,10 +43,10 @@ describe("posts write path", () => {
     });
   });
 
-  it("lets an address on ADMIN_EMAILS write", async () => {
+  it("lets an administrator account write", async () => {
     const owner = await signUp({
-      adminEmails: "owner@example.com",
       email: "owner@example.com",
+      role: "admin",
     });
 
     const post = draft();

@@ -33,7 +33,6 @@ catalog:
   es-toolkit: ^1.54.0
   next: ^16.5.3
   next-themes: ^0.4.6
-  # Expo SDK 58 expects react 19.3.0 exactly (expo-doctor fails on 19.3.1).
   react: 19.3.0
   react-dom: 19.3.0
   server-only: ^0.0.1
@@ -49,7 +48,11 @@ catalog:
 
   # ui
   "@base-ui/react": ^1.10.0
-  "@fontsource-variable/geist": ^5.3.1
+  "@fontsource-variable/instrument-sans": 5.3.1
+  "@fontsource-variable/literata": 5.3.1
+  "@fontsource-variable/jetbrains-mono": 5.3.1
+  "@fontsource-variable/noto-sans-sc": 5.3.2
+  "@fontsource-variable/noto-serif-sc": 5.3.2
   class-variance-authority: ^0.7.1
   cn: ^0.5.2
   lucide-react: ^1.94.0
@@ -69,28 +72,6 @@ catalog:
   "@orpc/zod": ^1.17.4
   zod: ^4.6.7
 
-  # mobile
-  expo: ~58.1.4
-  expo-constants: ~58.0.16
-  expo-linking: ~58.0.17
-  expo-network: ~58.0.6
-  expo-router: ~58.1.1
-  expo-secure-store: ~58.0.4
-  expo-status-bar: ~58.0.6
-  expo-system-ui: ~58.0.7
-  expo-web-browser: ~58.1.0
-  lucide-react-native: ^1.94.0
-  react-native: 0.88.2
-  react-native-gesture-handler: ~3.3.0
-  react-native-reanimated: 4.7.1
-  react-native-safe-area-context: ~5.11.1
-  react-native-screens: ~4.31.0
-  # Expo SDK 58 expects react-native-svg 15.16.0 exactly (expo-doctor rejects 15.16.2).
-  react-native-svg: 15.16.0
-  react-native-webview: 14.0.1
-  react-native-worklets: 0.13.3
-  uniwind: ^1.14.1
-
   # server
   "@hono/node-server": ^2.1.13
   "@t3-oss/env-core": ^0.13.11
@@ -98,7 +79,6 @@ catalog:
 
   # auth
   "@better-auth/drizzle-adapter": ^1.7.31
-  "@better-auth/expo": ^1.7.31
   better-auth: ^1.7.31
 
   # db
@@ -123,9 +103,8 @@ catalog:
 
 overrides:
   vite@*: "catalog:"
-  # Security pins for advisories reached through Expo/Metro, React Native SVG, and the shadcn toolchain.
+  # Security pins for advisories reached through the toolchain.
   "@hono/node-server@*": ^2.1.13
-  "@expo/cli>ws": ^8.23.2
   "@orpc/server>ws": ^8.23.2
   "@tailwindcss/typography>postcss-selector-parser": ^6.1.5
   "@vitest/browser>ws": ^8.23.2
@@ -136,6 +115,8 @@ overrides:
   hono@*: ^4.13.26
   minimatch@<11.0.10: "11.0.10"
   node-forge@*: ^1.4.4
+  parse5@>=7.0.0 <8.1.1: ^8.1.1
+  "shadcn>postcss-selector-parser": ^7.1.8
   sharp@*: ^0.35.6
   # Security pins for GHSA-rfgr-cjwv-66j6 (node-semver range-parsing ReDoS).
   "semver@<6.3.2": "6.3.2"
@@ -152,8 +133,4 @@ peerDependencyRules:
   allowAny:
     - vite
   allowedVersions:
-    "@react-native/metro-config": "0.88.0"
     vite: "*"
-
-patchedDependencies:
-  "@orpc/client@1.17.4": patches/@orpc__client@1.17.4.patch

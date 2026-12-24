@@ -44,7 +44,7 @@ export const ToolboxSection = ({
           </Link>
         </nav>
         <div className="flex flex-col gap-2">
-          <h1 className="ba-section-title font-heading text-foreground text-5xl font-bold tracking-tight">
+          <h1 className="section-title font-heading text-foreground text-5xl font-bold tracking-tight">
             {title}
           </h1>
           <p className="text-muted-foreground">{description}</p>

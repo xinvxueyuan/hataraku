@@ -1,6 +1,7 @@
 import type { RouterClient } from "@orpc/server";
 
 import { apiTokensRouter } from "#src/routers/api-tokens.ts";
+import { authorsRouter } from "#src/routers/authors.ts";
 import { contentRouter } from "#src/routers/content.ts";
 import { health } from "#src/routers/health.ts";
 import { mediaRouter } from "#src/routers/media.ts";
@@ -44,6 +45,7 @@ export {
 
 export const appRouter = {
   apiTokens: apiTokensRouter,
+  authors: authorsRouter,
   content: contentRouter,
   health,
   media: mediaRouter,

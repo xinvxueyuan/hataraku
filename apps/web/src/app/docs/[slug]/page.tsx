@@ -40,7 +40,7 @@ interface PageProps {
 }
 
 const docDescription = (doc: { description?: string; title: string }): string =>
-  doc.description ?? `夜行栈文档：${doc.title}`;
+  doc.description ?? `玖弦小站文档：${doc.title}`;
 
 const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
   dateStyle: "medium",
@@ -146,9 +146,9 @@ const DocPage = async ({ params }: PageProps) => {
         )}
         <Breadcrumbs items={breadcrumbs} />
 
-        <article className="border-border bg-card text-card-foreground shadow-ba rounded-card flex flex-col gap-6 p-5 sm:p-8 print:border-0 print:p-0 print:shadow-none">
+        <article className="border-border bg-card text-card-foreground shadow-surface rounded-card flex flex-col gap-6 p-5 sm:p-8 print:border-0 print:p-0 print:shadow-none">
           <header className="flex flex-col gap-2">
-            <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
+            <h1 className="section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
               <TitleTransition
                 name={`doc-title-${encodeURIComponent(doc.slug)}`}
               >
@@ -185,7 +185,7 @@ const DocPage = async ({ params }: PageProps) => {
               <span />
             ) : (
               <Link
-                className="ba-content-row flex flex-col gap-1 p-3"
+                className="content-row flex flex-col gap-1 p-3"
                 href={`/docs/${previous.slug}`}
                 rel="prev"
               >
@@ -201,7 +201,7 @@ const DocPage = async ({ params }: PageProps) => {
             )}
             {next === undefined ? null : (
               <Link
-                className="ba-content-row flex flex-col gap-1 p-3 text-right sm:col-start-2"
+                className="content-row flex flex-col gap-1 p-3 text-right sm:col-start-2"
                 href={`/docs/${next.slug}`}
                 rel="next"
               >

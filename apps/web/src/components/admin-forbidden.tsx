@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { baFocusRing } from "#src/components/ba-focus.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
 
 /**
  * Shown when the API answers FORBIDDEN: the account is signed in but not on `ADMIN_EMAILS`.
@@ -10,7 +10,7 @@ import { baFocusRing } from "#src/components/ba-focus.ts";
  */
 export const AdminForbidden = () => (
   <section className="grid gap-3" data-slot="admin-forbidden">
-    <h1 className="ba-section-title font-heading text-foreground text-4xl font-bold tracking-tight">
+    <h1 className="section-title font-heading text-foreground text-4xl font-bold tracking-tight">
       403 · 没有写作权限
     </h1>
     <p className="text-muted-foreground text-sm">
@@ -19,7 +19,7 @@ export const AdminForbidden = () => (
     </p>
     <p className="text-sm">
       <Link
-        className={`${baFocusRing} hover:text-ring rounded-sm underline`}
+        className={`${focusRing} hover:text-ring rounded-sm underline`}
         href="/"
       >
         返回首页

@@ -1,4 +1,5 @@
 export interface ApiTokenRecord {
+  userId: string;
   createdAt: Date;
   expiresAt: Date | null;
   id: string;

@@ -1,9 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 
-import { createEmailAllowlist } from "@hataraku/auth";
-
-import { readEnv } from "#src/server/env.ts";
+import { serverCall } from "#src/server/query.ts";
 import { getSession } from "#src/server/session.ts";
 
 /** The refusal the API answers with when a call is not allowed. */
@@ -57,8 +55,8 @@ export const requireSession = async (path: string) => {
  * The menu uses this only to decide whether to offer the writing desk: the API still authorizes
  * every call, so hiding the entry is UX and not the security boundary.
  */
-export const isSiteOwner = (email: string): boolean => {
-  const allowlist = createEmailAllowlist(readEnv().ADMIN_EMAILS);
+export const canWrite = async (): Promise<boolean> => {
+  const { role } = await serverCall.authors.me();
 
-  return allowlist === undefined || allowlist(email);
+  return role !== "reader";
 };

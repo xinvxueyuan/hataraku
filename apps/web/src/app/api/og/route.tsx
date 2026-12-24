@@ -4,7 +4,6 @@ import type { NextRequest } from "next/server";
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
-  SITE_TITLE,
   siteOrigin,
 } from "#src/components/site.ts";
 
@@ -33,12 +32,11 @@ export const runtime = "nodejs";
 
 const SIZE = { height: 630, width: 1200 };
 const FONT_FAMILY = "OgCJK";
-const ACCENT = "#6d78ff";
-const ACCENT_TEXT = "#9aa3ff";
+const ACCENT = "#8b8cff";
+const ACCENT_TEXT = "#a9aaff";
 const ACCENT_GLOW = "rgba(109, 120, 255, 0.13)";
 const ACCENT_GLOW_DEEP = "rgba(72, 58, 168, 0.12)";
-const BRAND_TILE = "#11131f";
-const BRAND_BAR = "#f4f5ff";
+const BRAND_TILE = "#141714";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
 
 /**
@@ -61,7 +59,7 @@ const OG_FONT_DATA = toArrayBuffer(OG_FONT);
 
 const GET = async (request: NextRequest): Promise<Response> => {
   const params = request.nextUrl.searchParams;
-  const title = clamp(params.get("title"), MAX_TITLE, true) || SITE_TITLE;
+  const title = clamp(params.get("title"), MAX_TITLE, true) || SITE_NAME;
 
   const description =
     clamp(params.get("description"), MAX_DESCRIPTION, true) || SITE_DESCRIPTION;
@@ -124,74 +122,25 @@ const GET = async (request: NextRequest): Promise<Response> => {
         }}
       >
         <div style={{ alignItems: "center", display: "flex" }}>
-          <div
-            style={{
-              backgroundColor: BRAND_TILE,
-              borderRadius: "16px",
-              boxShadow: "0 0 0 1px rgba(139, 140, 255, 0.22)",
-              display: "flex",
-              height: "66px",
-              overflow: "hidden",
-              position: "relative",
-              width: "66px",
-            }}
-          >
-            <div
-              style={{
-                backgroundColor: ACCENT,
-                borderRadius: "999px",
-                height: "41px",
-                left: "12px",
-                position: "absolute",
-                top: "12px",
-                width: "41px",
-              }}
+          <svg width="66" height="66" viewBox="0 0 64 64">
+            <rect width="64" height="64" rx="14" fill={BRAND_TILE} />
+            <circle
+              cx="32"
+              cy="32"
+              r="22"
+              fill="none"
+              stroke={ACCENT}
+              strokeWidth="2"
             />
-            <div
-              style={{
-                backgroundColor: BRAND_TILE,
-                borderRadius: "999px",
-                height: "37px",
-                left: "22px",
-                position: "absolute",
-                top: "12px",
-                width: "37px",
-              }}
+            <path
+              d="M15 39 39 15M20 46 46 20M25 50 50 25"
+              fill="none"
+              stroke={ACCENT}
+              strokeWidth="3"
+              strokeLinecap="round"
             />
-            <div
-              style={{
-                backgroundColor: BRAND_BAR,
-                borderRadius: "999px",
-                height: "4px",
-                left: "29px",
-                position: "absolute",
-                top: "21px",
-                width: "17px",
-              }}
-            />
-            <div
-              style={{
-                backgroundColor: BRAND_BAR,
-                borderRadius: "999px",
-                height: "4px",
-                left: "29px",
-                position: "absolute",
-                top: "29px",
-                width: "21px",
-              }}
-            />
-            <div
-              style={{
-                backgroundColor: BRAND_BAR,
-                borderRadius: "999px",
-                height: "4px",
-                left: "29px",
-                position: "absolute",
-                top: "37px",
-                width: "17px",
-              }}
-            />
-          </div>
+            <circle cx="43" cy="20" r="3" fill={ACCENT_TEXT} />
+          </svg>
           <div
             style={{
               display: "flex",
@@ -219,7 +168,7 @@ const GET = async (request: NextRequest): Promise<Response> => {
                 marginTop: "4px",
               }}
             >
-              NIGHTSTACK
+              JIUXIAN
             </div>
           </div>
         </div>
@@ -295,7 +244,7 @@ const GET = async (request: NextRequest): Promise<Response> => {
             fontFamily: FONT_FAMILY,
           }}
         >
-          {date === "" ? SITE_TITLE : date}
+          {date === "" ? SITE_NAME : date}
         </div>
         <div style={{ color: "#8a8a99", display: "flex" }}>{host}</div>
       </div>

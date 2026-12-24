@@ -16,7 +16,7 @@ import {
 import { Input } from "@hataraku/ui/components/input";
 import { Label } from "@hataraku/ui/components/label";
 
-import { baFocusRing } from "#src/components/ba-focus.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
 import { authClient } from "#src/lib/auth-client.ts";
 
 /** Better Auth answers a failed reset with a code; these are the ones this form can produce. */
@@ -45,7 +45,7 @@ const RequestAnother = () => (
   <p className="text-muted-foreground text-sm">
     想重新申请？回到
     <Link
-      className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+      className={`${focusRing} hover:text-ring rounded-sm underline underline-offset-4`}
       href="/forgot-password"
     >
       忘记密码
@@ -107,7 +107,7 @@ export const ResetPasswordForm = ({
           <div className="grid gap-3">
             <RequestAnother />
             <Link
-              className={`${baFocusRing} text-muted-foreground hover:text-ring rounded-sm text-sm underline underline-offset-4`}
+              className={`${focusRing} text-muted-foreground hover:text-ring rounded-sm text-sm underline underline-offset-4`}
               href="/login"
             >
               返回登录
@@ -127,7 +127,7 @@ export const ResetPasswordForm = ({
         </CardHeader>
         <CardContent>
           <Link
-            className={`${baFocusRing} hover:text-ring rounded-sm text-sm underline underline-offset-4`}
+            className={`${focusRing} hover:text-ring rounded-sm text-sm underline underline-offset-4`}
             href="/login"
           >
             去登录

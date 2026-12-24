@@ -11,7 +11,7 @@ import {
 } from "@hataraku/api";
 import type { Context } from "@hataraku/api";
 import { publicApiDocumentationResponse } from "@hataraku/api/public-openapi";
-import { createAuth } from "@hataraku/auth";
+import { createAuth, createInvitationSender } from "@hataraku/auth";
 import type { Auth } from "@hataraku/auth";
 import { createDb } from "@hataraku/db";
 import type { Database } from "@hataraku/db";
@@ -96,7 +96,6 @@ export const getAuth = (): Auth => {
     const env = readEnv();
 
     auth = createAuth({
-      adminEmails: env.ADMIN_EMAILS,
       baseURL: env.BETTER_AUTH_URL,
       db: getDb(),
       emailFrom: env.EMAIL_FROM,
@@ -203,12 +202,16 @@ export const handleApiRequest = async (
   });
 
   const context: Context = {
-    adminEmails: readEnv().ADMIN_EMAILS,
     apiToken:
       session === null
         ? await resolveApiToken(db, apiRequest.headers.get("authorization"))
         : null,
     db,
+    sendAuthorInvitation: createInvitationSender({
+      baseURL: readEnv().BETTER_AUTH_URL,
+      emailFrom: readEnv().EMAIL_FROM,
+      resendApiKey: readEnv().RESEND_API_KEY,
+    }),
     session,
   };
 

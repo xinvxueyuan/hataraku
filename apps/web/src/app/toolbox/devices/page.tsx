@@ -77,7 +77,7 @@ const DeviceCard = ({
 
   return (
     <article
-      className="ba-card flex h-full scroll-mt-24 flex-col overflow-hidden"
+      className="surface-panel flex h-full scroll-mt-24 flex-col overflow-hidden"
       id={`device-${device.slug}`}
     >
       {device.imageKey === null ? null : (
@@ -178,7 +178,7 @@ const DevicesPage = async () => {
         count={`共 ${devices.total} 台设备`}
         description="手边的机器，连同它们的规格。"
         empty={
-          <p className="text-muted-foreground ba-card p-6">
+          <p className="text-muted-foreground surface-panel p-6">
             还没有设备记录。整理好手上在用的机器后，会在这里列出它们的规格——先去{" "}
             <Link className={`${focusRing} underline`} href="/about">
               关于

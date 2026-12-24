@@ -7,14 +7,11 @@ import { headers } from "next/headers";
  * is the configured origin, and a request that carries no configured origin falls back to the host
  * the reader actually used, so a domain change is an environment change, not a code change.
  */
-export const SITE_NAME = "夜行栈";
-const SITE_NAME_EN = "NightStack";
-export const SITE_TITLE = `${SITE_NAME} ${SITE_NAME_EN}`;
+export const SITE_NAME = "玖弦小站";
 
-export const SITE_DESCRIPTION =
-  "夜行栈：把代码、学习与生活编排成一片可阅读的个人星图。";
+export const SITE_DESCRIPTION = "玖弦小站，多位作者的写作、项目与生活记录。";
 
-export const SITE_TAGLINE = "昼 · 清醒记录构建 / 夜 · 沉浸漫游沉思";
+export const SITE_TAGLINE = "可那些没有天赋的人呢  譬如我";
 export const SITE_LOCALE = "zh-CN";
 export const SITE_LANGUAGE = "zh-CN";
 

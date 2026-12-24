@@ -9,9 +9,9 @@ import {
 } from "@hataraku/components/disclosure";
 import { ChevronDown, Menu } from "@hataraku/ui/icons";
 
-import { baFocusRing } from "#src/components/ba-focus.ts";
 import { docsBySection } from "#src/components/docs-nav.ts";
 import type { DocLink } from "#src/components/docs-nav.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
 
 /**
  * The docs navigation.
@@ -51,9 +51,9 @@ const SidebarNav = ({
               <li key={doc.slug}>
                 <Link
                   aria-current={active === doc.slug ? "page" : undefined}
-                  className={`${baFocusRing} flex min-h-11 items-center rounded-lg px-2 py-1.5 transition-colors lg:block lg:min-h-0 ${
+                  className={`${focusRing} flex min-h-11 items-center rounded-lg px-2 py-1.5 transition-colors lg:block lg:min-h-0 ${
                     active === doc.slug
-                      ? "bg-accent text-accent-foreground shadow-ba-control font-medium"
+                      ? "bg-accent text-accent-foreground shadow-control font-medium"
                       : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                   }`}
                   href={`/docs/${doc.slug}`}
@@ -102,7 +102,7 @@ const MobileDrawer = ({
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </>
     }
-    summaryClassName="inline-flex min-h-11 items-center gap-2 border border-border bg-card px-3 py-1.5 text-sm text-foreground shadow-ba-control"
+    summaryClassName="inline-flex min-h-11 items-center gap-2 border border-border bg-card px-3 py-1.5 text-sm text-foreground shadow-control"
   >
     <MobileDrawerPanel docs={docs} />
   </Disclosure>

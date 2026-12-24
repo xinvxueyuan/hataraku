@@ -182,7 +182,7 @@ const PhotoCard = ({
   };
 
   return (
-    <li className="ba-card flex flex-col overflow-hidden">
+    <li className="surface-panel flex flex-col overflow-hidden">
       <div className="bg-muted relative aspect-[4/3]">
         <MediaImage
           alt={photo.title ?? "相册照片"}
@@ -331,7 +331,7 @@ const PhotoManager = ({ album }: { album: EditableAlbum }) => {
     <section className="grid gap-4" data-slot="album-photo-manager">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1">
-          <h2 className="ba-section-title font-heading text-foreground text-2xl font-bold tracking-tight">
+          <h2 className="section-title font-heading text-foreground text-2xl font-bold tracking-tight">
             照片
           </h2>
           <p className="text-muted-foreground text-sm">
@@ -340,7 +340,7 @@ const PhotoManager = ({ album }: { album: EditableAlbum }) => {
         </div>
       </div>
 
-      <div className="ba-card grid gap-4 p-4">
+      <div className="surface-panel grid gap-4 p-4">
         <ImageUploader
           label="添加照片"
           onChange={(key, size) => {

@@ -8,7 +8,6 @@ import { appRouter } from "@hataraku/api";
 import type { AppRouterClient } from "@hataraku/api";
 
 import { getDb } from "#src/server/api.ts";
-import { readEnv } from "#src/server/env.ts";
 import { getSession } from "#src/server/session.ts";
 
 /**
@@ -20,7 +19,6 @@ import { getSession } from "#src/server/session.ts";
  */
 const serverClient: AppRouterClient = createRouterClient(appRouter, {
   context: async () => ({
-    adminEmails: readEnv().ADMIN_EMAILS,
     db: getDb(),
     session: await getSession(),
   }),

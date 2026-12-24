@@ -12,7 +12,7 @@ import { Label } from "@hataraku/ui/components/label";
 
 import { checkboxClass } from "#src/components/admin-styles.ts";
 import { CopyButton } from "#src/components/api-token-copy.tsx";
-import { baFocusRing } from "#src/components/ba-focus.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
 import { api } from "#src/lib/api.ts";
 
 const SCOPES = [
@@ -84,7 +84,7 @@ const stepButtonClass = (active: boolean, done: boolean, disabled: boolean) => {
   const completed = done && !active ? "hover:bg-muted border-border" : "";
   const cursor = disabled ? "cursor-not-allowed" : "cursor-pointer";
 
-  return `${baFocusRing} flex w-full min-w-0 flex-col gap-1 rounded-lg border p-2 text-left transition-colors ${state} ${completed} ${cursor}`;
+  return `${focusRing} flex w-full min-w-0 flex-col gap-1 rounded-lg border p-2 text-left transition-colors ${state} ${completed} ${cursor}`;
 };
 
 const StepIndicator = ({
@@ -422,9 +422,9 @@ const LeaveDialog = ({
       }}
       ref={dialogRef}
     >
-      <div className="bg-card text-card-foreground border-border shadow-ba grid gap-4 rounded-2xl border p-5">
+      <div className="bg-card text-card-foreground border-border shadow-surface grid gap-4 rounded-2xl border p-5">
         <h2
-          className="ba-section-title font-heading text-lg font-bold tracking-tight"
+          className="section-title font-heading text-lg font-bold tracking-tight"
           id="leave-token-title"
         >
           离开后无法再次查看该令牌

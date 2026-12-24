@@ -92,8 +92,8 @@ describe("security.attempts", () => {
     });
   });
 
-  it("refuses an account outside ADMIN_EMAILS with FORBIDDEN", async () => {
-    const client = await signUp({ adminEmails: "owner@example.com" });
+  it("refuses a reader account with FORBIDDEN", async () => {
+    const client = await signUp({ role: "reader" });
 
     await expect(client.security.attempts()).rejects.toMatchObject({
       code: "FORBIDDEN",
@@ -102,7 +102,7 @@ describe("security.attempts", () => {
 
   it("shows the site owner the newest attempts with truncated digests", async () => {
     const email = address("owner");
-    const owner = await signUp({ adminEmails: email, email });
+    const owner = await signUp({ email, role: "admin" });
 
     const ipHash = "0123456789abcdef".repeat(4);
     await db.insert(loginAttempts).values({

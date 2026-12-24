@@ -33,7 +33,7 @@ const NotFound = () => (
         <p className="text-muted-foreground font-mono text-sm tracking-widest">
           404
         </p>
-        <h1 className="ba-section-title font-heading text-foreground text-5xl font-bold tracking-tight">
+        <h1 className="section-title font-heading text-foreground text-5xl font-bold tracking-tight">
           这一页不存在
         </h1>
         <p className="text-muted-foreground">
@@ -69,7 +69,7 @@ const NotFound = () => (
           {PLACES.map((place) => (
             <li key={place.href}>
               <Link
-                className="ba-content-row group flex h-full flex-col gap-1 p-4"
+                className="content-row group flex h-full flex-col gap-1 p-4"
                 href={place.href}
               >
                 <span className="font-heading group-hover:text-ring text-xl font-bold tracking-tight">

@@ -73,6 +73,7 @@ const STATIC_PAGES: StaticPage[] = [
     requires: "diary",
   },
   { changeFrequency: "weekly", path: "/projects", priority: 0.8 },
+  { changeFrequency: "weekly", path: "/authors", priority: 0.7 },
   { changeFrequency: "weekly", path: "/blog/archive", priority: 0.7 },
   { changeFrequency: "weekly", path: "/albums", priority: 0.7 },
   { changeFrequency: "weekly", path: "/blog/taxonomy", priority: 0.6 },
@@ -288,6 +289,7 @@ const projectEntries = (
 
 const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
   const origin = await siteOrigin();
+  const authors = await serverCall.authors.list();
 
   const [
     posts,
@@ -388,6 +390,11 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
       filterAvailablePages(STATIC_PAGES, available)
     ),
     ...docEntries(origin),
+    ...authors.map((author) => ({
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
+      url: absoluteUrl(origin, `/authors/${author.slug}`),
+    })),
     ...postEntries(origin, posts),
     ...microNoteEntries(origin, microPosts),
     ...diaryEntries(origin, diary),

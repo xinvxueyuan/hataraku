@@ -3,11 +3,18 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "@e2e-dev/web";
 import type { Browser } from "@e2e-dev/web";
+import { ORPCError } from "@orpc/client";
 import { expect } from "e2e";
 import type { Screen } from "e2e";
 import { z } from "zod";
 
-import { createTodo, password, signUp, uniqueEmail } from "../support/api.ts";
+import {
+  createTodo,
+  password,
+  promoteTestAccount,
+  signUp,
+  uniqueEmail,
+} from "../support/api.ts";
 import { e2eBaseURL } from "../support/server.ts";
 import { freshTotp } from "../support/totp.ts";
 
@@ -60,13 +67,29 @@ const signUpThroughUi = async (browser: Browser, screen: Screen) => {
   await visit(browser, "/login");
   await screen.getByRole("button", { name: "没有账号？注册" }).tap();
   await screen.getByLabel("姓名").fill("Ada");
-  await screen.getByLabel("邮箱").fill(uniqueEmail());
+  const email = uniqueEmail();
+  await screen.getByLabel("邮箱").fill(email);
   await screen.getByLabel("密码").fill(password);
   await screen.getByRole("main").getByRole("button", { name: "注册" }).tap();
-  await expect(browser).toHaveURL("/todos");
+  await expect(browser).toHaveURL("/settings");
+  await promoteTestAccount(email);
 };
 
 type SignedUp = Awaited<ReturnType<typeof signUp>>;
+
+const siteName = async (client: SignedUp["client"]) => {
+  try {
+    const profile = await client.site.profile();
+
+    return profile.name;
+  } catch (error) {
+    if (error instanceof ORPCError && error.code === "NOT_FOUND") {
+      return "玖弦小站";
+    }
+
+    throw error;
+  }
+};
 
 type UpdateProfileInput = Parameters<
   SignedUp["client"]["site"]["updateProfile"]
@@ -849,7 +872,7 @@ test("auth pages are not indexable", async () => {
   expect(html).toMatch(/name="robots" content="[^"]*noindex/u);
 });
 
-test("the native captcha bridge is not indexable", async () => {
+test("the standalone captcha page is not indexable", async () => {
   const response = await fetch(`${e2eBaseURL}/turnstile`);
   const html = await response.text();
 
@@ -857,9 +880,8 @@ test("the native captcha bridge is not indexable", async () => {
   expect(response.headers.get("cache-control")).toContain("no-store");
   expect(response.headers.get("x-robots-tag")).toContain("noindex");
   expect(html).toMatch(/name="robots" content="[^"]*noindex/u);
-  expect(html).toContain("完成验证后返回应用");
-  expect(html).toContain("ReactNativeWebView");
-  // The bridge is an 80px WebView: loading the site shell or its JavaScript would defeat it.
+  expect(html).toContain("人机验证");
+  // The verification document does not load the application shell.
   expect(html).not.toContain("主导航");
   expect(html).not.toContain("/_next/static/");
 
@@ -869,14 +891,14 @@ test("the native captcha bridge is not indexable", async () => {
   expect(robots).toContain("Disallow: /turnstile");
 });
 
-test("the native captcha bridge has a least-privilege policy", async () => {
+test("the standalone captcha page has a least-privilege policy", async () => {
   const response = await fetch(`${e2eBaseURL}/turnstile`);
   const policy = response.headers.get("content-security-policy") ?? "";
 
   await response.arrayBuffer();
 
   expect(policy).toContain("default-src 'none'");
-  expect(policy).toContain("script-src 'unsafe-inline'");
+  expect(policy).toContain("script-src https://challenges.cloudflare.com");
   expect(policy).toContain("script-src-attr 'none'");
   expect(policy).not.toContain("unsafe-eval");
   expect(response.headers.get("x-content-type-options")).toBe("nosniff");
@@ -1430,7 +1452,7 @@ test("the social card route bounds untrusted text", async () => {
 
 test("the social card carries the site accent", async ({ browser }) => {
   await browser.goto(
-    `${e2eBaseURL}/api/og?title=${encodeURIComponent("夜行栈")}`,
+    `${e2eBaseURL}/api/og?title=${encodeURIComponent("玖弦小站")}`,
     { waitUntil: "networkidle" }
   );
 
@@ -1460,8 +1482,8 @@ test("the social card carries the site accent", async ({ browser }) => {
 
     for (let index = 0; index < data.length; index += 4) {
       if (
-        data[index] === 0x6d &&
-        data[index + 1] === 0x78 &&
+        data[index] === 0x8b &&
+        data[index + 1] === 0x8c &&
         data[index + 2] === 0xff
       ) {
         accent += 1;
@@ -1684,6 +1706,7 @@ test("a new user signs up and manages todos that persist across reloads", async 
   screen,
 }) => {
   await signUpThroughUi(browser, screen);
+  await visit(browser, "/todos");
   const emptyState = screen.getByText("还没有待办。");
   await expect(emptyState).toBeVisible();
 
@@ -1766,7 +1789,7 @@ test("revoking other sessions ends them", async ({ browser, screen }) => {
   await screen.getByLabel("邮箱").fill(email);
   await screen.getByLabel("密码").fill(password);
   await screen.getByRole("main").getByRole("button", { name: "登录" }).tap();
-  await expect(browser).toHaveURL("/todos");
+  await expect(browser).toHaveURL("/settings/admin");
 
   await visit(browser, "/settings/security");
 
@@ -1796,7 +1819,7 @@ test("two-factor sign-in accepts an authenticator code and a backup code", async
   await screen.getByLabel("邮箱").fill(email);
   await screen.getByLabel("密码").fill(password);
   await screen.getByRole("main").getByRole("button", { name: "登录" }).tap();
-  await expect(browser).toHaveURL("/todos");
+  await expect(browser).toHaveURL("/settings/admin");
 
   await visit(browser, "/settings/two-factor");
   await screen.getByLabel("密码").fill(password);
@@ -2207,7 +2230,7 @@ test("a late font load does not reflow search results", async ({
   screen,
 }) => {
   const fontPattern =
-    /\/_next\/static\/media\/geist-latin-wght-normal\.[^/]+\.woff2$/u;
+    /\/_next\/static\/media\/instrument-sans-latin-wght-normal\.[^/]+\.woff2$/u;
 
   const fontGate = Promise.withResolvers<boolean>();
   const fontRequested = Promise.withResolvers<boolean>();
@@ -2232,7 +2255,9 @@ test("a late font load does not reflow search results", async ({
   ]);
 
   if (requested === null) {
-    throw new Error("The search page did not request the Geist font.");
+    throw new Error(
+      "The search page did not request the Instrument Sans font."
+    );
   }
 
   await sleep(150);
@@ -2274,10 +2299,10 @@ test("a late font load does not reflow search results", async ({
   expect(response.status).toBe(200);
 
   const fontReady = await browser.evaluate(async () => {
-    await document.fonts.load('16px "Geist Variable"', "API");
+    await document.fonts.load('16px "Instrument Sans Variable"', "API");
     await document.fonts.ready;
 
-    return document.fonts.check('16px "Geist Variable"', "API");
+    return document.fonts.check('16px "Instrument Sans Variable"', "API");
   });
 
   expect(fontReady).toBe(true);
@@ -3737,7 +3762,9 @@ test("an owner previews a saved draft in the article pipeline", async ({
   );
 
   await visit(browser, `/settings/admin/posts/${post.id}/preview`);
-  expect(await browser.locator("title").textContent()).toBe("预览 · 夜行栈");
+  expect(await browser.locator("title").textContent()).toBe(
+    `预览 · ${await siteName(client)}`
+  );
   await expect(
     screen.getByRole("heading", { level: 2, name: title })
   ).toBeVisible();
@@ -3769,7 +3796,9 @@ test("an owner previews a saved project in the article pipeline", async ({
   );
 
   await visit(browser, `/settings/admin/projects/${project.id}/preview`);
-  expect(await browser.locator("title").textContent()).toBe("预览 · 夜行栈");
+  expect(await browser.locator("title").textContent()).toBe(
+    `预览 · ${await siteName(client)}`
+  );
   await expect(
     screen.getByRole("heading", { level: 2, name: title })
   ).toBeVisible();
@@ -5424,13 +5453,13 @@ test("a mouse press pulses on interactive controls only", async ({
       })
     );
 
-    const pulse = document.querySelector(".ba-click-pulse");
+    const pulse = document.querySelector(".interaction-feedback");
 
     if (!(pulse instanceof HTMLElement)) {
       return null;
     }
 
-    const ring = pulse.querySelector(".ba-click-pulse-ring");
+    const ring = pulse.querySelector(".interaction-feedback-ring");
     const styles = getComputedStyle(pulse);
 
     return {
@@ -5448,9 +5477,9 @@ test("a mouse press pulses on interactive controls only", async ({
     ariaHidden: "true",
     pointerEvents: "none",
     position: "fixed",
-    ringAnimation: "ba-click-pulse-ring",
+    ringAnimation: "interaction-feedback-ring",
   });
-  await expect(browser.locator(".ba-click-pulse")).toHaveCount(0);
+  await expect(browser.locator(".interaction-feedback")).toHaveCount(0);
 
   const nonInteractiveCount = await browser.evaluate(() => {
     const text = document.querySelector('[data-slot="portal-hero"] p');
@@ -5474,7 +5503,7 @@ test("a mouse press pulses on interactive controls only", async ({
       })
     );
 
-    return document.querySelectorAll(".ba-click-pulse").length;
+    return document.querySelectorAll(".interaction-feedback").length;
   });
 
   expect(nonInteractiveCount).toBe(0);
@@ -5506,7 +5535,7 @@ test("a mouse press pulses on interactive controls only", async ({
       })
     );
 
-    const pulse = dialog.querySelector(".ba-click-pulse");
+    const pulse = dialog.querySelector(".interaction-feedback");
 
     return {
       insideDialog: pulse !== null,
@@ -5540,7 +5569,7 @@ test("a mouse press pulses on interactive controls only", async ({
         })
       );
 
-      return document.querySelectorAll(".ba-click-pulse").length;
+      return document.querySelectorAll(".interaction-feedback").length;
     });
 
     expect(reducedMotionCount).toBe(0);

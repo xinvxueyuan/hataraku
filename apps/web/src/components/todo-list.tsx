@@ -57,7 +57,7 @@ export const TodoList = () => {
     <section className="grid gap-6">
       <div className="flex items-end justify-between gap-4">
         <div className="grid gap-1">
-          <h1 className="ba-section-title font-heading text-foreground text-5xl font-bold tracking-tight">
+          <h1 className="section-title font-heading text-foreground text-5xl font-bold tracking-tight">
             待办
           </h1>
           <p className="text-muted-foreground text-sm">仅当前账号可见。</p>

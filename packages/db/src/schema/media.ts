@@ -14,6 +14,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { user } from "#src/schema/auth.ts";
+
 const textArray = () =>
   text()
     .array()
@@ -23,6 +25,9 @@ const textArray = () =>
 export const albums = snakeCase.table(
   "albums",
   {
+    authorId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
     coverKey: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     date: date(),

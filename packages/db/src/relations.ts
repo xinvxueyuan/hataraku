@@ -3,6 +3,12 @@ import { defineRelations } from "drizzle-orm";
 import { loginAttempts } from "#src/schema/audit.ts";
 import { account, session, user, verification } from "#src/schema/auth.ts";
 import {
+  authorInvitations,
+  authorProfiles,
+  postAuthors,
+  userRoles,
+} from "#src/schema/authors.ts";
+import {
   changelogEntries,
   friends,
   microPosts,
@@ -25,6 +31,8 @@ export const relations = defineRelations(
     account,
     albumPhotos,
     albums,
+    authorInvitations,
+    authorProfiles,
     categories,
     changelogEntries,
     devices,
@@ -32,6 +40,7 @@ export const relations = defineRelations(
     friends,
     loginAttempts,
     microPosts,
+    postAuthors,
     postTags,
     posts,
     projects,
@@ -43,6 +52,7 @@ export const relations = defineRelations(
     todos,
     tools,
     user,
+    userRoles,
     verification,
   },
   (r) => ({
@@ -55,14 +65,22 @@ export const relations = defineRelations(
     albums: {
       photos: r.many.albumPhotos(),
     },
+    authorProfiles: {
+      user: r.one.user({ from: r.authorProfiles.userId, to: r.user.id }),
+    },
     categories: {
       posts: r.many.posts(),
+    },
+    postAuthors: {
+      post: r.one.posts({ from: r.postAuthors.postId, to: r.posts.id }),
+      user: r.one.user({ from: r.postAuthors.userId, to: r.user.id }),
     },
     postTags: {
       post: r.one.posts({ from: r.postTags.postId, to: r.posts.id }),
       tag: r.one.tags({ from: r.postTags.tagId, to: r.tags.id }),
     },
     posts: {
+      authors: r.many.postAuthors(),
       category: r.one.categories({
         from: r.posts.categoryId,
         to: r.categories.id,

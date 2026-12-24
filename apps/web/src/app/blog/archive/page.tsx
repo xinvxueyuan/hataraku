@@ -257,7 +257,7 @@ const ArchivePage = async () => {
       />
 
       {total === 0 ? (
-        <p className="text-muted-foreground ba-card max-w-2xl p-6 leading-relaxed">
+        <p className="text-muted-foreground surface-panel max-w-2xl p-6 leading-relaxed">
           还没有可归档的文章。发布第一篇后，它会按月份出现在这里——先去{" "}
           <Link className={`${compactLink} underline`} href="/blog">
             写作
@@ -298,7 +298,7 @@ const ArchivePage = async () => {
               key={year.year}
             >
               <h2
-                className="ba-section-title font-heading text-foreground text-2xl font-bold tracking-tight"
+                className="section-title font-heading text-foreground text-2xl font-bold tracking-tight"
                 id={`year-${year.year}-heading`}
               >
                 {year.label}
@@ -322,7 +322,7 @@ const ArchivePage = async () => {
                   <ul className="flex flex-col gap-2">
                     {month.posts.map((post) => (
                       <li
-                        className="ba-content-row flex min-h-0 p-3"
+                        className="content-row flex min-h-0 p-3"
                         key={post.id}
                       >
                         <ArchiveEntry
@@ -343,7 +343,7 @@ const ArchivePage = async () => {
               className="flex flex-col gap-2"
             >
               <h2
-                className="ba-section-title font-heading text-foreground text-2xl font-bold tracking-tight"
+                className="section-title font-heading text-foreground text-2xl font-bold tracking-tight"
                 id="undated-heading"
               >
                 日期待定
@@ -356,7 +356,7 @@ const ArchivePage = async () => {
               </p>
               <ul className="flex flex-col gap-2">
                 {undated.map((post) => (
-                  <li className="ba-content-row flex min-h-0 p-3" key={post.id}>
+                  <li className="content-row flex min-h-0 p-3" key={post.id}>
                     <ArchiveEntry
                       categoryName={categoryNameOf(post)}
                       post={post}

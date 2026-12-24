@@ -12,7 +12,6 @@ updatedAt: 2026-12-20
 
 - `apps/web` —— Next.js App Router
 - `apps/server` —— Hono，挂 Better Auth、oRPC 与公开 OpenAPI 文档
-- `apps/mobile` —— Expo（Expo Router）客户端
 - `packages/db` —— Drizzle schema 与迁移
 - `packages/api` —— oRPC procedure 与公开 OpenAPI 契约
 - `packages/auth` —— Better Auth 配置与登录辅助
@@ -37,17 +36,6 @@ Web 在 `http://localhost:3000`，API 服务在 `http://localhost:3001`，API �
 （`:3001`）供直接调用 API 的客户端使用：它的 `/api` 参考页与 `/api/spec.json` 发布同一套
 公开 API 契约——路径、写作用域与描述一致，但 `servers` 指向各自的服务地址，API 指南链接
 （`externalDocs`）只出现在 Web 文档里。
-
-## 移动端
-
-在另一个终端运行：
-
-```sh
-vp run dev:mobile
-```
-
-Metro 会打印二维码；用同一局域网内的 Expo Go 扫码，或按 `i` / `a` 打开模拟器。开发构建从
-Metro 所在机器访问 web 应用，发布构建则读取 `apps/mobile/.env` 里的 `EXPO_PUBLIC_API_URL`。
 
 ## 提交前
 

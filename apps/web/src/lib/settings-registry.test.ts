@@ -35,6 +35,7 @@ describe("settings registry", () => {
           "/settings/admin/albums",
           "/settings/admin/changelog",
           "/settings/admin/timeline",
+          "/settings/admin/taxonomy",
         ],
         label: "内容",
       },
@@ -49,6 +50,7 @@ describe("settings registry", () => {
       },
       {
         hrefs: [
+          "/settings/admin/authors",
           "/settings/admin/profile",
           "/settings/security",
           "/settings/two-factor",
@@ -81,6 +83,8 @@ describe("settings registry", () => {
       "/settings/password",
       "/settings/two-factor",
       "/settings/api",
+      "/settings/admin/authors",
+      "/settings/admin/taxonomy",
     ]);
   });
 

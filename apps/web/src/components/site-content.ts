@@ -9,7 +9,6 @@ import {
   SITE_EMAIL,
   SITE_NAME,
   SITE_TAGLINE,
-  SITE_TITLE,
 } from "#src/components/site.ts";
 import { serverCall } from "#src/server/query.ts";
 
@@ -74,7 +73,7 @@ export const describeSite = (profile: SiteProfile | null): SiteIdentity => ({
   tagline: profile?.tagline ?? SITE_TAGLINE,
   title:
     profile === null
-      ? SITE_TITLE
+      ? SITE_NAME
       : profile.name + (profile.nameEn === null ? "" : ` ${profile.nameEn}`),
 });
 

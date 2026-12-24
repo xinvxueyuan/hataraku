@@ -1,14 +1,38 @@
+import { createAuth } from "@hataraku/auth";
 import type { Database } from "@hataraku/db";
+import { authorProfiles } from "@hataraku/db/schema/authors";
 import { albumPhotos, albums } from "@hataraku/db/schema/media";
+
+import { E2E_OWNER_EMAIL, E2E_OWNER_PASSWORD } from "./owner.ts";
 
 /**
  * One album with two local images, so the browser tests can exercise the gallery and its modal
  * viewer without depending on R2 or the public internet.
  */
 export const seedGallery = async (db: Database): Promise<void> => {
+  const auth = createAuth({
+    baseURL: "http://localhost",
+    db,
+    secret: "test-secret-that-is-at-least-32-characters",
+  });
+
+  const { user } = await auth.api.signUpEmail({
+    body: {
+      email: E2E_OWNER_EMAIL,
+      name: "E2E Owner",
+      password: E2E_OWNER_PASSWORD,
+    },
+  });
+
+  await db.$client`update user_roles set role = 'admin' where user_id = ${user.id}`;
+  await db
+    .insert(authorProfiles)
+    .values({ displayName: user.name, slug: "e2e-owner", userId: user.id });
+
   const [album] = await db
     .insert(albums)
     .values({
+      authorId: user.id,
       date: "2026-01-01",
       description: "浏览器画廊测试相册",
       published: true,

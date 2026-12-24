@@ -38,7 +38,7 @@ const ErrorBoundary = ({ error, reset, retry }: ErrorBoundaryProps) => {
           出错了
         </p>
 
-        <h1 className="ba-section-title font-heading text-foreground text-5xl font-bold tracking-tight">
+        <h1 className="section-title font-heading text-foreground text-5xl font-bold tracking-tight">
           这一页出错了
         </h1>
 

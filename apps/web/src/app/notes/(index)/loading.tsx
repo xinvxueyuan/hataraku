@@ -23,7 +23,7 @@ const Loading = () => (
 
     <div className="flex flex-col gap-3">
       {NOTE_CARDS.map((card) => (
-        <div className="ba-content-row flex flex-col gap-3 p-5" key={card}>
+        <div className="content-row flex flex-col gap-3 p-5" key={card}>
           <div className="flex flex-wrap items-center gap-2">
             <div className="bg-muted/60 h-3 w-24 rounded-md motion-safe:animate-pulse" />
             <div className="bg-muted/60 h-5 w-12 rounded-full motion-safe:animate-pulse" />

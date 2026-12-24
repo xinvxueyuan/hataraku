@@ -10,7 +10,7 @@ import {
 } from "@hataraku/components/disclosure";
 import { ChevronDown, Menu } from "@hataraku/ui/icons";
 
-import { baFocusRing } from "#src/components/ba-focus.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
 import { ModeToggle } from "#src/components/mode-toggle.tsx";
 import { UserMenu } from "#src/components/user-menu.tsx";
 
@@ -59,6 +59,12 @@ const DOCS: NavItem = {
   label: "文档",
 };
 
+const AUTHORS: NavItem = {
+  href: "/authors",
+  isActive: isSection("/authors"),
+  label: "作者",
+};
+
 const NOTES: NavItem = {
   href: "/notes",
   isActive: isSection("/notes"),
@@ -103,6 +109,8 @@ const SEARCH: NavItem = {
 
 /** Directories that are worth their own page but not worth a top-level slot on the bar. */
 const BROWSE: NavItem[] = [
+  DOCS,
+  ALBUMS,
   NOTES,
   DIARY,
   CHANGELOG,
@@ -119,7 +127,7 @@ const BROWSE: NavItem[] = [
   },
 ];
 
-const BAR_LINKS = [HOME, WRITING, DOCS, PROJECTS, ALBUMS, ABOUT, SEARCH];
+const BAR_LINKS = [HOME, WRITING, PROJECTS, AUTHORS, ABOUT, SEARCH];
 
 /** Number of bar links shown before the "更多" disclosure. */
 const BAR_BREAK = 5;
@@ -128,11 +136,11 @@ const MENU_LINKS = [...BAR_LINKS, ...BROWSE];
 
 const linkClass = (active: boolean, isBar: boolean): string =>
   [
-    baFocusRing,
+    focusRing,
     "rounded-lg font-medium transition-colors",
     isBar ? "block px-3 py-1.5" : "flex min-h-11 items-center px-3",
     active
-      ? "bg-accent text-accent-foreground shadow-ba-control"
+      ? "bg-accent text-accent-foreground shadow-control"
       : "text-muted-foreground hover:text-foreground hover:bg-accent/60",
   ].join(" ");
 
@@ -200,7 +208,7 @@ const MoreMenu = ({ currentPath }: { currentPath: string }) => {
       summaryClassName={[
         "flex items-center gap-1 px-3 py-1.5 font-medium",
         groupIsActive
-          ? "bg-accent text-accent-foreground shadow-ba-control"
+          ? "bg-accent text-accent-foreground shadow-control"
           : "text-muted-foreground hover:text-foreground hover:bg-accent/60",
       ].join(" ")}
     >
@@ -301,7 +309,7 @@ const MobileDisclosure = ({
         <span className="max-[360px]:sr-only">菜单</span>
       </>
     }
-    summaryClassName="flex min-h-11 min-w-11 items-center justify-center gap-1 border border-border bg-card px-3 py-2 text-sm text-foreground shadow-ba-control"
+    summaryClassName="flex min-h-11 min-w-11 items-center justify-center gap-1 border border-border bg-card px-3 py-2 text-sm text-foreground shadow-control"
   >
     <MobileMenuPanel isAdmin={isAdmin} user={user} />
   </Disclosure>

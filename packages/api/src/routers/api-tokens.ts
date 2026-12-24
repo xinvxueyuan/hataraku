@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { Database } from "@hataraku/db";
 import { apiTokens } from "@hataraku/db/schema/api-tokens";
 
-import { adminProcedure } from "#src/procedures.ts";
+import { contentProcedure } from "#src/procedures.ts";
 import {
   API_SCOPES,
   generateToken,
@@ -24,6 +24,7 @@ const tokenRecordSchema = z.object({
   prefix: z.string(),
   revokedAt: z.date().nullable(),
   scopes: z.array(scopeSchema),
+  userId: z.string(),
 });
 
 const createInput = z.object({
@@ -45,9 +46,11 @@ const tokenColumns = {
   prefix: apiTokens.prefix,
   revokedAt: apiTokens.revokedAt,
   scopes: apiTokens.scopes,
+  userId: apiTokens.userId,
 };
 
 interface TokenRow {
+  userId: string;
   createdAt: Date;
   expiresAt: Date | null;
   id: string;
@@ -67,6 +70,7 @@ const toRecord = (row: TokenRow) => ({
   prefix: row.prefix,
   revokedAt: row.revokedAt,
   scopes: row.scopes.filter(isApiScope),
+  userId: row.userId,
 });
 
 const findToken = async (
@@ -87,7 +91,7 @@ const findToken = async (
  * nowhere else: the list/revoke reads use toRecord, which never selects tokenHash.
  */
 export const apiTokensRouter = {
-  create: adminProcedure
+  create: contentProcedure
     .input(createInput)
     .output(createOutput)
     .handler(async ({ context, input }) => {
@@ -106,6 +110,7 @@ export const apiTokensRouter = {
           prefix: generated.prefix,
           scopes: input.scopes,
           tokenHash: hashToken(generated.token),
+          userId: context.actor.userId,
         })
         .returning(tokenColumns);
 
@@ -116,22 +121,35 @@ export const apiTokensRouter = {
       return { ...toRecord(row), token: generated.token };
     }),
 
-  list: adminProcedure
+  list: contentProcedure
     .output(z.array(tokenRecordSchema))
     .handler(async ({ context }) => {
       const rows = await context.db
         .select(tokenColumns)
         .from(apiTokens)
+        .where(eq(apiTokens.userId, context.actor.userId))
         .orderBy(desc(apiTokens.createdAt));
 
       return rows.map(toRecord);
     }),
 
-  revoke: adminProcedure
+  revoke: contentProcedure
     .input(revokeInput)
     .output(tokenRecordSchema)
     .handler(async ({ context, input }) => {
-      const existing = await findToken(context.db, input.id);
+      const [owned] = await context.db
+        .select({ id: apiTokens.id })
+        .from(apiTokens)
+        .where(
+          and(
+            eq(apiTokens.id, input.id),
+            eq(apiTokens.userId, context.actor.userId)
+          )
+        )
+        .limit(1);
+
+      const existing =
+        owned === undefined ? undefined : await findToken(context.db, input.id);
 
       if (existing === undefined) {
         throw new ORPCError("NOT_FOUND", {

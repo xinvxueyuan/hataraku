@@ -13,7 +13,7 @@ export const SettingsSkeleton = () => (
       <div className="bg-muted h-9 w-56 max-w-full rounded-md motion-safe:animate-pulse" />
       <div className="bg-muted h-4 w-80 max-w-full rounded-md motion-safe:animate-pulse" />
     </div>
-    <div className="ba-card grid gap-4 p-4">
+    <div className="surface-panel grid gap-4 p-4">
       <div className="bg-muted h-5 w-32 max-w-full rounded-md motion-safe:animate-pulse" />
       <div className="bg-muted/70 h-24 rounded-md motion-safe:animate-pulse" />
       <div className="bg-muted/70 h-24 rounded-md motion-safe:animate-pulse" />

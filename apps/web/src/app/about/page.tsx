@@ -6,9 +6,9 @@ import { compactLink } from "@hataraku/components/compact-link";
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Badge } from "@hataraku/ui/components/badge";
 
+import { AuthorByline } from "#src/components/author-byline.tsx";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { formatDisplayDate } from "#src/components/display-date.ts";
-import { MediaImage } from "#src/components/media-image.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { loadAllRows } from "#src/components/site.ts";
 import { timelineCategoryLabel } from "#src/lib/content-labels.ts";
@@ -91,7 +91,7 @@ const loadProfile = async () => {
 
 /** A section heading that stays typographic without introducing another card. */
 const SECTION_HEADING =
-  "ba-section-title font-heading text-foreground text-2xl font-bold tracking-tight";
+  "section-title font-heading text-foreground text-2xl font-bold tracking-tight";
 
 const PLACES = [
   {
@@ -115,7 +115,7 @@ const PLACES = [
 ] as const;
 
 const AboutPage = async () => {
-  const [profile, taxonomy, albums, timeline] = await Promise.all([
+  const [profile, taxonomy, albums, timeline, authors] = await Promise.all([
     loadProfile(),
     serverCall.taxonomy.overview(),
     serverCall.media.albums.list({ page: 1, pageSize: 1 }),
@@ -123,6 +123,7 @@ const AboutPage = async () => {
       async (page) =>
         await serverCall.media.timeline.list({ page, pageSize: 100 })
     ),
+    serverCall.authors.list(),
   ]);
 
   const stats = [
@@ -140,8 +141,6 @@ const AboutPage = async () => {
     profile?.social
   );
 
-  const avatarSource = profile?.avatarUrl ?? profile?.avatarKey ?? null;
-
   const hasContact =
     profile !== null &&
     (socials.length > 0 ||
@@ -152,65 +151,30 @@ const AboutPage = async () => {
     <ContentFrame>
       <div className="flex flex-col" data-slot="about">
         <header className="border-border flex flex-col gap-6 border-b pb-10">
-          {profile === null ? (
-            <h1 className="ba-section-title font-heading text-foreground text-5xl font-bold tracking-tight">
-              关于
-            </h1>
-          ) : (
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-              <span className="bg-muted relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl sm:size-24">
-                {avatarSource === null ? (
-                  <span
-                    aria-hidden="true"
-                    className="text-muted-foreground text-3xl font-semibold"
-                  >
-                    {profile.name.slice(0, 1)}
-                  </span>
-                ) : (
-                  <MediaImage
-                    alt={`${profile.name} 的头像`}
-                    assetKey={profile.avatarKey}
-                    fill
-                    sizes="96px"
-                    src={profile.avatarUrl}
-                  />
-                )}
-              </span>
-              <div className="flex min-w-0 flex-col gap-2">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <h1 className="ba-section-title font-heading text-foreground text-5xl font-bold tracking-tight sm:text-6xl">
-                    {profile.name}
-                  </h1>
-                  {profile.nameEn === null ? null : (
-                    <span className="text-muted-foreground text-sm">
-                      {profile.nameEn}
-                    </span>
-                  )}
-                </div>
-                {profile.tagline === null ? null : (
-                  <p className="text-sm">{profile.tagline}</p>
-                )}
-                {profile.description === null ? null : (
-                  <p className="text-muted-foreground">{profile.description}</p>
-                )}
-                {profile.author === null ? null : (
-                  <p className="text-muted-foreground text-xs">
-                    作者 {profile.author}
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-
-          {profile === null ? (
-            <p className="text-muted-foreground border-border rounded-xl border border-dashed p-6">
-              站点资料还没有写入。等它准备好后，这里会介绍作者与站点的来龙去脉——先去{" "}
-              <Link className={`${focusRing} underline`} href="/blog/archive">
-                归档
-              </Link>{" "}
-              读几篇文章。
+          <div className="flex flex-col gap-3">
+            <p className="text-muted-foreground font-mono text-xs tracking-widest">
+              ABOUT / 玖弦小站
             </p>
-          ) : null}
+            <h1 className="font-heading text-5xl font-semibold sm:text-6xl">
+              {profile?.name ?? "玖弦小站"}
+            </h1>
+            <p className="font-serif text-xl">
+              {profile?.tagline ?? "可那些没有天赋的人呢  譬如我"}
+            </p>
+            {profile?.description !== null &&
+            profile?.description !== undefined &&
+            profile.description !== "" ? (
+              <p className="text-muted-foreground max-w-measure leading-relaxed">
+                {profile.description}
+              </p>
+            ) : null}
+            <Link
+              className="text-ring inline-flex min-h-11 items-center text-sm"
+              href="/authors"
+            >
+              认识作者 →
+            </Link>
+          </div>
           <ul
             className="flex flex-wrap items-baseline gap-x-6 gap-y-2"
             data-slot="site-stats"
@@ -232,6 +196,12 @@ const AboutPage = async () => {
             ))}
           </ul>
         </header>
+        {authors.length === 0 ? null : (
+          <section className="border-border flex flex-col gap-4 border-b py-8">
+            <h2 className={SECTION_HEADING}>作者</h2>
+            <AuthorByline authors={authors} />
+          </section>
+        )}
 
         <div className="flex flex-col gap-12 pb-20">
           {timeline.length === 0 ? null : (
@@ -306,7 +276,7 @@ const AboutPage = async () => {
               {PLACES.map((place) => (
                 <li key={place.href}>
                   <Link
-                    className="ba-content-row flex h-full flex-col gap-1 p-4"
+                    className="content-row flex h-full flex-col gap-1 p-4"
                     href={place.href}
                   >
                     <span className="text-sm font-medium underline-offset-4 hover:underline">

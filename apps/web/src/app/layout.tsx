@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
-import { BaClickPulse } from "#src/components/ba-click-pulse.tsx";
 import { GlobalSearchShortcut } from "#src/components/global-search-shortcut.tsx";
 import { Header } from "#src/components/header.tsx";
+import { InteractionFeedback } from "#src/components/interaction-feedback.tsx";
 import { Providers } from "#src/components/providers.tsx";
 import { SiteAnalyticsMount } from "#src/components/site-analytics-mount.tsx";
 import {
@@ -34,7 +34,7 @@ import type { JsonLdDocument } from "#src/lib/structured-data.ts";
  * unavailable" — so `generateMetadata` and the layout body share one profile read per request.
  *
  * `metadataBase` makes the relative canonical and Open Graph URLs absolute, and the title template
- * turns a page's own title ("归档") into "归档 · 夜行栈" without each page repeating the suffix.
+ * adds the site name to each page title.
  * `url: "./"` is resolved against the current path, so every page reports its own address.
  */
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -75,7 +75,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
 };
 
 const skipLinkClass =
-  "sr-only rounded-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:border focus:border-border focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:text-foreground focus:shadow-ba-control focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
+  "sr-only rounded-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:border focus:border-border focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:text-foreground focus:shadow-control focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
 
 const RootLayout = async ({ children }: { children: ReactNode }) => {
   const [requestHeaders, origin, site, profile] = await Promise.all([
@@ -109,14 +109,14 @@ const RootLayout = async ({ children }: { children: ReactNode }) => {
         <JsonLd data={siteGraph} />
         <Providers nonce={nonce}>
           <GlobalSearchShortcut />
-          <BaClickPulse />
+          <InteractionFeedback />
           <div className="flex min-h-svh flex-col">
             <a className={skipLinkClass} href="#content">
               跳到正文
             </a>
             <Header />
             <main
-              className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-14 print:max-w-none print:px-0 print:py-0"
+              className="site-container mx-auto w-full flex-1 px-4 py-10 wrap-anywhere sm:px-6 lg:px-12 lg:py-16 print:max-w-none print:px-0 print:py-0"
               id="content"
               tabIndex={-1}
             >

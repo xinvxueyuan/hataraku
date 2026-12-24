@@ -6,8 +6,8 @@ import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
 import { FolderGit2 } from "@hataraku/ui/icons";
 
-import { baFocusRing } from "#src/components/ba-focus.ts";
 import { ContentFrame } from "#src/components/content-frame.tsx";
+import { focusRing as surfaceFocusRing } from "#src/components/focus-ring.ts";
 import { MediaImage } from "#src/components/media-image.tsx";
 import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
@@ -59,7 +59,7 @@ const ProjectCard = ({
   const links = projectLinks(project);
 
   return (
-    <article className="ba-content-row grid gap-5 p-5 sm:grid-cols-[14rem_minmax(0,1fr)] sm:items-start sm:p-6">
+    <article className="content-row grid gap-5 p-5 sm:grid-cols-[14rem_minmax(0,1fr)] sm:items-start sm:p-6">
       <div className="bg-muted border-border relative aspect-video overflow-hidden rounded-lg border">
         <MediaImage
           alt={`${project.title} 的封面`}
@@ -83,7 +83,7 @@ const ProjectCard = ({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <h2 className="font-heading text-2xl leading-snug font-bold tracking-tight">
             <Link
-              className={`${baFocusRing} hover:text-ring rounded-sm`}
+              className={`${surfaceFocusRing} hover:text-ring rounded-sm`}
               href={`/projects/${project.slug}`}
             >
               <TitleTransition name={`project-title-${project.id}`}>
@@ -183,7 +183,7 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
       />
 
       {result.items.length === 0 ? (
-        <div className="ba-card grid max-w-2xl gap-4 p-6">
+        <div className="surface-panel grid max-w-2xl gap-4 p-6">
           <p className="font-heading text-3xl font-bold tracking-tight">
             {result.total === 0 ? "项目还在整理中" : "这一页没有项目了"}
           </p>

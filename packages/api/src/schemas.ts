@@ -100,6 +100,14 @@ const taxonomySlugSchema = z
 /* -------------------------------------------------------------------------- */
 
 export const postSummarySchema = z.object({
+  authors: z.array(
+    z.object({
+      avatar: z.string().nullable(),
+      displayName: z.string(),
+      slug: z.string(),
+      userId: z.string(),
+    })
+  ),
   categorySlug: z.string().nullable(),
   coverKey: z.string().nullable(),
   description: z.string().nullable(),
@@ -178,6 +186,7 @@ export const adminPostSummarySchema = z.object({
 });
 
 export const adminPostDetailSchema = adminPostSummarySchema.extend({
+  authorIds: z.array(z.string()),
   bodyMd: z.string(),
   categorySlug: z.string().nullable(),
   coverKey: z.string().nullable(),
@@ -224,6 +233,7 @@ const postFields = {
 export const createPostInput = z
   .object({
     ...postFields,
+    authorIds: z.array(z.string().min(1)).min(1).optional(),
     bodyMd: postFields.bodyMd.default(""),
     categorySlug: postFields.categorySlug.default(null),
     coverKey: postFields.coverKey.default(null),
@@ -250,6 +260,7 @@ export const updatePostInput = z
   .object(postFields)
   .partial()
   .extend(postIdInput.shape)
+  .extend({ authorIds: z.array(z.string().min(1)).min(1).optional() })
   .superRefine((value, context) => {
     if (value.slugOnly === true && value.slug === null) {
       context.addIssue({
@@ -313,6 +324,7 @@ const searchHitSchema = z.object({
   id: z.string(),
   kind: z.enum([
     "album",
+    "author",
     "changelog",
     "device",
     "diary",
@@ -479,6 +491,7 @@ export const siteProfileSchema = z.object({
 /* -------------------------------------------------------------------------- */
 
 export const projectSchema = z.object({
+  authorId: z.string(),
   bodyMd: z.string().nullable(),
   coverKey: z.string().nullable(),
   createdAt: z.date(),
@@ -498,6 +511,7 @@ export const projectSchema = z.object({
 });
 
 export const microPostSchema = z.object({
+  authorId: z.string(),
   content: z.string(),
   createdAt: z.date(),
   id: z.string(),
@@ -512,6 +526,7 @@ export const microPostSchema = z.object({
 });
 
 export const changelogEntrySchema = z.object({
+  authorId: z.string(),
   bodyMd: z.string().nullable(),
   changes: z.array(z.string()),
   createdAt: z.date(),
@@ -821,7 +836,9 @@ const adminQueryField = z.string().trim().min(1).max(120);
 
 export const adminPostsListInput = z.object({
   ...adminPagingFields,
+  authorId: z.string().min(1).optional(),
   query: adminQueryField.optional(),
+  scope: z.enum(["mine", "all"]).default("all"),
   sort: z.enum(["updated", "published"]).default("updated"),
   status: postStatusSchema.optional(),
 });
@@ -896,6 +913,7 @@ export const albumPhotoSchema = z.object({
 });
 
 export const albumSchema = z.object({
+  authorId: z.string(),
   coverKey: z.string().nullable(),
   createdAt: z.date(),
   date: z.string().nullable(),
@@ -1050,6 +1068,7 @@ export const updateDeviceInput = z
   .extend(deviceIdInput.shape);
 
 export const diaryEntrySchema = z.object({
+  authorId: z.string(),
   content: z.string(),
   createdAt: z.date(),
   date: z.string().nullable(),

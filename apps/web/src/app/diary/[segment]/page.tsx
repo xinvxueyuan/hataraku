@@ -156,7 +156,7 @@ const DiaryEntryPage = async ({ params }: PageProps) => {
         ]}
       />
       <article
-        className="border-border bg-card text-card-foreground shadow-ba rounded-card flex flex-col gap-8 p-5 sm:p-8 print:border-0 print:p-0 print:shadow-none"
+        className="border-border bg-card text-card-foreground shadow-surface rounded-card flex flex-col gap-8 p-5 sm:p-8 print:border-0 print:p-0 print:shadow-none"
         data-slot="diary-entry"
       >
         <header className="flex flex-col gap-4">
@@ -172,7 +172,7 @@ const DiaryEntryPage = async ({ params }: PageProps) => {
                 : [<span key={part.label}>{part.value}</span>]
             )}
           </div>
-          <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight wrap-anywhere">
+          <h1 className="section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight wrap-anywhere">
             <TitleTransition name={`diary-title-${entry.id}`}>
               <span>{title}</span>
             </TitleTransition>

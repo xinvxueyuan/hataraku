@@ -1,6 +1,10 @@
 import { ORPCError, os } from "@orpc/server";
+import { eq } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
-import { createEmailAllowlist } from "@hataraku/auth";
+import type { Database } from "@hataraku/db";
+import { userRoles } from "@hataraku/db/schema/authors";
+import type { UserRole } from "@hataraku/db/schema/authors";
 
 import type { Context } from "#src/context.ts";
 import type { ApiScope } from "#src/tokens.ts";
@@ -82,53 +86,80 @@ export const protectedProcedure = publicProcedure.use(
   }
 );
 
-/**
- * Writing is for the site owner.
- *
- * `ADMIN_EMAILS` names them. Unset means the deployment is single-user, which is how sign-up already
- * behaves, so any signed-in account may write; with an allowlist configured, only those addresses
- * pass. The session is checked first, so an anonymous caller gets UNAUTHORIZED rather than a hint
- * that a body was rejected.
- */
-export const adminProcedure = protectedProcedure.use(
-  async ({ context, next }) => {
-    const isAllowedEmail = createEmailAllowlist(context.adminEmails);
+export interface ContentActor {
+  role: UserRole;
+  userId: string;
+}
 
-    if (
-      isAllowedEmail !== undefined &&
-      !isAllowedEmail(context.session.user.email)
-    ) {
-      throw new ORPCError("FORBIDDEN", {
-        message: "This account is not allowed to write.",
-      });
+const resolveActor = async (
+  db: Database,
+  userId: string
+): Promise<ContentActor> => {
+  const [row] = await db
+    .select({ role: userRoles.role })
+    .from(userRoles)
+    .where(eq(userRoles.userId, userId))
+    .limit(1);
+
+  return { role: row?.role ?? "reader", userId };
+};
+
+const requireWriter = (actor: ContentActor): ContentActor => {
+  if (actor.role === "reader") {
+    throw new ORPCError("FORBIDDEN", {
+      message: "This account is not allowed to write.",
+    });
+  }
+
+  return actor;
+};
+
+export const contentProcedure = protectedProcedure.use(
+  async ({ context, next }) => {
+    const actor = requireWriter(
+      await resolveActor(context.db, context.session.user.id)
+    );
+
+    return await next({ context: { actor } });
+  }
+);
+
+export const editorProcedure = contentProcedure.use(
+  async ({ context, next }) => {
+    if (context.actor.role === "author") {
+      throw new ORPCError("FORBIDDEN");
     }
 
     return await next();
   }
 );
 
-/**
- * A write authorized either by an admin session or by a scoped API token.
- *
- * A token is a distinct principal: a missing or revoked token is UNAUTHORIZED, while a valid token
- * that lacks the required scope is FORBIDDEN. A session keeps the same ADMIN_EMAILS rule as every
- * other admin procedure.
- */
+export const adminProcedure = editorProcedure.use(async ({ context, next }) => {
+  if (context.actor.role !== "admin") {
+    throw new ORPCError("FORBIDDEN");
+  }
+
+  return await next();
+});
+
+/** Authors can access their own rows; editors and administrators can access every row. */
+export const assertOwnership = (actor: ContentActor, ownerId: string): void => {
+  if (actor.role === "author" && actor.userId !== ownerId) {
+    throw new ORPCError("NOT_FOUND");
+  }
+};
+
+export const ownershipFilter = (actor: ContentActor, column: AnyPgColumn) =>
+  actor.role === "author" ? eq(column, actor.userId) : undefined;
+
 export const writeProcedure = (scope: ApiScope) =>
   publicProcedure.use(async ({ context, next }) => {
     if (context.session) {
-      const isAllowedEmail = createEmailAllowlist(context.adminEmails);
+      const actor = requireWriter(
+        await resolveActor(context.db, context.session.user.id)
+      );
 
-      if (
-        isAllowedEmail !== undefined &&
-        !isAllowedEmail(context.session.user.email)
-      ) {
-        throw new ORPCError("FORBIDDEN", {
-          message: "This account is not allowed to write.",
-        });
-      }
-
-      return await next({ context: { session: context.session } });
+      return await next({ context: { actor } });
     }
 
     if (!context.apiToken) {
@@ -141,5 +172,9 @@ export const writeProcedure = (scope: ApiScope) =>
       });
     }
 
-    return await next();
+    const actor = requireWriter(
+      await resolveActor(context.db, context.apiToken.userId)
+    );
+
+    return await next({ context: { actor } });
   });

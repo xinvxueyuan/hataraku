@@ -79,7 +79,7 @@ const DocsPage = async () => {
               {items.map((doc) => (
                 <li key={doc.slug}>
                   <Link
-                    className="ba-content-row group grid gap-2 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:items-baseline sm:gap-8"
+                    className="content-row group grid gap-2 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:items-baseline sm:gap-8"
                     href={`/docs/${doc.slug}`}
                   >
                     <span className="font-heading group-hover:text-ring text-xl font-bold tracking-tight">

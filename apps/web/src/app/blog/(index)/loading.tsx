@@ -29,7 +29,7 @@ const Loading = () => (
         return (
           <li key={row}>
             <div
-              className={`ba-content-row grid gap-4 p-5 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-6 sm:p-6 ${
+              className={`content-row grid gap-4 p-5 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-6 sm:p-6 ${
                 isLead ? "sm:p-7" : ""
               }`}
             >

@@ -26,6 +26,19 @@ import {
  * full text, and the tag array is aggregated in the same round trip.
  */
 const summarySelect = {
+  authors: sql<
+    {
+      displayName: string;
+      slug: string;
+      userId: string;
+      avatar: string | null;
+    }[]
+  >`(
+    select coalesce(json_agg(json_build_object('displayName', p.display_name, 'slug', p.slug,
+      'userId', p.user_id, 'avatar', u.image) order by a.position), '[]'::json)
+    from post_authors a join author_profiles p on p.user_id = a.user_id
+    join "user" u on u.id = p.user_id where a.post_id = "posts"."id" and p.status = 'active'
+  )`,
   categorySlug: posts.categorySlug,
   coverKey: posts.coverKey,
   description: posts.description,
@@ -46,6 +59,12 @@ const summarySelect = {
 };
 
 interface SummaryRow {
+  authors: {
+    displayName: string;
+    slug: string;
+    userId: string;
+    avatar: string | null;
+  }[];
   categorySlug: string | null;
   coverKey: string | null;
   description: string | null;
@@ -232,7 +251,7 @@ export const postsRouter = {
 
       const column = {
         publishedAt: posts.publishedAt,
-        title: posts.title,
+        title: sql`${posts.title} collate "C"`,
         updatedAt: posts.updatedAt,
         views: posts.views,
       }[input.orderBy ?? "publishedAt"];

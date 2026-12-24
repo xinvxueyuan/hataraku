@@ -6,6 +6,7 @@ import { compactLink } from "@hataraku/components/compact-link";
 import { Badge } from "@hataraku/ui/components/badge";
 
 import { assetUrl } from "#src/components/asset-url.ts";
+import { AuthorByline } from "#src/components/author-byline.tsx";
 import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { MediaImage } from "#src/components/media-image.tsx";
@@ -85,6 +86,11 @@ const ProjectPage = async ({ params }: PageProps) => {
   ]);
 
   const url = absoluteUrl(origin, `/projects/${project.slug}`);
+
+  const author = await serverCall.authors.byUserId({
+    userId: project.authorId,
+  });
+
   const cover = assetUrl(project.coverKey);
   const links = projectLinks(project);
   const body = project.bodyMd?.trim() ?? "";
@@ -129,7 +135,7 @@ const ProjectPage = async ({ params }: PageProps) => {
       />
 
       <article
-        className="border-border bg-card text-card-foreground shadow-ba rounded-card flex flex-col gap-8 p-5 sm:p-8 print:border-0 print:p-0 print:shadow-none"
+        className="border-border bg-card text-card-foreground shadow-surface rounded-card flex flex-col gap-8 p-5 sm:p-8 print:border-0 print:p-0 print:shadow-none"
         data-slot="project-detail"
       >
         <header className="flex flex-col gap-5">
@@ -147,7 +153,7 @@ const ProjectPage = async ({ params }: PageProps) => {
           )}
 
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="ba-section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
+            <h1 className="section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
               <TitleTransition name={`project-title-${project.id}`}>
                 <span>{project.title}</span>
               </TitleTransition>
@@ -156,6 +162,7 @@ const ProjectPage = async ({ params }: PageProps) => {
               {projectStatusLabel(project.status)}
             </Badge>
           </div>
+          <AuthorByline authors={author === null ? [] : [author]} />
 
           {project.description === null ? null : (
             <p className="text-muted-foreground leading-relaxed">

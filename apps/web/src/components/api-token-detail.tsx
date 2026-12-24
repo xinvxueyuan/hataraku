@@ -48,6 +48,9 @@ export const ApiTokenDetail = ({
         <CardContent>
           <dl className="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-2 text-sm">
             <Row label="名称">{token.name}</Row>
+            <Row label="所属用户">
+              <span className="font-mono text-xs">{token.userId}</span>
+            </Row>
             <Row label="Prefix">
               <span className="font-mono text-xs">{token.prefix}</span>
             </Row>

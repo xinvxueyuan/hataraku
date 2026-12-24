@@ -74,8 +74,8 @@ describe("site.updateProfile", () => {
 
   it("refuses an account off the write allowlist", async () => {
     const reader = await signUp({
-      adminEmails: "owner@example.com",
       email: "reader@example.com",
+      role: "reader",
     });
 
     await expect(reader.site.updateProfile(fullProfile)).rejects.toMatchObject({

@@ -10,7 +10,7 @@ export const PageHeading = ({
   title: string;
 }) => (
   <header className="border-border grid gap-5 border-b pb-7 md:grid-cols-[minmax(0,1fr)_minmax(15rem,0.6fr)] md:items-end">
-    <h1 className="ba-section-title font-heading text-foreground text-4xl leading-none font-bold tracking-tight sm:text-5xl">
+    <h1 className="section-title font-heading text-foreground text-4xl leading-none font-bold tracking-tight sm:text-5xl">
       {title}
     </h1>
     <div className="flex min-w-0 flex-col gap-3 md:items-end md:text-right">

@@ -4,9 +4,10 @@ import Link from "next/link";
 import { compactLink } from "@hataraku/components/compact-link";
 import { Pager } from "@hataraku/components/pager";
 
-import { baFocusRing } from "#src/components/ba-focus.ts";
+import { AuthorByline } from "#src/components/author-byline.tsx";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
 import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { hasCover, PostCover } from "#src/components/post-cover.tsx";
@@ -214,7 +215,7 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
             <>
               这一页没有文章了。{" "}
               <Link
-                className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+                className={`${focusRing} hover:text-ring rounded-sm underline underline-offset-4`}
                 href={listHref({ category, tag })}
               >
                 回到第一页
@@ -227,7 +228,7 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
             <>
               这个条件下没有文章。换一个筛选，或者{" "}
               <Link
-                className={`${baFocusRing} hover:text-ring rounded-sm underline underline-offset-4`}
+                className={`${focusRing} hover:text-ring rounded-sm underline underline-offset-4`}
                 href="/blog"
               >
                 回到全部文章
@@ -247,7 +248,7 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
             return (
               <li key={post.id}>
                 <article
-                  className={`ba-content-row grid gap-4 p-5 wrap-anywhere sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-6 sm:p-6 ${
+                  className={`content-row grid gap-4 p-5 wrap-anywhere sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-6 sm:p-6 ${
                     isLead ? "sm:p-7" : ""
                   }`}
                 >
@@ -265,7 +266,7 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                         {post.readingMinutes} 分钟
                       </span>
                     )}
-                    <span className="ba-chip w-fit">
+                    <span className="label-chip w-fit">
                       {isLead ? "最近更新" : "文章"}
                     </span>
                   </div>
@@ -278,7 +279,7 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                   >
                     <div className="flex min-w-0 flex-col gap-3">
                       <Link
-                        className={`${baFocusRing} rounded-sm ${
+                        className={`${focusRing} rounded-sm ${
                           isLead
                             ? "font-heading text-3xl leading-tight font-bold tracking-tight sm:text-4xl"
                             : "font-heading text-2xl leading-snug font-bold tracking-tight"
@@ -294,10 +295,11 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
                           {post.description}
                         </p>
                       )}
+                      <AuthorByline authors={post.authors} />
                       <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                         {post.tags.slice(0, 3).map((slug) => (
                           <Link
-                            className={`${baFocusRing} ba-chip hover:border-ba-line inline-flex min-h-6 max-w-full items-center`}
+                            className={`${focusRing} label-chip hover:border-border inline-flex min-h-6 max-w-full items-center`}
                             href={listHref({ category, tag: slug })}
                             key={slug}
                           >

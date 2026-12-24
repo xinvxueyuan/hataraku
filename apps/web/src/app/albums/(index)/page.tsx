@@ -55,7 +55,7 @@ const AlbumCard = ({ album, preload }: { album: Album; preload: boolean }) => {
 
   return (
     <Link
-      className="ba-card group flex h-full flex-col overflow-hidden"
+      className="surface-panel group flex h-full flex-col overflow-hidden"
       href={contentPath("/albums", album)}
     >
       <span className="bg-muted relative block aspect-[16/9] overflow-hidden">
@@ -145,7 +145,7 @@ const AlbumsPage = async ({ searchParams }: PageProps) => {
       />
 
       {result.items.length === 0 ? (
-        <p className="text-muted-foreground ba-card max-w-2xl p-6 leading-relaxed">
+        <p className="text-muted-foreground surface-panel max-w-2xl p-6 leading-relaxed">
           {result.total === 0 ? (
             <>
               还没有相册。整理好第一组照片后，它会出现在这里——先去{" "}

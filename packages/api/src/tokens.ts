@@ -62,6 +62,7 @@ export const isApiScope = (value: string): value is ApiScope =>
 export interface ApiTokenPrincipal {
   id: string;
   scopes: readonly ApiScope[];
+  userId: string;
 }
 
 /**
@@ -85,6 +86,7 @@ export const resolveApiToken = async (
     .select({
       id: apiTokens.id,
       scopes: apiTokens.scopes,
+      userId: apiTokens.userId,
     })
     .from(apiTokens)
     .where(
@@ -113,5 +115,9 @@ export const resolveApiToken = async (
       )
     );
 
-  return { id: row.id, scopes: row.scopes.filter(isApiScope) };
+  return {
+    id: row.id,
+    scopes: row.scopes.filter(isApiScope),
+    userId: row.userId,
+  };
 };

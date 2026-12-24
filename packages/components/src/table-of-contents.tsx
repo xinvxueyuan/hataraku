@@ -177,7 +177,7 @@ export const TableOfContents = ({
                 className={`focus-visible:ring-ring focus-visible:ring-offset-background -ml-px border-l transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none ${
                   active
                     ? "border-ring text-foreground font-semibold"
-                    : "text-muted-foreground hover:border-ba-line hover:text-foreground"
+                    : "text-muted-foreground hover:border-border hover:text-foreground"
                 } ${
                   onNavigate === undefined
                     ? "block"

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { buttonVariants } from "@hataraku/ui/components/button";
 import { cn } from "@hataraku/ui/lib/utils";
 
-import { baFocusRing } from "#src/components/ba-focus.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
 import type { SettingsPath } from "#src/lib/settings-registry.ts";
 
 /**
@@ -24,7 +24,7 @@ export const SettingsPageHeader = ({
 }) => (
   <div className="flex flex-wrap items-end justify-between gap-4">
     <div className="grid gap-1">
-      <h1 className="ba-section-title font-heading text-foreground text-3xl leading-tight font-bold tracking-tight sm:text-4xl">
+      <h1 className="section-title font-heading text-foreground text-3xl leading-tight font-bold tracking-tight sm:text-4xl">
         {title}
       </h1>
       <p className="text-muted-foreground text-sm">{description}</p>
@@ -37,7 +37,7 @@ export const SettingsPageHeader = ({
 export const AdminBackLink = ({ href }: { href: SettingsPath }) => (
   <nav className="text-sm">
     <Link
-      className={`${baFocusRing} text-muted-foreground hover:text-ring rounded-sm hover:underline`}
+      className={`${focusRing} text-muted-foreground hover:text-ring rounded-sm hover:underline`}
       href={href}
     >
       ← 返回列表

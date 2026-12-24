@@ -161,6 +161,7 @@ describe("posts.byRef", () => {
     const [post] = await db
       .insert(posts)
       .values({
+        authorId: "fixture-owner",
         bodyMd: "slug only",
         published: true,
         slug: "slug-only-post",
@@ -225,6 +226,7 @@ describe("posts slug invariants", () => {
   it("rejects slugOnly without a slug in the database", async () => {
     await expect(
       db.insert(posts).values({
+        authorId: "fixture-owner",
         bodyMd: "",
         slugOnly: true,
         title: "db rejects",
@@ -245,8 +247,18 @@ describe("posts slug invariants", () => {
     const inserted = await db
       .insert(posts)
       .values([
-        { bodyMd: "", slug: null, title: "no slug one" },
-        { bodyMd: "", slug: null, title: "no slug two" },
+        {
+          authorId: "fixture-owner",
+          bodyMd: "",
+          slug: null,
+          title: "no slug one",
+        },
+        {
+          authorId: "fixture-owner",
+          bodyMd: "",
+          slug: null,
+          title: "no slug two",
+        },
       ])
       .returning({ id: posts.id });
 

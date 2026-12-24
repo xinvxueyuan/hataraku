@@ -4,7 +4,7 @@ import { Card } from "@hataraku/ui/components/card";
 
 import { AdminForbidden } from "#src/components/admin-forbidden.tsx";
 import { SettingsPageHeader } from "#src/components/admin-page-shell.tsx";
-import { baFocusRing } from "#src/components/ba-focus.ts";
+import { focusRing } from "#src/components/focus-ring.ts";
 import { SETTINGS_OVERVIEW } from "#src/lib/settings-registry.ts";
 import type { SettingsOverviewCounts } from "#src/lib/settings-registry.ts";
 import { isForbidden, requireSession } from "#src/server/admin.ts";
@@ -19,6 +19,51 @@ import { serverCall } from "#src/server/query.ts";
  */
 const AdminIndexPage = async () => {
   await requireSession("/settings/admin");
+  const { role } = await serverCall.authors.me();
+
+  if (role === "reader") {
+    return <AdminForbidden />;
+  }
+
+  if (role !== "admin") {
+    const stats = await serverCall.posts.adminStats();
+
+    const sections = SETTINGS_OVERVIEW.filter(
+      (section) =>
+        [
+          "/settings/admin/posts",
+          "/settings/admin/micro",
+          "/settings/admin/diary",
+          "/settings/admin/projects",
+          "/settings/admin/albums",
+          "/settings/admin/changelog",
+        ].includes(section.href) ||
+        (role === "editor" && section.href === "/settings/admin/taxonomy")
+    );
+
+    return (
+      <section className="flex flex-col gap-6">
+        <SettingsPageHeader
+          title={role === "author" ? "我的内容" : "编辑台"}
+          description={`文章 ${stats.total} 篇，草稿 ${stats.drafts} 篇。`}
+        />
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {sections.map((section) => (
+            <li className="surface-panel" key={section.href}>
+              <Link className="flex flex-col gap-2 p-6" href={section.href}>
+                <span className="font-heading text-xl font-semibold">
+                  {section.label}
+                </span>
+                <span className="text-muted-foreground text-sm">
+                  {section.overview.description}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
 
   let forbidden = false;
 
@@ -93,11 +138,24 @@ const AdminIndexPage = async () => {
         title="写作后台"
       />
       <ul className="grid gap-4 sm:grid-cols-2" data-slot="admin-index">
+        <li>
+          <Card>
+            <Link
+              className={`${focusRing} mx-1.5 grid gap-1 rounded-lg px-4 py-4 hover:underline`}
+              href="/settings?account=1"
+            >
+              <span className="font-heading text-lg font-bold">账号资料</span>
+              <span className="text-muted-foreground text-sm">
+                管理个人账号资料。
+              </span>
+            </Link>
+          </Card>
+        </li>
         {spaces.map((space) => (
           <li key={space.href}>
             <Card>
               <Link
-                className={`${baFocusRing} mx-1.5 grid gap-1 rounded-lg px-4 py-4 hover:underline`}
+                className={`${focusRing} mx-1.5 grid gap-1 rounded-lg px-4 py-4 hover:underline`}
                 href={space.href}
               >
                 <span className="flex items-baseline justify-between gap-3">
@@ -105,7 +163,9 @@ const AdminIndexPage = async () => {
                     {space.label}
                   </span>
                   {space.count === null ? null : (
-                    <span className="ba-chip tabular-nums">{space.count}</span>
+                    <span className="label-chip tabular-nums">
+                      {space.count}
+                    </span>
                   )}
                 </span>
                 <span className="text-muted-foreground text-sm">

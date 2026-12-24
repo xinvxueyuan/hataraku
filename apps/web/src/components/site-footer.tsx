@@ -11,6 +11,7 @@ const SITE_LINKS = [
   { href: "/blog", label: "写作" },
   { href: "/docs", label: "文档" },
   { href: "/projects", label: "项目" },
+  { href: "/authors", label: "作者" },
   { href: "/diary", label: "日记" },
   { href: "/about", label: "关于" },
   { href: "/search", label: "搜索" },

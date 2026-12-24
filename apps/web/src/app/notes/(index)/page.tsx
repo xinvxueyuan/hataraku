@@ -114,7 +114,7 @@ const MicroPage = async ({ searchParams }: PageProps) => {
       />
 
       {result.items.length === 0 ? (
-        <div className="ba-card max-w-2xl p-6">
+        <div className="surface-panel max-w-2xl p-6">
           <p className="text-muted-foreground w-full leading-relaxed">
             {result.total === 0 ? (
               <>

@@ -63,7 +63,7 @@ const Loading = () => (
       <div className="grid gap-3 sm:grid-cols-2">
         {PLACES.map((place) => (
           <div
-            className="ba-content-row flex h-full flex-col gap-2 p-4"
+            className="content-row flex h-full flex-col gap-2 p-4"
             key={place}
           >
             <div className="bg-muted h-5 w-1/3 rounded-md motion-safe:animate-pulse" />

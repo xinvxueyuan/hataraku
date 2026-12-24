@@ -6,15 +6,16 @@ import { PASSWORD_MIN_LENGTH } from "@hataraku/auth";
 
 import { AuthForm } from "#src/components/auth-form.tsx";
 import { QueryProvider } from "#src/components/query-provider.tsx";
+import { serverCall } from "#src/server/query.ts";
 import { getSession } from "#src/server/session.ts";
 
 export const metadata: Metadata = {
-  description: "登录夜行栈，继续写作与管理。",
+  description: "登录玖弦小站，管理你的账号与写作。",
   robots: { follow: false, index: false },
   title: "登录",
 };
 
-const FALLBACK_REDIRECT = "/todos";
+const FALLBACK_REDIRECT = null;
 const ALLOWED_PREFIXES = ["/todos", "/settings"] as const;
 
 /**
@@ -28,7 +29,7 @@ const isAllowedRoute = (candidate: string): candidate is Route =>
     (prefix) => candidate === prefix || candidate.startsWith(`${prefix}/`)
   );
 
-const safeRedirect = (value: string | string[] | undefined): Route => {
+const safeRedirect = (value: string | string[] | undefined): Route | null => {
   if (value === undefined || Array.isArray(value) || value === "") {
     return FALLBACK_REDIRECT;
   }
@@ -86,7 +87,10 @@ const LoginPage = async ({ searchParams }: PageProps<"/login">) => {
   const nonce = requestHeaders.get("x-nonce") ?? undefined;
 
   if (await getSession()) {
-    redirect(redirectTo);
+    const { role } = await serverCall.authors.me();
+    redirect(
+      redirectTo ?? (role === "reader" ? "/settings" : "/settings/admin")
+    );
   }
 
   return (
@@ -94,7 +98,7 @@ const LoginPage = async ({ searchParams }: PageProps<"/login">) => {
       <AuthForm
         minPasswordLength={PASSWORD_MIN_LENGTH}
         nonce={nonce}
-        redirectTo={redirectTo}
+        redirectTo={redirectTo ?? undefined}
       />
     </QueryProvider>
   );

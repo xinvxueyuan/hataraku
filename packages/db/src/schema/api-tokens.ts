@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import { snakeCase, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
+import { user } from "#src/schema/auth.ts";
+
 const textArray = () =>
   text()
     .array()
@@ -21,6 +23,9 @@ export const apiTokens = snakeCase.table("api_tokens", {
   revokedAt: timestamp({ withTimezone: true }),
   scopes: textArray(),
   tokenHash: text().notNull().unique(),
+  userId: text()
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
 });
 
 export type ApiToken = typeof apiTokens.$inferSelect;
