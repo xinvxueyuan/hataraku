@@ -3,6 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "@e2e-dev/web";
 import type { Browser } from "@e2e-dev/web";
+import { ORPCError } from "@orpc/client";
 import { expect } from "e2e";
 import type { Screen } from "e2e";
 import { z } from "zod";
@@ -75,6 +76,20 @@ const signUpThroughUi = async (browser: Browser, screen: Screen) => {
 };
 
 type SignedUp = Awaited<ReturnType<typeof signUp>>;
+
+const siteName = async (client: SignedUp["client"]) => {
+  try {
+    const profile = await client.site.profile();
+
+    return profile.name;
+  } catch (error) {
+    if (error instanceof ORPCError && error.code === "NOT_FOUND") {
+      return "玖弦小站";
+    }
+
+    throw error;
+  }
+};
 
 type UpdateProfileInput = Parameters<
   SignedUp["client"]["site"]["updateProfile"]
@@ -3747,9 +3762,8 @@ test("an owner previews a saved draft in the article pipeline", async ({
   );
 
   await visit(browser, `/settings/admin/posts/${post.id}/preview`);
-  const site = await client.site.profile();
   expect(await browser.locator("title").textContent()).toBe(
-    `预览 · ${site?.name ?? "玖弦小站"}`
+    `预览 · ${await siteName(client)}`
   );
   await expect(
     screen.getByRole("heading", { level: 2, name: title })
@@ -3782,9 +3796,8 @@ test("an owner previews a saved project in the article pipeline", async ({
   );
 
   await visit(browser, `/settings/admin/projects/${project.id}/preview`);
-  const site = await client.site.profile();
   expect(await browser.locator("title").textContent()).toBe(
-    `预览 · ${site?.name ?? "玖弦小站"}`
+    `预览 · ${await siteName(client)}`
   );
   await expect(
     screen.getByRole("heading", { level: 2, name: title })
