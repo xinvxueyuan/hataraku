@@ -7,17 +7,27 @@ export interface AuthorIdentity {
   slug: string;
 }
 
-export const AuthorAvatar = ({ author }: { author: AuthorIdentity }) => (
-  <span className="bg-muted text-foreground border-border inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border text-sm font-semibold">
+export const AuthorAvatar = ({
+  author,
+  size = "sm",
+}: {
+  author: AuthorIdentity;
+  size?: "sm" | "lg";
+}) => (
+  <span
+    className={`bg-muted text-foreground border-border inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border font-semibold ${
+      size === "lg" ? "size-36 text-4xl" : "size-10 text-sm"
+    }`}
+  >
     {author.avatar !== null &&
     (author.avatar.startsWith("https://") || author.avatar.startsWith("/")) ? (
       <Image
         alt=""
         className="size-full object-cover"
-        height={40}
+        height={size === "lg" ? 144 : 40}
         src={author.avatar}
         unoptimized
-        width={40}
+        width={size === "lg" ? 144 : 40}
       />
     ) : (
       <span aria-hidden="true">{author.displayName.slice(0, 1)}</span>

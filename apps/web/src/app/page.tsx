@@ -4,21 +4,18 @@ import Link from "next/link";
 import { ModuleTile } from "@hataraku/components/module-tile";
 
 import { AuthorByline } from "#src/components/author-byline.tsx";
-import { contentPath } from "#src/components/content-path.ts";
 import { homeMetadata } from "#src/components/page-metadata.ts";
 import { PortalHero } from "#src/components/portal-hero.tsx";
+import { PostCard } from "#src/components/post-card.tsx";
+import { ProjectCover } from "#src/components/project-cover.tsx";
 import { loadSiteProfile } from "#src/components/site-content.ts";
 import { SiteLink } from "#src/components/site-link.tsx";
+import { projectStatusLabel } from "#src/lib/project-labels.ts";
 import { loadPortal } from "#src/server/portal.ts";
 import { serverCall } from "#src/server/query.ts";
 
 export const generateMetadata = async (): Promise<Metadata> =>
   await homeMetadata();
-
-const date = new Intl.DateTimeFormat("zh-CN", {
-  dateStyle: "medium",
-  timeZone: "Asia/Shanghai",
-});
 
 const HomePage = async () => {
   const [profile, portal, authors] = await Promise.all([
@@ -31,15 +28,23 @@ const HomePage = async () => {
   const { modules } = portal;
 
   return (
-    <div className="flex flex-col gap-16 lg:gap-36 lg:pt-20" data-slot="portal">
-      <PortalHero
-        authors={authors}
-        cta={hero?.cta ?? ""}
-        ctaHref={hero?.ctaHref ?? ""}
-        modules={modules}
-        profile={profile}
-        posts={portal.recentWriting}
-      />
+    <div className="flex flex-col gap-16 lg:gap-36" data-slot="portal">
+      <div className="full-bleed relative isolate -mt-10 overflow-hidden lg:-mt-16">
+        <div
+          aria-hidden="true"
+          className="observatory-sky absolute inset-0 -z-10"
+        />
+        <div className="site-container mx-auto w-full px-4 py-10 sm:px-6 lg:px-12 lg:py-16">
+          <PortalHero
+            authors={authors}
+            cta={hero?.cta ?? ""}
+            ctaHref={hero?.ctaHref ?? ""}
+            modules={modules}
+            profile={profile}
+            posts={portal.recentWriting}
+          />
+        </div>
+      </div>
       {portal.recentWriting.length === 0 ? null : (
         <section
           aria-labelledby="writing-heading"
@@ -64,47 +69,14 @@ const HomePage = async () => {
               全部写作 →
             </Link>
           </div>
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {portal.recentWriting.map((post, index) => (
-              <article
-                className={
-                  index === 0
-                    ? "surface-panel flex flex-col gap-4 p-6 sm:p-8"
-                    : "content-row flex flex-col gap-3 py-5"
-                }
+              <PostCard
                 key={post.id}
-              >
-                {post.publishedAt === null ? null : (
-                  <time
-                    className="text-muted-foreground font-mono text-xs"
-                    dateTime={post.publishedAt.toISOString()}
-                  >
-                    {date.format(post.publishedAt)}
-                  </time>
-                )}
-                <h3
-                  className={
-                    index === 0
-                      ? "font-heading text-2xl font-semibold sm:text-3xl"
-                      : "font-heading text-xl font-semibold"
-                  }
-                >
-                  <Link
-                    className="hover:text-ring"
-                    href={contentPath("/blog", post)}
-                  >
-                    {post.title}
-                  </Link>
-                </h3>
-                {index === 0 &&
-                post.description !== null &&
-                post.description !== "" ? (
-                  <p className="text-muted-foreground font-serif leading-relaxed">
-                    {post.description}
-                  </p>
-                ) : null}
-                <AuthorByline authors={post.authors} />
-              </article>
+                lead={index === 0}
+                post={post}
+                preload={index === 0}
+              />
             ))}
           </div>
         </section>
@@ -133,14 +105,23 @@ const HomePage = async () => {
               全部项目 →
             </Link>
           </div>
-          <div className="grid gap-6 md:grid-cols-2">
+          <div
+            className="project-rail flex snap-x gap-4 overflow-x-auto pb-3"
+            data-slot="project-rail"
+          >
             {portal.projects.map((project) => (
               <article
-                className="surface-panel motion-lift flex min-w-0 flex-col gap-3 p-6 sm:p-8"
+                className="border-border/70 bg-card motion-lift flex w-72 shrink-0 snap-start flex-col gap-3 rounded-lg border p-4 sm:w-80"
                 key={project.id}
               >
+                <ProjectCover
+                  aspectClassName="aspect-square"
+                  className="rounded-md"
+                  project={project}
+                  sizes="(min-width: 1024px) 300px, 76vw"
+                />
                 <span className="text-muted-foreground font-mono text-xs uppercase">
-                  {project.status}
+                  {projectStatusLabel(project.status)}
                 </span>
                 <h3 className="font-heading text-2xl font-semibold">
                   <Link
@@ -155,11 +136,13 @@ const HomePage = async () => {
                     {project.description}
                   </p>
                 ) : null}
-                <AuthorByline
-                  authors={authors.filter(
-                    (author) => author.userId === project.authorId
-                  )}
-                />
+                <div className="mt-auto">
+                  <AuthorByline
+                    authors={authors.filter(
+                      (author) => author.userId === project.authorId
+                    )}
+                  />
+                </div>
               </article>
             ))}
           </div>

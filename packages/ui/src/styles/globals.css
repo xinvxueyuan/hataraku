@@ -242,6 +242,61 @@
   outline-offset: -3px;
 }
 
+.full-bleed {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+}
+.observatory-sky {
+  background:
+    radial-gradient(
+      60% 75% at 78% 12%,
+      color-mix(in oklab, var(--primary) 34%, transparent),
+      transparent 66%
+    ),
+    radial-gradient(
+      45% 55% at 12% 22%,
+      color-mix(in oklab, var(--success) 18%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--primary) 10%, var(--background)),
+      var(--background) 80%
+    );
+}
+.project-cover {
+  background:
+    radial-gradient(
+      90% 70% at 18% 8%,
+      color-mix(in oklab, var(--primary) 38%, var(--card)),
+      transparent 70%
+    ),
+    linear-gradient(
+      140deg,
+      color-mix(in oklab, var(--success) 22%, var(--card)),
+      var(--card)
+    );
+}
+.project-cover::after {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--foreground) 16%, transparent) 0.5px,
+    transparent 0.5px
+  );
+  background-size: 4px 4px;
+  content: "";
+  opacity: 0.28;
+  pointer-events: none;
+}
+.project-rail {
+  scrollbar-width: none;
+}
+.project-rail::-webkit-scrollbar {
+  display: none;
+}
+
 .prose {
   font-family: var(--font-serif);
   max-width: var(--container-prose);

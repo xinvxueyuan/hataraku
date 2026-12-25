@@ -377,15 +377,7 @@ const PostPage = async ({ params }: PageProps) => {
       />
 
       <div className="flex w-full flex-col gap-6 lg:flex-row lg:items-start lg:gap-10">
-        <article className="border-border bg-card text-card-foreground shadow-surface rounded-card flex min-w-0 flex-1 flex-col gap-8 p-5 wrap-anywhere sm:p-8 lg:max-w-3xl print:max-w-none print:border-0 print:p-0 print:shadow-none">
-          <PostCover
-            aspectClassName="aspect-[2/1]"
-            coverKey={post.coverKey}
-            preload
-            sizes="(min-width: 768px) 768px, 100vw"
-            title={post.title}
-          />
-
+        <article className="flex min-w-0 flex-1 flex-col gap-8 wrap-anywhere lg:max-w-3xl print:max-w-none">
           <header className="flex flex-col gap-3">
             <h1 className="section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
               <TitleTransition name={`post-title-${post.id}`}>
@@ -393,10 +385,20 @@ const PostPage = async ({ params }: PageProps) => {
               </TitleTransition>
             </h1>
             {post.description === null ? null : (
-              <p className="text-muted-foreground">{post.description}</p>
+              <p className="text-muted-foreground font-serif text-xl leading-relaxed sm:text-2xl">
+                {post.description}
+              </p>
             )}
             <ArticleByline post={displayPost} />
           </header>
+
+          <PostCover
+            aspectClassName="aspect-[2/1]"
+            coverKey={post.coverKey}
+            preload
+            sizes="(min-width: 768px) 768px, 100vw"
+            title={post.title}
+          />
 
           {rendered === null ? (
             <p className="text-muted-foreground">这篇文章还没有正文。</p>
