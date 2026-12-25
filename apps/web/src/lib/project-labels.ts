@@ -8,6 +8,17 @@ const STATUS_LABELS = new Map([
 export const projectStatusLabel = (status: string): string =>
   STATUS_LABELS.get(status) ?? status;
 
+const STAGE_LABELS = new Map([
+  ["active", "Active"],
+  ["archived", "Archived"],
+  ["planned", "Planned"],
+  ["wip", "In progress"],
+]);
+
+/** Public project cards use short English stage labels, matching the editorial card language. */
+export const projectStageLabel = (status: string): string =>
+  STAGE_LABELS.get(status) ?? status;
+
 export interface ProjectLink {
   href: string;
   label: string;
@@ -21,11 +32,11 @@ export const projectLinks = (project: {
   const links = new Map<string, string>();
 
   if (project.link !== null && project.link.trim() !== "") {
-    links.set(project.link, "访问项目");
+    links.set(project.link, "Visit");
   }
 
   if (project.repo !== null && project.repo.trim() !== "") {
-    links.set(project.repo, links.has(project.repo) ? "访问项目" : "源码");
+    links.set(project.repo, links.has(project.repo) ? "Visit" : "Source");
   }
 
   return [...links.entries()].map(([href, label]) => ({ href, label }));

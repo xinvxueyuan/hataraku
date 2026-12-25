@@ -10,10 +10,11 @@ import { focusRing as surfaceFocusRing } from "#src/components/focus-ring.ts";
 import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { ProjectCover } from "#src/components/project-cover.tsx";
+import { ProjectIcon } from "#src/components/project-icon.tsx";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { TitleTransition } from "#src/components/title-transition.tsx";
-import { projectLinks, projectStatusLabel } from "#src/lib/project-labels.ts";
+import { projectLinks, projectStageLabel } from "#src/lib/project-labels.ts";
 import { readPage } from "#src/lib/search-params.ts";
 import type { SearchParam } from "#src/lib/search-params.ts";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
@@ -66,11 +67,13 @@ const ProjectCard = ({
           project={project}
         />
         <span className="absolute top-3 left-3 z-30 flex flex-wrap gap-1">
-          {project.featured ? <Badge variant="outline">精选</Badge> : null}
-          <Badge variant="secondary">
-            {projectStatusLabel(project.status)}
-          </Badge>
+          {project.featured ? <Badge variant="outline">Featured</Badge> : null}
+          <Badge variant="secondary">{projectStageLabel(project.status)}</Badge>
         </span>
+        <ProjectIcon
+          className="absolute top-3 right-3 z-30"
+          slug={project.slug}
+        />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-3 pt-4">

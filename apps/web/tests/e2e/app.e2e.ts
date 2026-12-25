@@ -4140,7 +4140,10 @@ test("a project opens its detail page with its body", async ({
   const created = await client.content.projects.create({
     bodyMd: "## 细节\n\n这是项目正文。",
     description: "项目摘要",
+    featured: true,
+    link: "https://example.com/project-e2e",
     published: true,
+    repo: "https://github.com/example/project-e2e",
     slug: "project-e2e",
     title: "E2E 项目",
   });
@@ -4152,6 +4155,11 @@ test("a project opens its detail page with its body", async ({
   await expect(screen.getByRole("heading", { name: "E2E 项目" })).toBeVisible();
   await expect(screen.getByText("这是项目正文。")).toBeVisible();
   await expect(screen.getByText("分享这个项目")).toBeVisible();
+  await expect(screen.getByText("Featured")).toBeVisible();
+  await expect(screen.getByText("Active")).toBeVisible();
+  await expect(screen.getByRole("link", { name: "Visit" })).toBeVisible();
+  await expect(screen.getByRole("link", { name: "Source" })).toBeVisible();
+  await expect(browser.locator('[data-slot="project-icon"]')).toHaveCount(1);
 });
 
 test("admin views localize micro types and project statuses", async ({
@@ -4187,7 +4195,7 @@ test("admin views localize micro types and project statuses", async ({
   ).toBeVisible();
 
   await visit(browser, `/projects/${slug}`);
-  await expect(screen.getByText("计划中")).toBeVisible();
+  await expect(screen.getByText("Planned")).toBeVisible();
 });
 
 test("an article lets a reader copy its link", async ({ browser, screen }) => {

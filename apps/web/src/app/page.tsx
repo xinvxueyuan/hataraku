@@ -2,15 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ModuleTile } from "@hataraku/components/module-tile";
+import { Badge } from "@hataraku/ui/components/badge";
 
 import { AuthorByline } from "#src/components/author-byline.tsx";
 import { homeMetadata } from "#src/components/page-metadata.ts";
 import { PortalHero } from "#src/components/portal-hero.tsx";
 import { PostCard } from "#src/components/post-card.tsx";
 import { ProjectCover } from "#src/components/project-cover.tsx";
+import { ProjectIcon } from "#src/components/project-icon.tsx";
 import { loadSiteProfile } from "#src/components/site-content.ts";
 import { SiteLink } from "#src/components/site-link.tsx";
-import { projectStatusLabel } from "#src/lib/project-labels.ts";
+import { projectStageLabel } from "#src/lib/project-labels.ts";
 import { loadPortal } from "#src/server/portal.ts";
 import { serverCall } from "#src/server/query.ts";
 
@@ -114,15 +116,26 @@ const HomePage = async () => {
                 className="border-border/70 bg-card motion-lift flex w-72 shrink-0 snap-start flex-col gap-3 rounded-lg border p-4 sm:w-80"
                 key={project.id}
               >
-                <ProjectCover
-                  aspectClassName="aspect-square"
-                  className="rounded-md"
-                  project={project}
-                  sizes="(min-width: 1024px) 300px, 76vw"
-                />
-                <span className="text-muted-foreground font-mono text-xs uppercase">
-                  {projectStatusLabel(project.status)}
-                </span>
+                <div className="relative">
+                  <ProjectCover
+                    aspectClassName="aspect-square"
+                    className="rounded-md"
+                    project={project}
+                    sizes="(min-width: 1024px) 300px, 76vw"
+                  />
+                  <span className="absolute top-3 left-3 z-30 flex flex-wrap gap-1">
+                    {project.featured ? (
+                      <Badge variant="outline">Featured</Badge>
+                    ) : null}
+                    <Badge variant="secondary">
+                      {projectStageLabel(project.status)}
+                    </Badge>
+                  </span>
+                  <ProjectIcon
+                    className="absolute top-3 right-3 z-30"
+                    slug={project.slug}
+                  />
+                </div>
                 <h3 className="font-heading text-2xl font-semibold">
                   <Link
                     className="hover:text-ring"

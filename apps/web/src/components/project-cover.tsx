@@ -1,5 +1,3 @@
-import { FolderGit2 } from "@hataraku/ui/icons";
-
 import { MediaImage } from "#src/components/media-image.tsx";
 
 export const ProjectCover = ({
@@ -31,14 +29,7 @@ export const ProjectCover = ({
           preload={preload}
           sizes={sizes}
         />
-      ) : (
-        <span
-          aria-hidden="true"
-          className="text-foreground/60 absolute inset-0 z-10 flex items-center justify-center"
-        >
-          <FolderGit2 className="size-9" />
-        </span>
-      )}
+      ) : null}
     </div>
   );
 };
