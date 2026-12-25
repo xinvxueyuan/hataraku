@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { projectLinks, projectStatusLabel } from "./project-labels.ts";
+import {
+  projectLinks,
+  projectStageLabel,
+  projectStatusLabel,
+} from "./project-labels.ts";
 
 describe(projectStatusLabel, () => {
   it("translates known statuses and preserves unknown ones", () => {
@@ -12,6 +16,16 @@ describe(projectStatusLabel, () => {
   });
 });
 
+describe(projectStageLabel, () => {
+  it("uses the public English stage labels and preserves unknown ones", () => {
+    expect(projectStageLabel("active")).toBe("Active");
+    expect(projectStageLabel("archived")).toBe("Archived");
+    expect(projectStageLabel("planned")).toBe("Planned");
+    expect(projectStageLabel("wip")).toBe("In progress");
+    expect(projectStageLabel("maintenance")).toBe("maintenance");
+  });
+});
+
 describe(projectLinks, () => {
   it("labels the site and the repository separately", () => {
     expect(
@@ -20,8 +34,8 @@ describe(projectLinks, () => {
         repo: "https://github.com/example/project",
       })
     ).toStrictEqual([
-      { href: "https://example.com/project", label: "访问项目" },
-      { href: "https://github.com/example/project", label: "源码" },
+      { href: "https://example.com/project", label: "Visit" },
+      { href: "https://github.com/example/project", label: "Source" },
     ]);
   });
 
@@ -34,7 +48,7 @@ describe(projectLinks, () => {
     ).toStrictEqual([
       {
         href: "https://github.com/example/project",
-        label: "访问项目",
+        label: "Visit",
       },
     ]);
   });

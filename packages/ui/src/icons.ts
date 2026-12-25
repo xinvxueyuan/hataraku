@@ -43,7 +43,14 @@ export {
 export { Copy, Moon, Share2, Sun, Trash2, X } from "lucide-react";
 
 /* Entities the site writes about. */
-export { FolderGit2, Images, Smartphone, UserRound } from "lucide-react";
+export {
+  Blocks,
+  Bot,
+  Globe,
+  Images,
+  Smartphone,
+  UserRound,
+} from "lucide-react";
 
 export type { LucideIcon } from "lucide-react";
 

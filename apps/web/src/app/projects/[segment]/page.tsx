@@ -11,13 +11,14 @@ import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
 import { ProjectCover } from "#src/components/project-cover.tsx";
+import { ProjectIcon } from "#src/components/project-icon.tsx";
 import { ShareActions } from "#src/components/share-actions.tsx";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { TitleTransition } from "#src/components/title-transition.tsx";
 import { isMissingContent } from "#src/lib/content-lookup.ts";
 import { prepareBody } from "#src/lib/prepare-body.ts";
-import { projectLinks, projectStatusLabel } from "#src/lib/project-labels.ts";
+import { projectLinks, projectStageLabel } from "#src/lib/project-labels.ts";
 import {
   breadcrumbSchema,
   creativeWorkSchema,
@@ -141,13 +142,17 @@ const ProjectPage = async ({ params }: PageProps) => {
           />
           <article className="flex flex-col gap-5">
             <div className="flex flex-wrap items-center gap-3">
+              <ProjectIcon slug={project.slug} />
               <h1 className="section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
                 <TitleTransition name={`project-title-${project.id}`}>
                   <span>{project.title}</span>
                 </TitleTransition>
               </h1>
+              {project.featured ? (
+                <Badge variant="outline">Featured</Badge>
+              ) : null}
               <Badge variant="secondary">
-                {projectStatusLabel(project.status)}
+                {projectStageLabel(project.status)}
               </Badge>
             </div>
             <AuthorByline authors={author === null ? [] : [author]} />
