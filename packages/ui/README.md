@@ -112,7 +112,7 @@ The current set:
 | Feedback and status    | `Check`, `CircleCheck`, `Info`, `Lightbulb`, `Loader2`, `OctagonAlert`, `OctagonX`, `TriangleAlert` |
 | Navigation             | `ArrowDown`, `ArrowLeft`, `ArrowRight`, `ArrowUp`, `ChevronDown`, `ChevronRight`, `Menu`            |
 | Actions and appearance | `Copy`, `Moon`, `Share2`, `Sun`, `Trash2`, `X`                                                      |
-| Entities               | `FolderGit2`, `Images`, `Smartphone`, `UserRound`                                                   |
+| Entities               | `Blocks`, `Bot`, `Globe`, `Images`, `Smartphone`, `UserRound`                                       |
 
 Rules:
 
