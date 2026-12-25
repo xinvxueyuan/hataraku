@@ -9,7 +9,7 @@ import { headers } from "next/headers";
  */
 export const SITE_NAME = "玖弦小站";
 
-export const SITE_DESCRIPTION = "玖弦小站，多位作者的写作、项目与生活记录。";
+export const SITE_DESCRIPTION = "可那些没有天赋的人呢  譬如我";
 
 export const SITE_TAGLINE = "可那些没有天赋的人呢  譬如我";
 export const SITE_LOCALE = "zh-CN";

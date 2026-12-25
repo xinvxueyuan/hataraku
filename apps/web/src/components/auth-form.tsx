@@ -85,9 +85,15 @@ const readableAuthFailure = (error: {
 };
 
 const defaultLanding = async (): Promise<Route> => {
-  const { role } = await client.authors.me();
+  try {
+    const { role } = await client.authors.me();
 
-  return role === "reader" ? "/settings" : "/settings/admin";
+    return role === "reader" ? "/settings" : "/settings/admin";
+  } catch (error) {
+    console.error("Could not resolve the login landing route", error);
+
+    return "/settings";
+  }
 };
 
 export const AuthForm = ({

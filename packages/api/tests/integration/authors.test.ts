@@ -178,6 +178,39 @@ describe("multi-author access", () => {
     ]);
   });
 
+  it("lets editors list inactive authors for assignment cleanup", async () => {
+    const [author, editor, admin] = await Promise.all([
+      account("author"),
+      account("editor"),
+      account("admin"),
+    ]);
+
+    await admin.client.authors.setRole({
+      role: "reader",
+      userId: author.session.user.id,
+    });
+
+    await expect(createClient().authors.editorList()).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    await expect(author.client.authors.editorList()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+
+    const list = await editor.client.authors.editorList();
+
+    expect(list).toContainEqual({
+      displayName: "author",
+      status: "inactive",
+      userId: author.session.user.id,
+    });
+    expect(list).toContainEqual({
+      displayName: "editor",
+      status: "active",
+      userId: editor.session.user.id,
+    });
+  });
+
   it("scopes tokens to their owner and applies role changes immediately", async () => {
     const [a, b, admin] = await Promise.all([
       account("author"),

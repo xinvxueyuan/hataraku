@@ -47,13 +47,13 @@ export interface PublicApiReferenceOptions {
 
 type OpenApiDocument = Awaited<ReturnType<OpenAPIGenerator["generate"]>>;
 
-const API_TITLE = "夜行栈 API";
+const API_TITLE = "玖弦小站 API";
 const API_VERSION = "1.0.0";
 
 const API_DESCRIPTION =
-  "夜行栈 API：公开只读接口与 Bearer 令牌写入。读取无需鉴权；写入使用带作用域的 API 令牌。跨域请求仍只允许公开 GET、HEAD 与预检。";
+  "玖弦小站 API：公开只读接口与 Bearer 令牌写入。读取无需鉴权；写入使用带作用域的 API 令牌。跨域请求仍只允许公开 GET、HEAD 与预检。";
 
-const DEFAULT_REFERENCE_TITLE = "夜行栈 API 参考";
+const DEFAULT_REFERENCE_TITLE = "玖弦小站 API 参考";
 
 /** The contract's publisher contact, used when a deployment does not supply its own. */
 const DEFAULT_CONTACT: PublicApiContact = {

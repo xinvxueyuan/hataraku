@@ -81,7 +81,7 @@ const siteName = async (client: SignedUp["client"]) => {
   try {
     const profile = await client.site.profile();
 
-    return profile.name;
+    return profile?.name ?? "玖弦小站";
   } catch (error) {
     if (error instanceof ORPCError && error.code === "NOT_FOUND") {
       return "玖弦小站";

@@ -25,6 +25,7 @@ import { posts } from "@hataraku/db/schema/posts";
 import {
   adminProcedure,
   contentProcedure,
+  editorProcedure,
   protectedProcedure,
   publicProcedure,
 } from "#src/procedures.ts";
@@ -230,6 +231,26 @@ export const authorsRouter = {
 
       return { ok: true };
     }),
+  editorList: editorProcedure
+    .output(
+      z.array(
+        z.object({
+          displayName: z.string(),
+          status: z.enum(["active", "inactive"]),
+          userId: z.string(),
+        })
+      )
+    )
+    .handler(({ context }) =>
+      context.db
+        .select({
+          displayName: authorProfiles.displayName,
+          status: authorProfiles.status,
+          userId: authorProfiles.userId,
+        })
+        .from(authorProfiles)
+        .orderBy(asc(authorProfiles.displayName), asc(authorProfiles.userId))
+    ),
   invite: adminProcedure
     .input(z.object({ email: z.email().trim().toLowerCase() }))
     .handler(async ({ context, input }) => {

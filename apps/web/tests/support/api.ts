@@ -92,5 +92,5 @@ export const signUp = async (email = uniqueEmail()) => {
     new RPCLink({ headers: { cookie }, url: `${e2eBaseURL}/rpc` })
   );
 
-  return { client, cookie, email };
+  return { client, cookie, email, userId: user.id };
 };

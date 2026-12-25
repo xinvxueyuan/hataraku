@@ -14,7 +14,6 @@
     "orm": "drizzle",
     "auth": "better-auth",
     "ui": "shadcn",
-    "mobile": "expo",
     "runtime": "node",
     "testing": "e2e",
   },

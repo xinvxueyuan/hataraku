@@ -76,7 +76,7 @@ export const SiteFooter = async () => {
       </div>
 
       <div className="text-muted-foreground border-border mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 border-t px-4 py-4 text-xs sm:px-6">
-        <span>© {site.name} · 把代码、学习与生活写成可读的记录</span>
+        <span>© {site.name}</span>
         <ApiStatusPill />
       </div>
     </footer>

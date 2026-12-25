@@ -22,6 +22,7 @@ import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import { contentPath } from "#src/components/content-path.ts";
 import { ImageUploader } from "#src/components/image-uploader.tsx";
 import { PostAuthorField } from "#src/components/post-author-field.tsx";
+import type { AuthorOption } from "#src/components/post-author-field.tsx";
 import { api } from "#src/lib/api.ts";
 
 const MarkdownEditor = dynamic(
@@ -139,7 +140,7 @@ export const PostEditor = ({
   post,
   userId,
 }: {
-  authorOptions: { userId: string; displayName: string }[];
+  authorOptions: AuthorOption[];
   canAssignAuthors: boolean;
   categories: CategoryOption[];
   post: EditablePost | null;
