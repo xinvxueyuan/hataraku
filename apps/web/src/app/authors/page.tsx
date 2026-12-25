@@ -26,15 +26,15 @@ const AuthorsPage = async () => {
       {authors.length === 0 ? (
         <p className="text-muted-foreground">目前还没有公开作者。</p>
       ) : (
-        <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {authors.map((author) => (
-            <li className="surface-panel motion-lift" key={author.slug}>
+            <li key={author.slug}>
               <Link
-                className="flex h-full flex-col items-start gap-3 p-6"
+                className="group flex h-full flex-col items-center gap-3 text-center"
                 href={`/authors/${author.slug}`}
               >
-                <AuthorAvatar author={author} />
-                <span className="font-heading text-xl font-semibold">
+                <AuthorAvatar author={author} size="lg" />
+                <span className="font-heading group-hover:text-ring text-lg font-semibold">
                   {author.displayName}
                 </span>
                 <span className="text-muted-foreground text-sm">

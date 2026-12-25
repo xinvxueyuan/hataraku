@@ -50,7 +50,7 @@ export const loadPortal = async (): Promise<PortalContent> => {
     skills,
     friends,
   ] = await Promise.all([
-    serverCall.posts.list({ page: 1, pageSize: 3 }),
+    serverCall.posts.list({ page: 1, pageSize: 6 }),
     serverCall.content.projects.list({ page: 1, pageSize: 6 }),
     serverCall.media.albums.list({ page: 1, pageSize: 1 }),
     serverCall.content.micro.list({ page: 1, pageSize: 1 }),

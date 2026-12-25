@@ -1,13 +1,12 @@
 import { PageHeadingSkeleton } from "#src/components/page-heading.tsx";
 
-const ROWS = [0, 1, 2, 3, 4] as const;
+const CARDS = [0, 1, 2, 3, 4, 5] as const;
 
 /**
  * Article list skeleton.
  *
- * The rows keep the date rail and the one/two-line title split the real list renders. The lead's
- * cover is optional and covers are rare, so the skeleton does not reserve a column the settled row
- * will usually drop.
+ * The grid keeps the year rail, the lead card span and the compact card rhythm the real list
+ * renders.
  *
  * The `(index)` group scopes this boundary to the list: a `loading.tsx` above the detail routes
  * would commit a 200 response before `notFound()` can answer 404.
@@ -22,40 +21,30 @@ const Loading = () => (
 
     <PageHeadingSkeleton />
 
-    <ul className="flex flex-col gap-3">
-      {ROWS.map((row) => {
-        const isLead = row === 0;
-
-        return (
-          <li key={row}>
-            <div
-              className={`content-row grid gap-4 p-5 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-6 sm:p-6 ${
-                isLead ? "sm:p-7" : ""
-              }`}
-            >
-              <div className="flex gap-2 sm:flex-col">
-                <div className="bg-muted h-3 w-24 rounded-md motion-safe:animate-pulse" />
-                <div className="bg-muted/60 h-3 w-14 rounded-md motion-safe:animate-pulse" />
-                <div className="bg-muted/60 h-3 w-12 rounded-md motion-safe:animate-pulse" />
-              </div>
-              <div className="flex min-w-0 flex-col gap-2">
-                <div
-                  className={`bg-muted rounded-md motion-safe:animate-pulse ${
-                    isLead ? "h-10 w-4/5" : "h-7 w-3/5"
-                  }`}
-                />
-                <div className="bg-muted/60 h-4 w-full rounded-md motion-safe:animate-pulse" />
-                <div
-                  className={`bg-muted/60 h-3 rounded-md motion-safe:animate-pulse ${
-                    isLead ? "w-2/3" : "w-2/5"
-                  }`}
-                />
-              </div>
+    <div className="grid gap-4 md:grid-cols-[7rem_minmax(0,1fr)] md:gap-6">
+      <div className="bg-muted h-4 w-14 rounded-md motion-safe:animate-pulse" />
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {CARDS.map((card) => (
+          <div
+            className={`bg-card border-border h-44 rounded-lg border p-5 ${
+              card === 0 ? "md:col-span-2" : ""
+            }`}
+            key={card}
+          >
+            <div className="flex flex-col gap-3">
+              <div className="bg-muted/60 h-3 w-28 rounded-md motion-safe:animate-pulse" />
+              <div
+                className={`bg-muted rounded-md motion-safe:animate-pulse ${
+                  card === 0 ? "h-8 w-3/5" : "h-6 w-4/5"
+                }`}
+              />
+              <div className="bg-muted/60 h-4 w-full rounded-md motion-safe:animate-pulse" />
+              <div className="bg-muted/60 h-3 w-2/5 rounded-md motion-safe:animate-pulse" />
             </div>
-          </li>
-        );
-      })}
-    </ul>
+          </div>
+        ))}
+      </div>
+    </div>
 
     <div className="flex items-center justify-between border-t pt-4">
       <div className="bg-muted h-4 w-16 rounded-md motion-safe:animate-pulse" />

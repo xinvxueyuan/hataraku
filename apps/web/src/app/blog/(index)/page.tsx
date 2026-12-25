@@ -4,16 +4,14 @@ import Link from "next/link";
 import { compactLink } from "@hataraku/components/compact-link";
 import { Pager } from "@hataraku/components/pager";
 
-import { AuthorByline } from "#src/components/author-byline.tsx";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { contentPath } from "#src/components/content-path.ts";
 import { focusRing } from "#src/components/focus-ring.ts";
 import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
-import { hasCover, PostCover } from "#src/components/post-cover.tsx";
+import { PostCard } from "#src/components/post-card.tsx";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
-import { TitleTransition } from "#src/components/title-transition.tsx";
 import { readFilter, readPage } from "#src/lib/search-params.ts";
 import type { SearchParam } from "#src/lib/search-params.ts";
 import { collectionPageSchema } from "#src/lib/structured-data.ts";
@@ -40,9 +38,9 @@ export const generateMetadata = async () => {
 
 const PAGE_SIZE = 10;
 
-const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
-  dateStyle: "medium",
+const yearFormatter = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai",
+  year: "numeric",
 });
 
 interface PageProps {
@@ -115,6 +113,24 @@ const listDescription = (
   }`;
 
 type PostList = Awaited<ReturnType<typeof serverCall.posts.list>>;
+
+const groupPostsByYear = (posts: PostList["items"]) => {
+  const groups = new Map<string, PostList["items"]>();
+
+  for (const post of posts) {
+    const year =
+      post.publishedAt === null
+        ? "未注明日期"
+        : yearFormatter.format(post.publishedAt);
+
+    const group = groups.get(year) ?? [];
+
+    group.push(post);
+    groups.set(year, group);
+  }
+
+  return groups;
+};
 
 const collectionFor = (
   origin: string,
@@ -238,96 +254,37 @@ const ArticlePage = async ({ searchParams }: PageProps) => {
           ) : null}
         </p>
       ) : (
-        <ul className="flex flex-col gap-3" data-slot="article-list">
-          {result.items.map((post, index) => {
-            // The newest post leads the list: one larger title and a wider cover give the eye a
-            // landing point in an otherwise uniform column.
-            const isLead = index === 0;
-            const coveredLead = isLead && hasCover(post.coverKey);
-
-            return (
-              <li key={post.id}>
-                <article
-                  className={`content-row grid gap-4 p-5 wrap-anywhere sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-6 sm:p-6 ${
-                    isLead ? "sm:p-7" : ""
-                  }`}
+        <div className="flex flex-col gap-12" data-slot="article-list">
+          {[...groupPostsByYear(result.items)].map(
+            ([year, posts], groupIndex) => (
+              <section
+                aria-labelledby={`writing-year-${groupIndex}`}
+                className="grid gap-4 md:grid-cols-[7rem_minmax(0,1fr)] md:gap-6"
+                key={year}
+              >
+                <h2
+                  className="text-muted-foreground font-heading text-sm font-semibold"
+                  id={`writing-year-${groupIndex}`}
                 >
-                  <div className="text-muted-foreground flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs sm:flex-col sm:items-start">
-                    {post.publishedAt === null ? null : (
-                      <time
-                        className="tabular-nums"
-                        dateTime={post.publishedAt.toISOString()}
-                      >
-                        {dateFormatter.format(post.publishedAt)}
-                      </time>
-                    )}
-                    {post.readingMinutes === null ? null : (
-                      <span className="tabular-nums">
-                        {post.readingMinutes} 分钟
-                      </span>
-                    )}
-                    <span className="label-chip w-fit">
-                      {isLead ? "最近更新" : "文章"}
-                    </span>
-                  </div>
-                  <div
-                    className={`min-w-0 ${
-                      coveredLead
-                        ? "grid gap-5 md:grid-cols-[minmax(0,1fr)_14rem] md:items-start"
-                        : ""
-                    }`}
-                  >
-                    <div className="flex min-w-0 flex-col gap-3">
-                      <Link
-                        className={`${focusRing} rounded-sm ${
-                          isLead
-                            ? "font-heading text-3xl leading-tight font-bold tracking-tight sm:text-4xl"
-                            : "font-heading text-2xl leading-snug font-bold tracking-tight"
-                        } hover:text-ring`}
-                        href={contentPath("/blog", post)}
-                      >
-                        <TitleTransition name={`post-title-${post.id}`}>
-                          <span>{post.title}</span>
-                        </TitleTransition>
-                      </Link>
-                      {post.description === null ? null : (
-                        <p className="text-muted-foreground text-sm">
-                          {post.description}
-                        </p>
-                      )}
-                      <AuthorByline authors={post.authors} />
-                      <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                        {post.tags.slice(0, 3).map((slug) => (
-                          <Link
-                            className={`${focusRing} label-chip hover:border-border inline-flex min-h-6 max-w-full items-center`}
-                            href={listHref({ category, tag: slug })}
-                            key={slug}
-                          >
-                            #{slug}
-                          </Link>
-                        ))}
-                        {post.tags.length > 3 ? (
-                          <span className="shrink-0">
-                            +{post.tags.length - 3}
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-                    {coveredLead ? (
-                      <PostCover
-                        aspectClassName="aspect-4/3"
-                        coverKey={post.coverKey}
-                        preload
-                        sizes="(min-width: 768px) 224px, 100vw"
-                        title={post.title}
-                      />
-                    ) : null}
-                  </div>
-                </article>
-              </li>
-            );
-          })}
-        </ul>
+                  {year}
+                </h2>
+                <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                  {posts.map((post) => (
+                    <PostCard
+                      key={post.id}
+                      lead={post.id === result.items[0]?.id}
+                      post={post}
+                      preload={post.id === result.items[0]?.id}
+                      tagHref={(tagSlug) =>
+                        listHref({ category, tag: tagSlug })
+                      }
+                    />
+                  ))}
+                </div>
+              </section>
+            )
+          )}
+        </div>
       )}
 
       <Pager

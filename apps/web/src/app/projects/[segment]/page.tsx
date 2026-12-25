@@ -9,8 +9,8 @@ import { assetUrl } from "#src/components/asset-url.ts";
 import { AuthorByline } from "#src/components/author-byline.tsx";
 import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import { ContentFrame } from "#src/components/content-frame.tsx";
-import { MediaImage } from "#src/components/media-image.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
+import { ProjectCover } from "#src/components/project-cover.tsx";
 import { ShareActions } from "#src/components/share-actions.tsx";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
@@ -124,95 +124,93 @@ const ProjectPage = async ({ params }: PageProps) => {
   };
 
   return (
-    <ContentFrame width="reading">
+    <div className="flex flex-col gap-10" data-slot="project-detail">
       <JsonLd data={graph} />
-      <Breadcrumbs
-        items={[
-          { href: "/", label: "首页" },
-          { href: "/projects", label: "项目" },
-          { label: project.title },
-        ]}
-      />
-
-      <article
-        className="border-border bg-card text-card-foreground shadow-surface rounded-card flex flex-col gap-8 p-5 sm:p-8 print:border-0 print:p-0 print:shadow-none"
-        data-slot="project-detail"
-      >
-        <header className="flex flex-col gap-5">
-          {cover === null ? null : (
-            <div className="bg-muted border-border relative aspect-video overflow-hidden rounded-xl border">
-              <MediaImage
-                alt={`${project.title} 的封面`}
-                className="object-cover"
-                fill
-                preload
-                sizes="(min-width: 768px) 768px, 100vw"
-                src={cover}
-              />
+      <div className="full-bleed border-border/60 relative isolate overflow-hidden border-y">
+        <div
+          aria-hidden="true"
+          className="project-cover absolute inset-0 -z-10 opacity-80"
+        />
+        <div className="site-container mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10 sm:px-6 lg:px-12 lg:py-16">
+          <Breadcrumbs
+            items={[
+              { href: "/", label: "首页" },
+              { href: "/projects", label: "项目" },
+              { label: project.title },
+            ]}
+          />
+          <article className="flex flex-col gap-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
+                <TitleTransition name={`project-title-${project.id}`}>
+                  <span>{project.title}</span>
+                </TitleTransition>
+              </h1>
+              <Badge variant="secondary">
+                {projectStatusLabel(project.status)}
+              </Badge>
+            </div>
+            <AuthorByline authors={author === null ? [] : [author]} />
+            {project.description === null ? null : (
+              <p className="text-muted-foreground font-serif text-xl leading-relaxed">
+                {project.description}
+              </p>
+            )}
+            {project.tags.length === 0 ? null : (
+              <ul className="flex flex-wrap gap-2">
+                {project.tags.map((tag) => (
+                  <li key={tag}>
+                    <Badge variant="secondary">{tag}</Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {links.length === 0 ? null : (
+              <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm print:hidden">
+                {links.map((link) => (
+                  <li key={link.href}>
+                    <a
+                      className={`${compactLink} underline underline-offset-4`}
+                      href={link.href}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+        </div>
+      </div>
+      <ContentFrame width="reading">
+        <article className="flex flex-col gap-8">
+          {project.coverKey === null ||
+          project.coverKey.trim() === "" ? null : (
+            <ProjectCover
+              aspectClassName="aspect-video max-h-[520px]"
+              className="border-border rounded-2xl border"
+              project={project}
+              sizes="(min-width: 1024px) 760px, 100vw"
+            />
+          )}
+          {rendered === null ? (
+            <p className="text-muted-foreground border-border rounded-xl border border-dashed p-6">
+              这个项目还没有详细说明。
+            </p>
+          ) : (
+            <div
+              className="prose prose-neutral dark:prose-invert max-w-none print:max-w-none [&_h2]:scroll-mt-20 [&_h3]:scroll-mt-20 [&_h4]:scroll-mt-20"
+              data-slot="project-body"
+            >
+              {rendered.content}
             </div>
           )}
-
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
-              <TitleTransition name={`project-title-${project.id}`}>
-                <span>{project.title}</span>
-              </TitleTransition>
-            </h1>
-            <Badge variant="secondary">
-              {projectStatusLabel(project.status)}
-            </Badge>
-          </div>
-          <AuthorByline authors={author === null ? [] : [author]} />
-
-          {project.description === null ? null : (
-            <p className="text-muted-foreground leading-relaxed">
-              {project.description}
-            </p>
-          )}
-
-          {project.tags.length === 0 ? null : (
-            <ul className="flex flex-wrap gap-2">
-              {project.tags.map((tag) => (
-                <li key={tag}>
-                  <Badge variant="secondary">{tag}</Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {links.length === 0 ? null : (
-            <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm print:hidden">
-              {links.map((link) => (
-                <li key={link.href}>
-                  <a
-                    className={`${compactLink} underline underline-offset-4`}
-                    href={link.href}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                  >
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </header>
-
-        {rendered === null ? (
-          <p className="text-muted-foreground border-border rounded-xl border border-dashed p-6">
-            这个项目还没有详细说明。
-          </p>
-        ) : (
-          <div
-            className="prose prose-neutral dark:prose-invert max-w-none print:max-w-none [&_h2]:scroll-mt-20 [&_h3]:scroll-mt-20 [&_h4]:scroll-mt-20"
-            data-slot="project-body"
-          >
-            {rendered.content}
-          </div>
-        )}
-        <ShareActions label="分享这个项目" title={project.title} url={url} />
-      </article>
-    </ContentFrame>
+          <ShareActions label="分享这个项目" title={project.title} url={url} />
+        </article>
+      </ContentFrame>
+    </div>
   );
 };
 

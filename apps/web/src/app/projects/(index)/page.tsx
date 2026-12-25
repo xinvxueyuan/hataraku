@@ -4,13 +4,12 @@ import { compactLink } from "@hataraku/components/compact-link";
 import { focusRing } from "@hataraku/components/focus-ring";
 import { Pager } from "@hataraku/components/pager";
 import { Badge } from "@hataraku/ui/components/badge";
-import { FolderGit2 } from "@hataraku/ui/icons";
 
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { focusRing as surfaceFocusRing } from "#src/components/focus-ring.ts";
-import { MediaImage } from "#src/components/media-image.tsx";
 import { PageHeading } from "#src/components/page-heading.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
+import { ProjectCover } from "#src/components/project-cover.tsx";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
 import { TitleTransition } from "#src/components/title-transition.tsx";
@@ -55,52 +54,41 @@ const ProjectCard = ({
   preload: boolean;
   project: Project;
 }) => {
-  const coverSource = project.coverKey;
   const links = projectLinks(project);
 
   return (
-    <article className="content-row grid gap-5 p-5 sm:grid-cols-[14rem_minmax(0,1fr)] sm:items-start sm:p-6">
-      <div className="bg-muted border-border relative aspect-video overflow-hidden rounded-lg border">
-        <MediaImage
-          alt={`${project.title} 的封面`}
-          assetKey={project.coverKey}
-          className="object-cover"
-          fill
+    <article className="border-border/70 bg-card motion-lift flex h-full flex-col rounded-lg border p-4">
+      <div className="relative">
+        <ProjectCover
+          aspectClassName="aspect-4/3"
+          className="rounded-md"
           preload={preload}
-          sizes="(min-width: 640px) 224px, 100vw"
+          project={project}
         />
-        {coverSource === null || coverSource === "" ? (
-          <span
-            aria-hidden="true"
-            className="text-muted-foreground absolute inset-0 flex items-center justify-center"
-          >
-            <FolderGit2 className="size-8" />
-          </span>
-        ) : null}
+        <span className="absolute top-3 left-3 z-30 flex flex-wrap gap-1">
+          {project.featured ? <Badge variant="outline">精选</Badge> : null}
+          <Badge variant="secondary">
+            {projectStatusLabel(project.status)}
+          </Badge>
+        </span>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <h2 className="font-heading text-2xl leading-snug font-bold tracking-tight">
-            <Link
-              className={`${surfaceFocusRing} hover:text-ring rounded-sm`}
-              href={`/projects/${project.slug}`}
-            >
-              <TitleTransition name={`project-title-${project.id}`}>
-                <span>{project.title}</span>
-              </TitleTransition>
-            </Link>
-          </h2>
-          <span className="flex shrink-0 flex-wrap gap-1">
-            {project.featured ? <Badge variant="outline">精选</Badge> : null}
-            <Badge variant="secondary">
-              {projectStatusLabel(project.status)}
-            </Badge>
-          </span>
-        </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-3 pt-4">
+        <h2 className="font-heading text-2xl leading-snug font-bold tracking-tight">
+          <Link
+            className={`${surfaceFocusRing} hover:text-ring rounded-sm`}
+            href={`/projects/${project.slug}`}
+          >
+            <TitleTransition name={`project-title-${project.id}`}>
+              <span>{project.title}</span>
+            </TitleTransition>
+          </Link>
+        </h2>
 
         {project.description === null ? null : (
-          <p className="text-muted-foreground text-sm">{project.description}</p>
+          <p className="text-muted-foreground font-serif text-sm leading-relaxed">
+            {project.description}
+          </p>
         )}
 
         {project.tags.length === 0 ? null : (
@@ -114,7 +102,7 @@ const ProjectCard = ({
         )}
 
         {links.length === 0 ? null : (
-          <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-1 text-sm">
             {links.map((link) => (
               <li key={link.href}>
                 <a
@@ -211,7 +199,10 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
           </p>
         </div>
       ) : (
-        <ul className="flex flex-col gap-3" data-slot="project-list">
+        <ul
+          className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          data-slot="project-list"
+        >
           {result.items.map((project, index) => (
             <li key={project.id}>
               <ProjectCard preload={index === preloadIndex} project={project} />
