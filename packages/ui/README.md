@@ -124,8 +124,7 @@ Rules:
   is a bug.
 - **Colour through tokens**: icons inherit `currentColor`; set it with a text token utility on the
   parent (`text-muted-foreground`), never with a fill/stroke literal.
-- The web application imports every icon through `@hataraku/ui/icons`. The mobile application uses
-  `lucide-react-native` because React Native cannot render the web package's icon components.
+- The web application imports every icon through `@hataraku/ui/icons`.
 
 ## Decoupling from Next
 

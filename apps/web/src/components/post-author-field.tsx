@@ -1,4 +1,5 @@
 import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
+import { movePrimaryAuthor } from "#src/lib/author-order.ts";
 
 export const PostAuthorField = ({
   authors,
@@ -14,7 +15,7 @@ export const PostAuthorField = ({
   userId: string;
 }) => {
   const selectPrimary = (primary: string) => {
-    onChange([primary, ...ids.filter((id) => id !== primary && id !== ids[0])]);
+    onChange(movePrimaryAuthor(ids, primary));
   };
 
   return (

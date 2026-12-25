@@ -16,7 +16,15 @@ const inputClass =
 const buttonClass =
   "action-button inline-flex min-h-11 items-center px-4 text-sm font-semibold";
 
-const field = (form: FormData, key: string) => z.string().parse(form.get(key));
+const field = (form: FormData, key: string) => {
+  const value = z.string().safeParse(form.get(key));
+
+  if (!value.success) {
+    throw new TypeError("表单内容不完整，请刷新页面后重试。");
+  }
+
+  return value.data;
+};
 
 const useAction = () => {
   const router = useRouter();
@@ -111,23 +119,24 @@ export const AuthorProfileForm = ({
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const bio = field(form, "bio");
 
-    const data = {
-      bio: bio === "" ? null : bio,
-      displayName: field(form, "displayName"),
-      links: field(form, "links")
-        .split("\n")
-        .map((link) => link.trim())
-        .filter((link) => link !== ""),
-      slug: field(form, "slug"),
-    };
+    run(async () => {
+      const bio = field(form, "bio");
 
-    if (userId === undefined) {
-      run(async () => await client.authors.updateProfile(data));
-    } else {
-      run(async () => await client.authors.editProfile({ ...data, userId }));
-    }
+      const data = {
+        bio: bio === "" ? null : bio,
+        displayName: field(form, "displayName"),
+        links: field(form, "links")
+          .split("\n")
+          .map((link) => link.trim())
+          .filter((link) => link !== ""),
+        slug: field(form, "slug"),
+      };
+
+      return userId === undefined
+        ? await client.authors.updateProfile(data)
+        : await client.authors.editProfile({ ...data, userId });
+    });
   };
 
   return (
@@ -206,14 +215,20 @@ export const ManageAuthor = ({
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const form = new FormData(event.currentTarget);
 
-    const role = roleSchema.parse(
-      field(new FormData(event.currentTarget), "role")
-    );
+    run(async () => {
+      const role = roleSchema.safeParse(field(form, "role"));
 
-    run(
-      async () => await client.authors.setRole({ role, userId: account.userId })
-    );
+      if (!role.success) {
+        throw new Error("角色无效，请刷新页面后重试。");
+      }
+
+      return await client.authors.setRole({
+        role: role.data,
+        userId: account.userId,
+      });
+    });
   };
 
   return (
@@ -269,8 +284,13 @@ export const InviteAuthor = () => {
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const email = field(new FormData(event.currentTarget), "email");
-    run(async () => await client.authors.invite({ email }));
+    const form = new FormData(event.currentTarget);
+
+    run(async () => {
+      const email = field(form, "email");
+
+      return await client.authors.invite({ email });
+    });
   };
 
   return (

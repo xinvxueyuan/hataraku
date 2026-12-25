@@ -117,10 +117,15 @@ export const AuthForm = ({
   };
 
   const finish = async () => {
-    const destination = redirectTo ?? (await defaultLanding());
+    try {
+      const destination = redirectTo ?? (await defaultLanding());
 
-    router.push(destination);
-    router.refresh();
+      router.push(destination);
+      router.refresh();
+    } catch {
+      router.push("/settings");
+      router.refresh();
+    }
   };
 
   const {
