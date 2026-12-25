@@ -15,4 +15,8 @@ describe(movePrimaryAuthor, () => {
       "ada",
     ]);
   });
+
+  it("adds a new primary author when the list is empty", () => {
+    expect(movePrimaryAuthor([], "ada")).toStrictEqual(["ada"]);
+  });
 });
