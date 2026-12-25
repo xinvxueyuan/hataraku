@@ -10,6 +10,7 @@ import { AuthorByline } from "#src/components/author-byline.tsx";
 import { Breadcrumbs } from "#src/components/breadcrumbs.tsx";
 import { ContentFrame } from "#src/components/content-frame.tsx";
 import { pageMetadata } from "#src/components/page-metadata.ts";
+import { ProjectCover } from "#src/components/project-cover.tsx";
 import { ShareActions } from "#src/components/share-actions.tsx";
 import { absoluteUrl, SITE_LOCALE, siteOrigin } from "#src/components/site.ts";
 import { JsonLd } from "#src/components/structured-data.tsx";
@@ -138,7 +139,7 @@ const ProjectPage = async ({ params }: PageProps) => {
               { label: project.title },
             ]}
           />
-          <header className="flex flex-col gap-5">
+          <article className="flex flex-col gap-5">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="section-title font-heading text-foreground text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
                 <TitleTransition name={`project-title-${project.id}`}>
@@ -180,23 +181,34 @@ const ProjectPage = async ({ params }: PageProps) => {
                 ))}
               </ul>
             )}
-          </header>
+          </article>
         </div>
       </div>
       <ContentFrame width="reading">
-        {rendered === null ? (
-          <p className="text-muted-foreground border-border rounded-xl border border-dashed p-6">
-            这个项目还没有详细说明。
-          </p>
-        ) : (
-          <div
-            className="prose prose-neutral dark:prose-invert max-w-none print:max-w-none [&_h2]:scroll-mt-20 [&_h3]:scroll-mt-20 [&_h4]:scroll-mt-20"
-            data-slot="project-body"
-          >
-            {rendered.content}
-          </div>
-        )}
-        <ShareActions label="分享这个项目" title={project.title} url={url} />
+        <article className="flex flex-col gap-8">
+          {project.coverKey === null ||
+          project.coverKey.trim() === "" ? null : (
+            <ProjectCover
+              aspectClassName="aspect-video max-h-[520px]"
+              className="border-border rounded-2xl border"
+              project={project}
+              sizes="(min-width: 1024px) 760px, 100vw"
+            />
+          )}
+          {rendered === null ? (
+            <p className="text-muted-foreground border-border rounded-xl border border-dashed p-6">
+              这个项目还没有详细说明。
+            </p>
+          ) : (
+            <div
+              className="prose prose-neutral dark:prose-invert max-w-none print:max-w-none [&_h2]:scroll-mt-20 [&_h3]:scroll-mt-20 [&_h4]:scroll-mt-20"
+              data-slot="project-body"
+            >
+              {rendered.content}
+            </div>
+          )}
+          <ShareActions label="分享这个项目" title={project.title} url={url} />
+        </article>
       </ContentFrame>
     </div>
   );

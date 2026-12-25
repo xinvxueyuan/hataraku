@@ -246,6 +246,10 @@
   width: 100vw;
   margin-left: calc(50% - 50vw);
 }
+html,
+body {
+  overflow-x: clip;
+}
 .observatory-sky {
   background:
     radial-gradient(
@@ -291,10 +295,7 @@
   pointer-events: none;
 }
 .project-rail {
-  scrollbar-width: none;
-}
-.project-rail::-webkit-scrollbar {
-  display: none;
+  scrollbar-width: thin;
 }
 
 .prose {
