@@ -1,8 +1,31 @@
 import { test } from "@e2e-dev/web";
+import type { Browser } from "@e2e-dev/web";
 import { expect } from "e2e";
 
 import { signUp } from "../support/api.ts";
 import { e2eBaseURL } from "../support/server.ts";
+
+const visit = async (browser: Browser, path: string) => {
+  await browser.goto(path, { waitUntil: "networkidle" });
+};
+
+const reload = async (browser: Browser) => {
+  await visit(browser, await browser.url());
+};
+
+const setSession = async (browser: Browser, cookie: string) => {
+  await browser.setCookies(
+    cookie.split("; ").map((entry) => {
+      const separator = entry.indexOf("=");
+
+      return {
+        name: entry.slice(0, separator),
+        url: e2eBaseURL,
+        value: entry.slice(separator + 1),
+      };
+    })
+  );
+};
 
 test("author pages, bylines, search and feeds describe the published author", async ({
   browser,
@@ -101,4 +124,77 @@ test("editing a post protects unsaved changes", async ({ browser, screen }) => {
       return event.defaultPrevented;
     })
   ).toBe(true);
+});
+
+test("editing a post keeps active coauthors and removes a deactivated author", async ({
+  browser,
+  screen,
+}) => {
+  const token = crypto.randomUUID();
+  const first = await signUp();
+  const second = await signUp();
+
+  await first.client.authors.updateProfile({
+    bio: null,
+    displayName: "第一作者",
+    links: [],
+    slug: `first-${token}`,
+  });
+  await second.client.authors.updateProfile({
+    bio: null,
+    displayName: "第二作者",
+    links: [],
+    slug: `second-${token}`,
+  });
+
+  const active = await first.client.posts.create({
+    authorIds: [first.userId, second.userId],
+    bodyMd: "正文",
+    status: "published",
+    title: `主作者变更 ${token}`,
+  });
+
+  await setSession(browser, first.cookie);
+  await visit(browser, `/settings/admin/posts/${active.id}`);
+  await screen.getByLabel("主作者").selectOption(second.userId);
+  await expect(screen.getByLabel("第一作者")).toBeChecked();
+  await screen.getByRole("button", { name: "保存" }).tap();
+  await expect(screen.getByText("有未保存的更改")).toBeHidden();
+  await reload(browser);
+  await expect(screen.getByLabel("主作者")).toHaveValue(second.userId);
+  await expect(screen.getByLabel("第一作者")).toBeChecked();
+  const activeDetail = await first.client.posts.byId({ id: active.id });
+
+  expect(activeDetail.authorIds).toEqual([second.userId, first.userId]);
+
+  const deactivated = await first.client.posts.create({
+    authorIds: [first.userId, second.userId],
+    bodyMd: "正文",
+    status: "published",
+    title: `停用作者 ${token}`,
+  });
+
+  await second.client.authors.setRole({
+    role: "reader",
+    userId: first.userId,
+  });
+
+  await setSession(browser, second.cookie);
+  await visit(browser, `/settings/admin/posts/${deactivated.id}`);
+  await expect(
+    screen.getByLabel("第一作者（已停用，当前主作者）")
+  ).toBeDisabled();
+  await screen.getByLabel("主作者").selectOption(second.userId);
+  await screen.getByLabel("第一作者（已停用）").uncheck();
+  await screen.getByRole("button", { name: "保存" }).tap();
+  await expect(screen.getByText("有未保存的更改")).toBeHidden();
+  await reload(browser);
+  await expect(screen.getByLabel("主作者")).toHaveValue(second.userId);
+  await expect(screen.getByLabel("第一作者（已停用）")).toBeHidden();
+
+  const deactivatedDetail = await second.client.posts.byId({
+    id: deactivated.id,
+  });
+
+  expect(deactivatedDetail.authorIds).toEqual([second.userId]);
 });

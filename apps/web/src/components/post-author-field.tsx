@@ -1,6 +1,12 @@
 import { checkboxClass, fieldSurface } from "#src/components/admin-styles.ts";
 import { movePrimaryAuthor } from "#src/lib/author-order.ts";
 
+export interface AuthorOption {
+  displayName: string;
+  status?: "active" | "inactive";
+  userId: string;
+}
+
 export const PostAuthorField = ({
   authors,
   canAssign,
@@ -8,12 +14,27 @@ export const PostAuthorField = ({
   onChange,
   userId,
 }: {
-  authors: { userId: string; displayName: string }[];
+  authors: AuthorOption[];
   canAssign: boolean;
   ids: string[];
   onChange: (ids: string[]) => void;
   userId: string;
 }) => {
+  const activeAuthors = authors.filter(
+    (author) => author.status !== "inactive"
+  );
+
+  const activeIds = new Set(activeAuthors.map((author) => author.userId));
+  const currentPrimary = ids[0] ?? "";
+  const activePrimary = activeIds.has(currentPrimary) ? currentPrimary : "";
+
+  const inactiveAssigned = ids
+    .filter((id) => !activeIds.has(id))
+    .map((id) => ({
+      author: authors.find((candidate) => candidate.userId === id),
+      id,
+    }));
+
   const selectPrimary = (primary: string) => {
     onChange(movePrimaryAuthor(ids, primary));
   };
@@ -30,9 +51,14 @@ export const PostAuthorField = ({
               onChange={(event) => {
                 selectPrimary(event.target.value);
               }}
-              value={ids[0] ?? ""}
+              value={activePrimary}
             >
-              {authors.map((author) => (
+              {activePrimary === "" ? (
+                <option disabled value="">
+                  选择主作者
+                </option>
+              ) : null}
+              {activeAuthors.map((author) => (
                 <option key={author.userId} value={author.userId}>
                   {author.displayName}
                 </option>
@@ -40,8 +66,8 @@ export const PostAuthorField = ({
             </select>
           </label>
           <div className="flex flex-wrap gap-3">
-            {authors
-              .filter((author) => author.userId !== ids[0])
+            {activeAuthors
+              .filter((author) => author.userId !== activePrimary)
               .map((author) => (
                 <label
                   className="flex min-h-11 items-center gap-2 text-sm"
@@ -63,6 +89,39 @@ export const PostAuthorField = ({
                 </label>
               ))}
           </div>
+          {inactiveAssigned.length === 0 ? null : (
+            <div className="flex flex-col gap-2">
+              <p className="text-muted-foreground text-xs">
+                {activePrimary === ""
+                  ? "当前主作者已停用，请先选择新的主作者；旧主作者会保留为共同作者。"
+                  : "已停用作者仍会阻止保存，请移除后再保存。"}
+              </p>
+              <div className="flex flex-wrap gap-3">
+                {inactiveAssigned.map(({ author, id }) => {
+                  const isPrimary = id === currentPrimary;
+
+                  return (
+                    <label
+                      className="flex min-h-11 items-center gap-2 text-sm"
+                      key={id}
+                    >
+                      <input
+                        checked
+                        className={checkboxClass}
+                        disabled={isPrimary}
+                        onChange={() => {
+                          onChange(ids.filter((entry) => entry !== id));
+                        }}
+                        type="checkbox"
+                      />
+                      {author?.displayName ?? "已停用作者"}
+                      {isPrimary ? "（已停用，当前主作者）" : "（已停用）"}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </>
       ) : (
         <p className="text-muted-foreground text-sm">

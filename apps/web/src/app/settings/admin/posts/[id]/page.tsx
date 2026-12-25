@@ -43,14 +43,16 @@ const AdminPostPage = async ({
 
   const session = await requireSession("/settings/admin/posts");
 
-  const [{ role }, authors] = await Promise.all([
-    serverCall.authors.me(),
-    serverCall.authors.list(),
-  ]);
+  const { role } = await serverCall.authors.me();
 
   if (role === "reader") {
     return <AdminForbidden />;
   }
+
+  const authors =
+    role === "editor" || role === "admin"
+      ? await serverCall.authors.editorList()
+      : await serverCall.authors.list();
 
   const editorProps = {
     authorOptions: authors,
