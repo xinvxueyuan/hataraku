@@ -156,7 +156,7 @@ test("editing a post keeps active coauthors and removes a deactivated author", a
 
   await setSession(browser, first.cookie);
   await visit(browser, `/settings/admin/posts/${active.id}`);
-  await screen.getByLabel("主作者").selectOption(second.userId);
+  await screen.getByLabel("主作者").selectOption({ value: second.userId });
   await expect(screen.getByLabel("第一作者")).toBeChecked();
   await screen.getByRole("button", { name: "保存" }).tap();
   await expect(screen.getByText("有未保存的更改")).toBeHidden();
@@ -184,7 +184,7 @@ test("editing a post keeps active coauthors and removes a deactivated author", a
   await expect(
     screen.getByLabel("第一作者（已停用，当前主作者）")
   ).toBeDisabled();
-  await screen.getByLabel("主作者").selectOption(second.userId);
+  await screen.getByLabel("主作者").selectOption({ value: second.userId });
   await screen.getByLabel("第一作者（已停用）").uncheck();
   await screen.getByRole("button", { name: "保存" }).tap();
   await expect(screen.getByText("有未保存的更改")).toBeHidden();
